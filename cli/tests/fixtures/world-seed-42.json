@@ -182,6 +182,11 @@
         "functional": true,
         "doc": "subject is an occupation record"
       },
+      "is-person": {
+        "name": "is-person",
+        "functional": true,
+        "doc": "this entity is an individual person"
+      },
       "is-place": {
         "name": "is-place",
         "functional": true,
@@ -391,6 +396,21 @@
         "name": "peopled-by",
         "functional": true,
         "doc": "the species that peoples a settlement"
+      },
+      "person-born": {
+        "name": "person-born",
+        "functional": true,
+        "doc": "the day this person was born; negative if before the history record began"
+      },
+      "person-died": {
+        "name": "person-died",
+        "functional": true,
+        "doc": "the day this person died"
+      },
+      "person-founded": {
+        "name": "person-founded",
+        "functional": true,
+        "doc": "the community whose occupation this person founded"
       },
       "plate-count": {
         "name": "plate-count",
@@ -76708,9 +76728,4689 @@
         "place": null,
         "day": null,
         "provenance": "the people's own word for 'person'"
+      },
+      {
+        "subject": 9045321723231731712,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474881,
+        "day": -5907.4487,
+        "provenance": "person"
+      },
+      {
+        "subject": 9045321723231731712,
+        "predicate": "name",
+        "object": {
+          "Text": "Tvakvoshnga"
+        },
+        "place": 10760661430244474881,
+        "day": -5907.4487,
+        "provenance": "person"
+      },
+      {
+        "subject": 9045321723231731712,
+        "predicate": "person-born",
+        "object": {
+          "Number": -5907.4487
+        },
+        "place": 10760661430244474881,
+        "day": -5907.4487,
+        "provenance": "person"
+      },
+      {
+        "subject": 9045321723231731712,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474881
+        },
+        "place": 10760661430244474881,
+        "day": 0.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 7122200663316758528,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474880,
+        "day": -5907.4487,
+        "provenance": "person"
+      },
+      {
+        "subject": 7122200663316758528,
+        "predicate": "name",
+        "object": {
+          "Text": "Gvoashnga"
+        },
+        "place": 10760661430244474880,
+        "day": -5907.4487,
+        "provenance": "person"
+      },
+      {
+        "subject": 7122200663316758528,
+        "predicate": "person-born",
+        "object": {
+          "Number": -5907.4487
+        },
+        "place": 10760661430244474880,
+        "day": -5907.4487,
+        "provenance": "person"
+      },
+      {
+        "subject": 7122200663316758528,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474880
+        },
+        "place": 10760661430244474880,
+        "day": 0.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 13866013021990879232,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474911,
+        "day": -5857.4487,
+        "provenance": "person"
+      },
+      {
+        "subject": 13866013021990879232,
+        "predicate": "name",
+        "object": {
+          "Text": "Vngaavnga"
+        },
+        "place": 10760661430244474911,
+        "day": -5857.4487,
+        "provenance": "person"
+      },
+      {
+        "subject": 13866013021990879232,
+        "predicate": "person-born",
+        "object": {
+          "Number": -5857.4487
+        },
+        "place": 10760661430244474911,
+        "day": -5857.4487,
+        "provenance": "person"
+      },
+      {
+        "subject": 13866013021990879232,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474911
+        },
+        "place": 10760661430244474911,
+        "day": 50.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 11533924818126503936,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474883,
+        "day": -5907.4487,
+        "provenance": "person"
+      },
+      {
+        "subject": 11533924818126503936,
+        "predicate": "name",
+        "object": {
+          "Text": "Shngoashngovnga"
+        },
+        "place": 10760661430244474883,
+        "day": -5907.4487,
+        "provenance": "person"
+      },
+      {
+        "subject": 11533924818126503936,
+        "predicate": "person-born",
+        "object": {
+          "Number": -5907.4487
+        },
+        "place": 10760661430244474883,
+        "day": -5907.4487,
+        "provenance": "person"
+      },
+      {
+        "subject": 11533924818126503936,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474883
+        },
+        "place": 10760661430244474883,
+        "day": 0.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 11706119180990808064,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474912,
+        "day": -5857.4487,
+        "provenance": "person"
+      },
+      {
+        "subject": 11706119180990808064,
+        "predicate": "name",
+        "object": {
+          "Text": "Qvogvoshngo"
+        },
+        "place": 10760661430244474912,
+        "day": -5857.4487,
+        "provenance": "person"
+      },
+      {
+        "subject": 11706119180990808064,
+        "predicate": "person-born",
+        "object": {
+          "Number": -5857.4487
+        },
+        "place": 10760661430244474912,
+        "day": -5857.4487,
+        "provenance": "person"
+      },
+      {
+        "subject": 11706119180990808064,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474912
+        },
+        "place": 10760661430244474912,
+        "day": 50.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 4478614994310987776,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474882,
+        "day": -5907.4487,
+        "provenance": "person"
+      },
+      {
+        "subject": 4478614994310987776,
+        "predicate": "name",
+        "object": {
+          "Text": "Shngaobvo"
+        },
+        "place": 10760661430244474882,
+        "day": -5907.4487,
+        "provenance": "person"
+      },
+      {
+        "subject": 4478614994310987776,
+        "predicate": "person-born",
+        "object": {
+          "Number": -5907.4487
+        },
+        "place": 10760661430244474882,
+        "day": -5907.4487,
+        "provenance": "person"
+      },
+      {
+        "subject": 4478614994310987776,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474882
+        },
+        "place": 10760661430244474882,
+        "day": 0.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 3288934541043236864,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474910,
+        "day": -5857.4487,
+        "provenance": "person"
+      },
+      {
+        "subject": 3288934541043236864,
+        "predicate": "name",
+        "object": {
+          "Text": "Vngoavngovnga"
+        },
+        "place": 10760661430244474910,
+        "day": -5857.4487,
+        "provenance": "person"
+      },
+      {
+        "subject": 3288934541043236864,
+        "predicate": "person-born",
+        "object": {
+          "Number": -5857.4487
+        },
+        "place": 10760661430244474910,
+        "day": -5857.4487,
+        "provenance": "person"
+      },
+      {
+        "subject": 3288934541043236864,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474910
+        },
+        "place": 10760661430244474910,
+        "day": 50.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 12164729184500842496,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474884,
+        "day": -19870.21,
+        "provenance": "person"
+      },
+      {
+        "subject": 12164729184500842496,
+        "predicate": "name",
+        "object": {
+          "Text": "Zhemngomzhon"
+        },
+        "place": 10760661430244474884,
+        "day": -19870.21,
+        "provenance": "person"
+      },
+      {
+        "subject": 12164729184500842496,
+        "predicate": "person-born",
+        "object": {
+          "Number": -19870.21
+        },
+        "place": 10760661430244474884,
+        "day": -19870.21,
+        "provenance": "person"
+      },
+      {
+        "subject": 12164729184500842496,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474884
+        },
+        "place": 10760661430244474884,
+        "day": 0.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 13882619451787771904,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474885,
+        "day": -19870.21,
+        "provenance": "person"
+      },
+      {
+        "subject": 13882619451787771904,
+        "predicate": "name",
+        "object": {
+          "Text": "Naansam"
+        },
+        "place": 10760661430244474885,
+        "day": -19870.21,
+        "provenance": "person"
+      },
+      {
+        "subject": 13882619451787771904,
+        "predicate": "person-born",
+        "object": {
+          "Number": -19870.21
+        },
+        "place": 10760661430244474885,
+        "day": -19870.21,
+        "provenance": "person"
+      },
+      {
+        "subject": 13882619451787771904,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474885
+        },
+        "place": 10760661430244474885,
+        "day": 0.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 1611731136620462080,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474887,
+        "day": -5952.7961,
+        "provenance": "person"
+      },
+      {
+        "subject": 1611731136620462080,
+        "predicate": "name",
+        "object": {
+          "Text": "Sngaotsa"
+        },
+        "place": 10760661430244474887,
+        "day": -5952.7961,
+        "provenance": "person"
+      },
+      {
+        "subject": 1611731136620462080,
+        "predicate": "person-born",
+        "object": {
+          "Number": -5952.7961
+        },
+        "place": 10760661430244474887,
+        "day": -5952.7961,
+        "provenance": "person"
+      },
+      {
+        "subject": 1611731136620462080,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474887
+        },
+        "place": 10760661430244474887,
+        "day": 0.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 7172928682312531968,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474886,
+        "day": -5952.7961,
+        "provenance": "person"
+      },
+      {
+        "subject": 7172928682312531968,
+        "predicate": "name",
+        "object": {
+          "Text": "Zmoovtsadzov"
+        },
+        "place": 10760661430244474886,
+        "day": -5952.7961,
+        "provenance": "person"
+      },
+      {
+        "subject": 7172928682312531968,
+        "predicate": "person-born",
+        "object": {
+          "Number": -5952.7961
+        },
+        "place": 10760661430244474886,
+        "day": -5952.7961,
+        "provenance": "person"
+      },
+      {
+        "subject": 7172928682312531968,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474886
+        },
+        "place": 10760661430244474886,
+        "day": 0.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 3743865534314708992,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474889,
+        "day": -3594.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 3743865534314708992,
+        "predicate": "name",
+        "object": {
+          "Text": "Ngavngov"
+        },
+        "place": 10760661430244474889,
+        "day": -3594.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 3743865534314708992,
+        "predicate": "person-born",
+        "object": {
+          "Number": -3594.8115
+        },
+        "place": 10760661430244474889,
+        "day": -3594.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 3743865534314708992,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474889
+        },
+        "place": 10760661430244474889,
+        "day": 0.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 14865040458344300544,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474970,
+        "day": -3169.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 14865040458344300544,
+        "predicate": "name",
+        "object": {
+          "Text": "Fnexvnox"
+        },
+        "place": 10760661430244474970,
+        "day": -3169.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 14865040458344300544,
+        "predicate": "person-born",
+        "object": {
+          "Number": -3169.8115
+        },
+        "place": 10760661430244474970,
+        "day": -3169.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 14865040458344300544,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474970
+        },
+        "place": 10760661430244474970,
+        "day": 425.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 9279298287779184640,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475040,
+        "day": -2594.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 9279298287779184640,
+        "predicate": "name",
+        "object": {
+          "Text": "Zhoxngenov"
+        },
+        "place": 10760661430244475040,
+        "day": -2594.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 9279298287779184640,
+        "predicate": "person-born",
+        "object": {
+          "Number": -2594.8115
+        },
+        "place": 10760661430244475040,
+        "day": -2594.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 9279298287779184640,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475040
+        },
+        "place": 10760661430244475040,
+        "day": 1000.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 14162600537335136256,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474963,
+        "day": -3219.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 14162600537335136256,
+        "predicate": "name",
+        "object": {
+          "Text": "Zhaxnge"
+        },
+        "place": 10760661430244474963,
+        "day": -3219.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 14162600537335136256,
+        "predicate": "person-born",
+        "object": {
+          "Number": -3219.8115
+        },
+        "place": 10760661430244474963,
+        "day": -3219.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 14162600537335136256,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474963
+        },
+        "place": 10760661430244474963,
+        "day": 375.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 2764539782438256640,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475039,
+        "day": -2594.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 2764539782438256640,
+        "predicate": "name",
+        "object": {
+          "Text": "Zhexfno"
+        },
+        "place": 10760661430244475039,
+        "day": -2594.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 2764539782438256640,
+        "predicate": "person-born",
+        "object": {
+          "Number": -2594.8115
+        },
+        "place": 10760661430244475039,
+        "day": -2594.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 2764539782438256640,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475039
+        },
+        "place": 10760661430244475039,
+        "day": 1000.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 11478358094175141888,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474965,
+        "day": -3194.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 11478358094175141888,
+        "predicate": "name",
+        "object": {
+          "Text": "Vngoxfngof"
+        },
+        "place": 10760661430244474965,
+        "day": -3194.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 11478358094175141888,
+        "predicate": "person-born",
+        "object": {
+          "Number": -3194.8115
+        },
+        "place": 10760661430244474965,
+        "day": -3194.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 11478358094175141888,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474965
+        },
+        "place": 10760661430244474965,
+        "day": 400.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 1942568891335770112,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474890,
+        "day": -3594.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 1942568891335770112,
+        "predicate": "name",
+        "object": {
+          "Text": "Nonafna"
+        },
+        "place": 10760661430244474890,
+        "day": -3594.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 1942568891335770112,
+        "predicate": "person-born",
+        "object": {
+          "Number": -3594.8115
+        },
+        "place": 10760661430244474890,
+        "day": -3594.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 1942568891335770112,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474890
+        },
+        "place": 10760661430244474890,
+        "day": 0.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 14955085561954041856,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475004,
+        "day": -2919.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 14955085561954041856,
+        "predicate": "name",
+        "object": {
+          "Text": "Xnexngaf"
+        },
+        "place": 10760661430244475004,
+        "day": -2919.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 14955085561954041856,
+        "predicate": "person-born",
+        "object": {
+          "Number": -2919.8115
+        },
+        "place": 10760661430244475004,
+        "day": -2919.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 14955085561954041856,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475004
+        },
+        "place": 10760661430244475004,
+        "day": 675.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 9207774046013489152,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475074,
+        "day": -2394.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 9207774046013489152,
+        "predicate": "name",
+        "object": {
+          "Text": "Sefnga"
+        },
+        "place": 10760661430244475074,
+        "day": -2394.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 9207774046013489152,
+        "predicate": "person-born",
+        "object": {
+          "Number": -2394.8115
+        },
+        "place": 10760661430244475074,
+        "day": -2394.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 9207774046013489152,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475074
+        },
+        "place": 10760661430244475074,
+        "day": 1200.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 9982610678179758080,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474938,
+        "day": -3319.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 9982610678179758080,
+        "predicate": "name",
+        "object": {
+          "Text": "Nezhavngo"
+        },
+        "place": 10760661430244474938,
+        "day": -3319.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 9982610678179758080,
+        "predicate": "person-born",
+        "object": {
+          "Number": -3319.8115
+        },
+        "place": 10760661430244474938,
+        "day": -3319.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 9982610678179758080,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474938
+        },
+        "place": 10760661430244474938,
+        "day": 275.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 1478068783358541824,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474888,
+        "day": -3594.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 1478068783358541824,
+        "predicate": "name",
+        "object": {
+          "Text": "Fngevzezhav"
+        },
+        "place": 10760661430244474888,
+        "day": -3594.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 1478068783358541824,
+        "predicate": "person-born",
+        "object": {
+          "Number": -3594.8115
+        },
+        "place": 10760661430244474888,
+        "day": -3594.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 1478068783358541824,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474888
+        },
+        "place": 10760661430244474888,
+        "day": 0.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 3105210683290353664,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475005,
+        "day": -2919.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 3105210683290353664,
+        "predicate": "name",
+        "object": {
+          "Text": "Fngoxne"
+        },
+        "place": 10760661430244475005,
+        "day": -2919.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 3105210683290353664,
+        "predicate": "person-born",
+        "object": {
+          "Number": -2919.8115
+        },
+        "place": 10760661430244475005,
+        "day": -2919.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 3105210683290353664,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475005
+        },
+        "place": 10760661430244475005,
+        "day": 675.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 3984710729761095680,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475032,
+        "day": -2644.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 3984710729761095680,
+        "predicate": "name",
+        "object": {
+          "Text": "Zhazo"
+        },
+        "place": 10760661430244475032,
+        "day": -2644.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 3984710729761095680,
+        "predicate": "person-born",
+        "object": {
+          "Number": -2644.8115
+        },
+        "place": 10760661430244475032,
+        "day": -2644.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 3984710729761095680,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475032
+        },
+        "place": 10760661430244475032,
+        "day": 950.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 3789362709383872512,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475193,
+        "day": -1894.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 3789362709383872512,
+        "predicate": "name",
+        "object": {
+          "Text": "Vngexfngonge"
+        },
+        "place": 10760661430244475193,
+        "day": -1894.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 3789362709383872512,
+        "predicate": "person-born",
+        "object": {
+          "Number": -1894.8115
+        },
+        "place": 10760661430244475193,
+        "day": -1894.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 3789362709383872512,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475193
+        },
+        "place": 10760661430244475193,
+        "day": 1700.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 12953019894352052224,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474971,
+        "day": -3169.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 12953019894352052224,
+        "predicate": "name",
+        "object": {
+          "Text": "Vngovngafnge"
+        },
+        "place": 10760661430244474971,
+        "day": -3169.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 12953019894352052224,
+        "predicate": "person-born",
+        "object": {
+          "Number": -3169.8115
+        },
+        "place": 10760661430244474971,
+        "day": -3169.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 12953019894352052224,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474971
+        },
+        "place": 10760661430244474971,
+        "day": 425.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 7455593286960939008,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474924,
+        "day": -3419.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 7455593286960939008,
+        "predicate": "name",
+        "object": {
+          "Text": "Ngevnofngo"
+        },
+        "place": 10760661430244474924,
+        "day": -3419.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 7455593286960939008,
+        "predicate": "person-born",
+        "object": {
+          "Number": -3419.8115
+        },
+        "place": 10760661430244474924,
+        "day": -3419.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 7455593286960939008,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474924
+        },
+        "place": 10760661430244474924,
+        "day": 175.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 3144935983884992512,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475179,
+        "day": -1919.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 3144935983884992512,
+        "predicate": "name",
+        "object": {
+          "Text": "Navnof"
+        },
+        "place": 10760661430244475179,
+        "day": -1919.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 3144935983884992512,
+        "predicate": "person-born",
+        "object": {
+          "Number": -1919.8115
+        },
+        "place": 10760661430244475179,
+        "day": -1919.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 3144935983884992512,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475179
+        },
+        "place": 10760661430244475179,
+        "day": 1675.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 6449926335234375680,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475006,
+        "day": -2919.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 6449926335234375680,
+        "predicate": "name",
+        "object": {
+          "Text": "Zhavzhenge"
+        },
+        "place": 10760661430244475006,
+        "day": -2919.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 6449926335234375680,
+        "predicate": "person-born",
+        "object": {
+          "Number": -2919.8115
+        },
+        "place": 10760661430244475006,
+        "day": -2919.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 6449926335234375680,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475006
+        },
+        "place": 10760661430244475006,
+        "day": 675.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 7093649993527656448,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474950,
+        "day": -3244.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 7093649993527656448,
+        "predicate": "name",
+        "object": {
+          "Text": "Vngaxsongov"
+        },
+        "place": 10760661430244474950,
+        "day": -3244.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 7093649993527656448,
+        "predicate": "person-born",
+        "object": {
+          "Number": -3244.8115
+        },
+        "place": 10760661430244474950,
+        "day": -3244.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 7093649993527656448,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474950
+        },
+        "place": 10760661430244474950,
+        "day": 350.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 11414444510944493568,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474942,
+        "day": -3269.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 11414444510944493568,
+        "predicate": "name",
+        "object": {
+          "Text": "Ngofngaxxngax"
+        },
+        "place": 10760661430244474942,
+        "day": -3269.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 11414444510944493568,
+        "predicate": "person-born",
+        "object": {
+          "Number": -3269.8115
+        },
+        "place": 10760661430244474942,
+        "day": -3269.8115,
+        "provenance": "person"
+      },
+      {
+        "subject": 11414444510944493568,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474942
+        },
+        "place": 10760661430244474942,
+        "day": 325.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 7022102937164316672,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474891,
+        "day": -19562.051,
+        "provenance": "person"
+      },
+      {
+        "subject": 7022102937164316672,
+        "predicate": "name",
+        "object": {
+          "Text": "Zhngowzhne"
+        },
+        "place": 10760661430244474891,
+        "day": -19562.051,
+        "provenance": "person"
+      },
+      {
+        "subject": 7022102937164316672,
+        "predicate": "person-born",
+        "object": {
+          "Number": -19562.051
+        },
+        "place": 10760661430244474891,
+        "day": -19562.051,
+        "provenance": "person"
+      },
+      {
+        "subject": 7022102937164316672,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474891
+        },
+        "place": 10760661430244474891,
+        "day": 0.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 8843716736877854720,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474908,
+        "day": -19562.051,
+        "provenance": "person"
+      },
+      {
+        "subject": 8843716736877854720,
+        "predicate": "name",
+        "object": {
+          "Text": "Gxeshmagfo"
+        },
+        "place": 10760661430244474908,
+        "day": -19562.051,
+        "provenance": "person"
+      },
+      {
+        "subject": 8843716736877854720,
+        "predicate": "person-born",
+        "object": {
+          "Number": -19562.051
+        },
+        "place": 10760661430244474908,
+        "day": -19562.051,
+        "provenance": "person"
+      },
+      {
+        "subject": 8843716736877854720,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474908
+        },
+        "place": 10760661430244474908,
+        "day": 0.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 8955094868868726784,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474937,
+        "day": -19287.051,
+        "provenance": "person"
+      },
+      {
+        "subject": 8955094868868726784,
+        "predicate": "name",
+        "object": {
+          "Text": "Zhmowtfawshngew"
+        },
+        "place": 10760661430244474937,
+        "day": -19287.051,
+        "provenance": "person"
+      },
+      {
+        "subject": 8955094868868726784,
+        "predicate": "person-born",
+        "object": {
+          "Number": -19287.051
+        },
+        "place": 10760661430244474937,
+        "day": -19287.051,
+        "provenance": "person"
+      },
+      {
+        "subject": 8955094868868726784,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474937
+        },
+        "place": 10760661430244474937,
+        "day": 275.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 2294496279158194176,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474892,
+        "day": -19562.051,
+        "provenance": "person"
+      },
+      {
+        "subject": 2294496279158194176,
+        "predicate": "name",
+        "object": {
+          "Text": "Kfozhma"
+        },
+        "place": 10760661430244474892,
+        "day": -19562.051,
+        "provenance": "person"
+      },
+      {
+        "subject": 2294496279158194176,
+        "predicate": "person-born",
+        "object": {
+          "Number": -19562.051
+        },
+        "place": 10760661430244474892,
+        "day": -19562.051,
+        "provenance": "person"
+      },
+      {
+        "subject": 2294496279158194176,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474892
+        },
+        "place": 10760661430244474892,
+        "day": 0.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 9663609103200354304,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474952,
+        "day": -19212.051,
+        "provenance": "person"
+      },
+      {
+        "subject": 9663609103200354304,
+        "predicate": "name",
+        "object": {
+          "Text": "Qfetfow"
+        },
+        "place": 10760661430244474952,
+        "day": -19212.051,
+        "provenance": "person"
+      },
+      {
+        "subject": 9663609103200354304,
+        "predicate": "person-born",
+        "object": {
+          "Number": -19212.051
+        },
+        "place": 10760661430244474952,
+        "day": -19212.051,
+        "provenance": "person"
+      },
+      {
+        "subject": 9663609103200354304,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474952
+        },
+        "place": 10760661430244474952,
+        "day": 350.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 2721380735526961152,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474958,
+        "day": -19187.051,
+        "provenance": "person"
+      },
+      {
+        "subject": 2721380735526961152,
+        "predicate": "name",
+        "object": {
+          "Text": "Shngawqfowzhne"
+        },
+        "place": 10760661430244474958,
+        "day": -19187.051,
+        "provenance": "person"
+      },
+      {
+        "subject": 2721380735526961152,
+        "predicate": "person-born",
+        "object": {
+          "Number": -19187.051
+        },
+        "place": 10760661430244474958,
+        "day": -19187.051,
+        "provenance": "person"
+      },
+      {
+        "subject": 2721380735526961152,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474958
+        },
+        "place": 10760661430244474958,
+        "day": 375.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 4160151938075918336,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474893,
+        "day": -20164.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 4160151938075918336,
+        "predicate": "name",
+        "object": {
+          "Text": "Shaowo"
+        },
+        "place": 10760661430244474893,
+        "day": -20164.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 4160151938075918336,
+        "predicate": "person-born",
+        "object": {
+          "Number": -20164.663
+        },
+        "place": 10760661430244474893,
+        "day": -20164.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 4160151938075918336,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474893
+        },
+        "place": 10760661430244474893,
+        "day": 0.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 919895907405856768,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474894,
+        "day": -20164.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 919895907405856768,
+        "predicate": "name",
+        "object": {
+          "Text": "Loshowa"
+        },
+        "place": 10760661430244474894,
+        "day": -20164.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 919895907405856768,
+        "predicate": "person-born",
+        "object": {
+          "Number": -20164.663
+        },
+        "place": 10760661430244474894,
+        "day": -20164.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 919895907405856768,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474894
+        },
+        "place": 10760661430244474894,
+        "day": 0.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 715823742665621504,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474934,
+        "day": -19914.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 715823742665621504,
+        "predicate": "name",
+        "object": {
+          "Text": "Saalo"
+        },
+        "place": 10760661430244474934,
+        "day": -19914.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 715823742665621504,
+        "predicate": "person-born",
+        "object": {
+          "Number": -19914.663
+        },
+        "place": 10760661430244474934,
+        "day": -19914.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 715823742665621504,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474934
+        },
+        "place": 10760661430244474934,
+        "day": 250.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 5505304182425976832,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475195,
+        "day": -18439.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 5505304182425976832,
+        "predicate": "name",
+        "object": {
+          "Text": "Woola"
+        },
+        "place": 10760661430244475195,
+        "day": -18439.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 5505304182425976832,
+        "predicate": "person-born",
+        "object": {
+          "Number": -18439.663
+        },
+        "place": 10760661430244475195,
+        "day": -18439.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 5505304182425976832,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475195
+        },
+        "place": 10760661430244475195,
+        "day": 1725.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 5355173159590363136,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474930,
+        "day": -19964.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 5355173159590363136,
+        "predicate": "name",
+        "object": {
+          "Text": "Shoowo"
+        },
+        "place": 10760661430244474930,
+        "day": -19964.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 5355173159590363136,
+        "predicate": "person-born",
+        "object": {
+          "Number": -19964.663
+        },
+        "place": 10760661430244474930,
+        "day": -19964.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 5355173159590363136,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474930
+        },
+        "place": 10760661430244474930,
+        "day": 200.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 15366539046857408512,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474895,
+        "day": -20164.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 15366539046857408512,
+        "predicate": "name",
+        "object": {
+          "Text": "Loowosha"
+        },
+        "place": 10760661430244474895,
+        "day": -20164.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 15366539046857408512,
+        "predicate": "person-born",
+        "object": {
+          "Number": -20164.663
+        },
+        "place": 10760661430244474895,
+        "day": -20164.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 15366539046857408512,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474895
+        },
+        "place": 10760661430244474895,
+        "day": 0.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 7185595946325639168,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474935,
+        "day": -19914.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 7185595946325639168,
+        "predicate": "name",
+        "object": {
+          "Text": "Waashowo"
+        },
+        "place": 10760661430244474935,
+        "day": -19914.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 7185595946325639168,
+        "predicate": "person-born",
+        "object": {
+          "Number": -19914.663
+        },
+        "place": 10760661430244474935,
+        "day": -19914.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 7185595946325639168,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474935
+        },
+        "place": 10760661430244474935,
+        "day": 250.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 2222815230528061440,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475150,
+        "day": -18564.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 2222815230528061440,
+        "predicate": "name",
+        "object": {
+          "Text": "Waolo"
+        },
+        "place": 10760661430244475150,
+        "day": -18564.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 2222815230528061440,
+        "predicate": "person-born",
+        "object": {
+          "Number": -18564.663
+        },
+        "place": 10760661430244475150,
+        "day": -18564.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 2222815230528061440,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475150
+        },
+        "place": 10760661430244475150,
+        "day": 1600.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 12421965012867612672,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475116,
+        "day": -18739.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 12421965012867612672,
+        "predicate": "name",
+        "object": {
+          "Text": "Woala"
+        },
+        "place": 10760661430244475116,
+        "day": -18739.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 12421965012867612672,
+        "predicate": "person-born",
+        "object": {
+          "Number": -18739.663
+        },
+        "place": 10760661430244475116,
+        "day": -18739.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 12421965012867612672,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475116
+        },
+        "place": 10760661430244475116,
+        "day": 1425.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 9228906958725578752,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474923,
+        "day": -20014.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 9228906958725578752,
+        "predicate": "name",
+        "object": {
+          "Text": "Laawolo"
+        },
+        "place": 10760661430244474923,
+        "day": -20014.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 9228906958725578752,
+        "predicate": "person-born",
+        "object": {
+          "Number": -20014.663
+        },
+        "place": 10760661430244474923,
+        "day": -20014.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 9228906958725578752,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474923
+        },
+        "place": 10760661430244474923,
+        "day": 150.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 14435334217506816000,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474913,
+        "day": -20114.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 14435334217506816000,
+        "predicate": "name",
+        "object": {
+          "Text": "Laashola"
+        },
+        "place": 10760661430244474913,
+        "day": -20114.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 14435334217506816000,
+        "predicate": "person-born",
+        "object": {
+          "Number": -20114.663
+        },
+        "place": 10760661430244474913,
+        "day": -20114.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 14435334217506816000,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474913
+        },
+        "place": 10760661430244474913,
+        "day": 50.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 5949698519732584448,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474918,
+        "day": -20089.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 5949698519732584448,
+        "predicate": "name",
+        "object": {
+          "Text": "Woawo"
+        },
+        "place": 10760661430244474918,
+        "day": -20089.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 5949698519732584448,
+        "predicate": "person-born",
+        "object": {
+          "Number": -20089.663
+        },
+        "place": 10760661430244474918,
+        "day": -20089.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 5949698519732584448,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474918
+        },
+        "place": 10760661430244474918,
+        "day": 75.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 6865305146109198336,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475189,
+        "day": -18464.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 6865305146109198336,
+        "predicate": "name",
+        "object": {
+          "Text": "Loashosha"
+        },
+        "place": 10760661430244475189,
+        "day": -18464.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 6865305146109198336,
+        "predicate": "person-born",
+        "object": {
+          "Number": -18464.663
+        },
+        "place": 10760661430244475189,
+        "day": -18464.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 6865305146109198336,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475189
+        },
+        "place": 10760661430244475189,
+        "day": 1700.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 17315356801714356224,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475196,
+        "day": -18439.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 17315356801714356224,
+        "predicate": "name",
+        "object": {
+          "Text": "Shaola"
+        },
+        "place": 10760661430244475196,
+        "day": -18439.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 17315356801714356224,
+        "predicate": "person-born",
+        "object": {
+          "Number": -18439.663
+        },
+        "place": 10760661430244475196,
+        "day": -18439.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 17315356801714356224,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475196
+        },
+        "place": 10760661430244475196,
+        "day": 1725.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 1442010545249058816,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475117,
+        "day": -18739.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 1442010545249058816,
+        "predicate": "name",
+        "object": {
+          "Text": "Lawoso"
+        },
+        "place": 10760661430244475117,
+        "day": -18739.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 1442010545249058816,
+        "predicate": "person-born",
+        "object": {
+          "Number": -18739.663
+        },
+        "place": 10760661430244475117,
+        "day": -18739.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 1442010545249058816,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475117
+        },
+        "place": 10760661430244475117,
+        "day": 1425.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 15438134934309175296,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475230,
+        "day": -18339.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 15438134934309175296,
+        "predicate": "name",
+        "object": {
+          "Text": "Waolowa"
+        },
+        "place": 10760661430244475230,
+        "day": -18339.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 15438134934309175296,
+        "predicate": "person-born",
+        "object": {
+          "Number": -18339.663
+        },
+        "place": 10760661430244475230,
+        "day": -18339.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 15438134934309175296,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475230
+        },
+        "place": 10760661430244475230,
+        "day": 1825.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 13247553405296246784,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475231,
+        "day": -18339.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 13247553405296246784,
+        "predicate": "name",
+        "object": {
+          "Text": "Woosola"
+        },
+        "place": 10760661430244475231,
+        "day": -18339.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 13247553405296246784,
+        "predicate": "person-born",
+        "object": {
+          "Number": -18339.663
+        },
+        "place": 10760661430244475231,
+        "day": -18339.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 13247553405296246784,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475231
+        },
+        "place": 10760661430244475231,
+        "day": 1825.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 7833141039193587712,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475188,
+        "day": -18464.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 7833141039193587712,
+        "predicate": "name",
+        "object": {
+          "Text": "Shoshosa"
+        },
+        "place": 10760661430244475188,
+        "day": -18464.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 7833141039193587712,
+        "predicate": "person-born",
+        "object": {
+          "Number": -18464.663
+        },
+        "place": 10760661430244475188,
+        "day": -18464.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 7833141039193587712,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475188
+        },
+        "place": 10760661430244475188,
+        "day": 1700.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 17744645759873056768,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475247,
+        "day": -18239.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 17744645759873056768,
+        "predicate": "name",
+        "object": {
+          "Text": "Saashalo"
+        },
+        "place": 10760661430244475247,
+        "day": -18239.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 17744645759873056768,
+        "predicate": "person-born",
+        "object": {
+          "Number": -18239.663
+        },
+        "place": 10760661430244475247,
+        "day": -18239.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 17744645759873056768,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475247
+        },
+        "place": 10760661430244475247,
+        "day": 1925.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 7580742977096581120,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475187,
+        "day": -18464.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 7580742977096581120,
+        "predicate": "name",
+        "object": {
+          "Text": "Solo"
+        },
+        "place": 10760661430244475187,
+        "day": -18464.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 7580742977096581120,
+        "predicate": "person-born",
+        "object": {
+          "Number": -18464.663
+        },
+        "place": 10760661430244475187,
+        "day": -18464.663,
+        "provenance": "person"
+      },
+      {
+        "subject": 7580742977096581120,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475187
+        },
+        "place": 10760661430244475187,
+        "day": 1700.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 10560156890783547392,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474899,
+        "day": -5125.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 10560156890783547392,
+        "predicate": "name",
+        "object": {
+          "Text": "Njoxangjong"
+        },
+        "place": 10760661430244474899,
+        "day": -5125.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 10560156890783547392,
+        "predicate": "person-born",
+        "object": {
+          "Number": -5125.4485
+        },
+        "place": 10760661430244474899,
+        "day": -5125.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 10560156890783547392,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474899
+        },
+        "place": 10760661430244474899,
+        "day": 0.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 1530355289213370368,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474896,
+        "day": -5125.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 1530355289213370368,
+        "predicate": "name",
+        "object": {
+          "Text": "Bemjo"
+        },
+        "place": 10760661430244474896,
+        "day": -5125.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 1530355289213370368,
+        "predicate": "person-born",
+        "object": {
+          "Number": -5125.4485
+        },
+        "place": 10760661430244474896,
+        "day": -5125.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 1530355289213370368,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474896
+        },
+        "place": 10760661430244474896,
+        "day": 0.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 16682062402527559680,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475031,
+        "day": -4200.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 16682062402527559680,
+        "predicate": "name",
+        "object": {
+          "Text": "Njeqomte"
+        },
+        "place": 10760661430244475031,
+        "day": -4200.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 16682062402527559680,
+        "predicate": "person-born",
+        "object": {
+          "Number": -4200.4485
+        },
+        "place": 10760661430244475031,
+        "day": -4200.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 16682062402527559680,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475031
+        },
+        "place": 10760661430244475031,
+        "day": 925.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 11260329982438146048,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474898,
+        "day": -5125.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 11260329982438146048,
+        "predicate": "name",
+        "object": {
+          "Text": "Vangto"
+        },
+        "place": 10760661430244474898,
+        "day": -5125.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 11260329982438146048,
+        "predicate": "person-born",
+        "object": {
+          "Number": -5125.4485
+        },
+        "place": 10760661430244474898,
+        "day": -5125.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 11260329982438146048,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474898
+        },
+        "place": 10760661430244474898,
+        "day": 0.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 9709640050390597632,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475030,
+        "day": -4200.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 9709640050390597632,
+        "predicate": "name",
+        "object": {
+          "Text": "Njaqom"
+        },
+        "place": 10760661430244475030,
+        "day": -4200.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 9709640050390597632,
+        "predicate": "person-born",
+        "object": {
+          "Number": -4200.4485
+        },
+        "place": 10760661430244475030,
+        "day": -4200.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 9709640050390597632,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475030
+        },
+        "place": 10760661430244475030,
+        "day": 925.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 10567960887127113728,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475109,
+        "day": -3725.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 10567960887127113728,
+        "predicate": "name",
+        "object": {
+          "Text": "Taqenggan"
+        },
+        "place": 10760661430244475109,
+        "day": -3725.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 10567960887127113728,
+        "predicate": "person-born",
+        "object": {
+          "Number": -3725.4485
+        },
+        "place": 10760661430244475109,
+        "day": -3725.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 10567960887127113728,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475109
+        },
+        "place": 10760661430244475109,
+        "day": 1400.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 12324313181671522304,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475200,
+        "day": -3375.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 12324313181671522304,
+        "predicate": "name",
+        "object": {
+          "Text": "Qenjan"
+        },
+        "place": 10760661430244475200,
+        "day": -3375.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 12324313181671522304,
+        "predicate": "person-born",
+        "object": {
+          "Number": -3375.4485
+        },
+        "place": 10760661430244475200,
+        "day": -3375.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 12324313181671522304,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475200
+        },
+        "place": 10760661430244475200,
+        "day": 1750.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 16872268526487601152,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475102,
+        "day": -3750.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 16872268526487601152,
+        "predicate": "name",
+        "object": {
+          "Text": "Ngjangvamngjong"
+        },
+        "place": 10760661430244475102,
+        "day": -3750.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 16872268526487601152,
+        "predicate": "person-born",
+        "object": {
+          "Number": -3750.4485
+        },
+        "place": 10760661430244475102,
+        "day": -3750.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 16872268526487601152,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475102
+        },
+        "place": 10760661430244475102,
+        "day": 1375.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 15215353235110166528,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475055,
+        "day": -4025.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 15215353235110166528,
+        "predicate": "name",
+        "object": {
+          "Text": "Vambe"
+        },
+        "place": 10760661430244475055,
+        "day": -4025.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 15215353235110166528,
+        "predicate": "person-born",
+        "object": {
+          "Number": -4025.4485
+        },
+        "place": 10760661430244475055,
+        "day": -4025.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 15215353235110166528,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475055
+        },
+        "place": 10760661430244475055,
+        "day": 1100.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 12268260236688556032,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474991,
+        "day": -4550.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 12268260236688556032,
+        "predicate": "name",
+        "object": {
+          "Text": "Tanjangve"
+        },
+        "place": 10760661430244474991,
+        "day": -4550.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 12268260236688556032,
+        "predicate": "person-born",
+        "object": {
+          "Number": -4550.4485
+        },
+        "place": 10760661430244474991,
+        "day": -4550.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 12268260236688556032,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474991
+        },
+        "place": 10760661430244474991,
+        "day": 575.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 15658151015202095104,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475121,
+        "day": -3650.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 15658151015202095104,
+        "predicate": "name",
+        "object": {
+          "Text": "Fangkam"
+        },
+        "place": 10760661430244475121,
+        "day": -3650.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 15658151015202095104,
+        "predicate": "person-born",
+        "object": {
+          "Number": -3650.4485
+        },
+        "place": 10760661430244475121,
+        "day": -3650.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 15658151015202095104,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475121
+        },
+        "place": 10760661430244475121,
+        "day": 1475.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 17434086001919131648,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475140,
+        "day": -3550.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 17434086001919131648,
+        "predicate": "name",
+        "object": {
+          "Text": "Ngjoxan"
+        },
+        "place": 10760661430244475140,
+        "day": -3550.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 17434086001919131648,
+        "predicate": "person-born",
+        "object": {
+          "Number": -3550.4485
+        },
+        "place": 10760661430244475140,
+        "day": -3550.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 17434086001919131648,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475140
+        },
+        "place": 10760661430244475140,
+        "day": 1575.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 3139097760208846848,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474909,
+        "day": -5100.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 3139097760208846848,
+        "predicate": "name",
+        "object": {
+          "Text": "Kamxobom"
+        },
+        "place": 10760661430244474909,
+        "day": -5100.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 3139097760208846848,
+        "predicate": "person-born",
+        "object": {
+          "Number": -5100.4485
+        },
+        "place": 10760661430244474909,
+        "day": -5100.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 3139097760208846848,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474909
+        },
+        "place": 10760661430244474909,
+        "day": 25.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 15857876063242944512,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474897,
+        "day": -5125.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 15857876063242944512,
+        "predicate": "name",
+        "object": {
+          "Text": "Njenngja"
+        },
+        "place": 10760661430244474897,
+        "day": -5125.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 15857876063242944512,
+        "predicate": "person-born",
+        "object": {
+          "Number": -5125.4485
+        },
+        "place": 10760661430244474897,
+        "day": -5125.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 15857876063242944512,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474897
+        },
+        "place": 10760661430244474897,
+        "day": 0.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 1403370417187586048,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474992,
+        "day": -4525.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 1403370417187586048,
+        "predicate": "name",
+        "object": {
+          "Text": "Bongja"
+        },
+        "place": 10760661430244474992,
+        "day": -4525.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 1403370417187586048,
+        "predicate": "person-born",
+        "object": {
+          "Number": -4525.4485
+        },
+        "place": 10760661430244474992,
+        "day": -4525.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 1403370417187586048,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474992
+        },
+        "place": 10760661430244474992,
+        "day": 600.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 2411262052661919744,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475054,
+        "day": -4025.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 2411262052661919744,
+        "predicate": "name",
+        "object": {
+          "Text": "Xanbeng"
+        },
+        "place": 10760661430244475054,
+        "day": -4025.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 2411262052661919744,
+        "predicate": "person-born",
+        "object": {
+          "Number": -4025.4485
+        },
+        "place": 10760661430244475054,
+        "day": -4025.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 2411262052661919744,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475054
+        },
+        "place": 10760661430244475054,
+        "day": 1100.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 12232720926816337920,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475201,
+        "day": -3375.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 12232720926816337920,
+        "predicate": "name",
+        "object": {
+          "Text": "Ngjakeng"
+        },
+        "place": 10760661430244475201,
+        "day": -3375.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 12232720926816337920,
+        "predicate": "person-born",
+        "object": {
+          "Number": -3375.4485
+        },
+        "place": 10760661430244475201,
+        "day": -3375.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 12232720926816337920,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475201
+        },
+        "place": 10760661430244475201,
+        "day": 1750.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 15300846257680875520,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475130,
+        "day": -3600.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 15300846257680875520,
+        "predicate": "name",
+        "object": {
+          "Text": "Kaxenjem"
+        },
+        "place": 10760661430244475130,
+        "day": -3600.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 15300846257680875520,
+        "predicate": "person-born",
+        "object": {
+          "Number": -3600.4485
+        },
+        "place": 10760661430244475130,
+        "day": -3600.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 15300846257680875520,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475130
+        },
+        "place": 10760661430244475130,
+        "day": 1525.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 9778721331650101248,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475207,
+        "day": -3375.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 9778721331650101248,
+        "predicate": "name",
+        "object": {
+          "Text": "Ngjomnjafe"
+        },
+        "place": 10760661430244475207,
+        "day": -3375.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 9778721331650101248,
+        "predicate": "person-born",
+        "object": {
+          "Number": -3375.4485
+        },
+        "place": 10760661430244475207,
+        "day": -3375.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 9778721331650101248,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475207
+        },
+        "place": 10760661430244475207,
+        "day": 1750.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 17314802313060483072,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475012,
+        "day": -4450.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 17314802313060483072,
+        "predicate": "name",
+        "object": {
+          "Text": "Njengtexen"
+        },
+        "place": 10760661430244475012,
+        "day": -4450.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 17314802313060483072,
+        "predicate": "person-born",
+        "object": {
+          "Number": -4450.4485
+        },
+        "place": 10760661430244475012,
+        "day": -4450.4485,
+        "provenance": "person"
+      },
+      {
+        "subject": 17314802313060483072,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475012
+        },
+        "place": 10760661430244475012,
+        "day": 675.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 8189175924760707072,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474900,
+        "day": -5041.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 8189175924760707072,
+        "predicate": "name",
+        "object": {
+          "Text": "Zngengo"
+        },
+        "place": 10760661430244474900,
+        "day": -5041.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 8189175924760707072,
+        "predicate": "person-born",
+        "object": {
+          "Number": -5041.1658
+        },
+        "place": 10760661430244474900,
+        "day": -5041.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 8189175924760707072,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474900
+        },
+        "place": 10760661430244474900,
+        "day": 0.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 15594208789765816320,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474901,
+        "day": -5041.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 15594208789765816320,
+        "predicate": "name",
+        "object": {
+          "Text": "Ngoshngame"
+        },
+        "place": 10760661430244474901,
+        "day": -5041.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 15594208789765816320,
+        "predicate": "person-born",
+        "object": {
+          "Number": -5041.1658
+        },
+        "place": 10760661430244474901,
+        "day": -5041.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 15594208789765816320,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474901
+        },
+        "place": 10760661430244474901,
+        "day": 0.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 6393409968129310720,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474931,
+        "day": -4841.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 6393409968129310720,
+        "predicate": "name",
+        "object": {
+          "Text": "Meomango"
+        },
+        "place": 10760661430244474931,
+        "day": -4841.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 6393409968129310720,
+        "predicate": "person-born",
+        "object": {
+          "Number": -4841.1658
+        },
+        "place": 10760661430244474931,
+        "day": -4841.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 6393409968129310720,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474931
+        },
+        "place": 10760661430244474931,
+        "day": 200.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 6441105241988333568,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475084,
+        "day": -3791.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 6441105241988333568,
+        "predicate": "name",
+        "object": {
+          "Text": "Mote"
+        },
+        "place": 10760661430244475084,
+        "day": -3791.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 6441105241988333568,
+        "predicate": "person-born",
+        "object": {
+          "Number": -3791.1658
+        },
+        "place": 10760661430244475084,
+        "day": -3791.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 6441105241988333568,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475084
+        },
+        "place": 10760661430244475084,
+        "day": 1250.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 5079072704579895296,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475068,
+        "day": -3866.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 5079072704579895296,
+        "predicate": "name",
+        "object": {
+          "Text": "Taongo"
+        },
+        "place": 10760661430244475068,
+        "day": -3866.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 5079072704579895296,
+        "predicate": "person-born",
+        "object": {
+          "Number": -3866.1658
+        },
+        "place": 10760661430244475068,
+        "day": -3866.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 5079072704579895296,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475068
+        },
+        "place": 10760661430244475068,
+        "day": 1175.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 16791897477006032896,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475073,
+        "day": -3841.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 16791897477006032896,
+        "predicate": "name",
+        "object": {
+          "Text": "Gope"
+        },
+        "place": 10760661430244475073,
+        "day": -3841.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 16791897477006032896,
+        "predicate": "person-born",
+        "object": {
+          "Number": -3841.1658
+        },
+        "place": 10760661430244475073,
+        "day": -3841.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 16791897477006032896,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475073
+        },
+        "place": 10760661430244475073,
+        "day": 1200.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 9810254142225186816,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474916,
+        "day": -4966.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 9810254142225186816,
+        "predicate": "name",
+        "object": {
+          "Text": "Teongoma"
+        },
+        "place": 10760661430244474916,
+        "day": -4966.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 9810254142225186816,
+        "predicate": "person-born",
+        "object": {
+          "Number": -4966.1658
+        },
+        "place": 10760661430244474916,
+        "day": -4966.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 9810254142225186816,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474916
+        },
+        "place": 10760661430244474916,
+        "day": 75.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 15069952954971914240,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475072,
+        "day": -3841.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 15069952954971914240,
+        "predicate": "name",
+        "object": {
+          "Text": "Tashnge"
+        },
+        "place": 10760661430244475072,
+        "day": -3841.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 15069952954971914240,
+        "predicate": "person-born",
+        "object": {
+          "Number": -3841.1658
+        },
+        "place": 10760661430244475072,
+        "day": -3841.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 15069952954971914240,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475072
+        },
+        "place": 10760661430244475072,
+        "day": 1200.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 12972608343291658240,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475086,
+        "day": -3766.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 12972608343291658240,
+        "predicate": "name",
+        "object": {
+          "Text": "Ngozhnge"
+        },
+        "place": 10760661430244475086,
+        "day": -3766.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 12972608343291658240,
+        "predicate": "person-born",
+        "object": {
+          "Number": -3766.1658
+        },
+        "place": 10760661430244475086,
+        "day": -3766.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 12972608343291658240,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475086
+        },
+        "place": 10760661430244475086,
+        "day": 1275.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 5461871023701557248,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474982,
+        "day": -4541.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 5461871023701557248,
+        "predicate": "name",
+        "object": {
+          "Text": "Shmenga"
+        },
+        "place": 10760661430244474982,
+        "day": -4541.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 5461871023701557248,
+        "predicate": "person-born",
+        "object": {
+          "Number": -4541.1658
+        },
+        "place": 10760661430244474982,
+        "day": -4541.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 5461871023701557248,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474982
+        },
+        "place": 10760661430244474982,
+        "day": 500.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 4606393619797180416,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474981,
+        "day": -4541.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 4606393619797180416,
+        "predicate": "name",
+        "object": {
+          "Text": "Zngozhnga"
+        },
+        "place": 10760661430244474981,
+        "day": -4541.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 4606393619797180416,
+        "predicate": "person-born",
+        "object": {
+          "Number": -4541.1658
+        },
+        "place": 10760661430244474981,
+        "day": -4541.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 4606393619797180416,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474981
+        },
+        "place": 10760661430244474981,
+        "day": 500.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 11789667847473463296,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475108,
+        "day": -3641.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 11789667847473463296,
+        "predicate": "name",
+        "object": {
+          "Text": "Tazhmo"
+        },
+        "place": 10760661430244475108,
+        "day": -3641.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 11789667847473463296,
+        "predicate": "person-born",
+        "object": {
+          "Number": -3641.1658
+        },
+        "place": 10760661430244475108,
+        "day": -3641.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 11789667847473463296,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475108
+        },
+        "place": 10760661430244475108,
+        "day": 1400.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 280497176561451008,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474921,
+        "day": -4941.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 280497176561451008,
+        "predicate": "name",
+        "object": {
+          "Text": "Mekozhnge"
+        },
+        "place": 10760661430244474921,
+        "day": -4941.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 280497176561451008,
+        "predicate": "person-born",
+        "object": {
+          "Number": -4941.1658
+        },
+        "place": 10760661430244474921,
+        "day": -4941.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 280497176561451008,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474921
+        },
+        "place": 10760661430244474921,
+        "day": 100.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 15218496879603548160,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474948,
+        "day": -4691.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 15218496879603548160,
+        "predicate": "name",
+        "object": {
+          "Text": "Shngootongo"
+        },
+        "place": 10760661430244474948,
+        "day": -4691.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 15218496879603548160,
+        "predicate": "person-born",
+        "object": {
+          "Number": -4691.1658
+        },
+        "place": 10760661430244474948,
+        "day": -4691.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 15218496879603548160,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474948
+        },
+        "place": 10760661430244474948,
+        "day": 350.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 4698427316384432128,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474941,
+        "day": -4716.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 4698427316384432128,
+        "predicate": "name",
+        "object": {
+          "Text": "Maazhngeshmo"
+        },
+        "place": 10760661430244474941,
+        "day": -4716.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 4698427316384432128,
+        "predicate": "person-born",
+        "object": {
+          "Number": -4716.1658
+        },
+        "place": 10760661430244474941,
+        "day": -4716.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 4698427316384432128,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474941
+        },
+        "place": 10760661430244474941,
+        "day": 325.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 17364979002104610816,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475119,
+        "day": -3591.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 17364979002104610816,
+        "predicate": "name",
+        "object": {
+          "Text": "Memengo"
+        },
+        "place": 10760661430244475119,
+        "day": -3591.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 17364979002104610816,
+        "predicate": "person-born",
+        "object": {
+          "Number": -3591.1658
+        },
+        "place": 10760661430244475119,
+        "day": -3591.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 17364979002104610816,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475119
+        },
+        "place": 10760661430244475119,
+        "day": 1450.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 2427523703570104320,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475218,
+        "day": -3266.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 2427523703570104320,
+        "predicate": "name",
+        "object": {
+          "Text": "Zhngeozmo"
+        },
+        "place": 10760661430244475218,
+        "day": -3266.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 2427523703570104320,
+        "predicate": "person-born",
+        "object": {
+          "Number": -3266.1658
+        },
+        "place": 10760661430244475218,
+        "day": -3266.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 2427523703570104320,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475218
+        },
+        "place": 10760661430244475218,
+        "day": 1775.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 13687033764761305088,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474917,
+        "day": -4966.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 13687033764761305088,
+        "predicate": "name",
+        "object": {
+          "Text": "Mazhngo"
+        },
+        "place": 10760661430244474917,
+        "day": -4966.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 13687033764761305088,
+        "predicate": "person-born",
+        "object": {
+          "Number": -4966.1658
+        },
+        "place": 10760661430244474917,
+        "day": -4966.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 13687033764761305088,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474917
+        },
+        "place": 10760661430244474917,
+        "day": 75.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 16439291747224977408,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474903,
+        "day": -5041.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 16439291747224977408,
+        "predicate": "name",
+        "object": {
+          "Text": "Shmameshmo"
+        },
+        "place": 10760661430244474903,
+        "day": -5041.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 16439291747224977408,
+        "predicate": "person-born",
+        "object": {
+          "Number": -5041.1658
+        },
+        "place": 10760661430244474903,
+        "day": -5041.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 16439291747224977408,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474903
+        },
+        "place": 10760661430244474903,
+        "day": 0.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 7886852569516081152,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474922,
+        "day": -4941.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 7886852569516081152,
+        "predicate": "name",
+        "object": {
+          "Text": "Zhngeepo"
+        },
+        "place": 10760661430244474922,
+        "day": -4941.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 7886852569516081152,
+        "predicate": "person-born",
+        "object": {
+          "Number": -4941.1658
+        },
+        "place": 10760661430244474922,
+        "day": -4941.1658,
+        "provenance": "person"
+      },
+      {
+        "subject": 7886852569516081152,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474922
+        },
+        "place": 10760661430244474922,
+        "day": 100.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 14840975803798454272,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475014,
+        "day": -4345.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 14840975803798454272,
+        "predicate": "name",
+        "object": {
+          "Text": "Roroxa"
+        },
+        "place": 10760661430244475014,
+        "day": -4345.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 14840975803798454272,
+        "predicate": "person-born",
+        "object": {
+          "Number": -4345.3322
+        },
+        "place": 10760661430244475014,
+        "day": -4345.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 14840975803798454272,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475014
+        },
+        "place": 10760661430244475014,
+        "day": 675.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 13672707298305310720,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474944,
+        "day": -4670.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 13672707298305310720,
+        "predicate": "name",
+        "object": {
+          "Text": "Xaaroxa"
+        },
+        "place": 10760661430244474944,
+        "day": -4670.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 13672707298305310720,
+        "predicate": "person-born",
+        "object": {
+          "Number": -4670.3322
+        },
+        "place": 10760661430244474944,
+        "day": -4670.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 13672707298305310720,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474944
+        },
+        "place": 10760661430244474944,
+        "day": 350.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 3609616041856270336,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475145,
+        "day": -3445.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 3609616041856270336,
+        "predicate": "name",
+        "object": {
+          "Text": "Xoaro"
+        },
+        "place": 10760661430244475145,
+        "day": -3445.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 3609616041856270336,
+        "predicate": "person-born",
+        "object": {
+          "Number": -3445.3322
+        },
+        "place": 10760661430244475145,
+        "day": -3445.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 3609616041856270336,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475145
+        },
+        "place": 10760661430244475145,
+        "day": 1575.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 12692323455335202816,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475044,
+        "day": -3995.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 12692323455335202816,
+        "predicate": "name",
+        "object": {
+          "Text": "Rarora"
+        },
+        "place": 10760661430244475044,
+        "day": -3995.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 12692323455335202816,
+        "predicate": "person-born",
+        "object": {
+          "Number": -3995.3322
+        },
+        "place": 10760661430244475044,
+        "day": -3995.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 12692323455335202816,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475044
+        },
+        "place": 10760661430244475044,
+        "day": 1025.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 16959503477922660352,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474906,
+        "day": -5020.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 16959503477922660352,
+        "predicate": "name",
+        "object": {
+          "Text": "Xoaro"
+        },
+        "place": 10760661430244474906,
+        "day": -5020.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 16959503477922660352,
+        "predicate": "person-born",
+        "object": {
+          "Number": -5020.3322
+        },
+        "place": 10760661430244474906,
+        "day": -5020.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 16959503477922660352,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474906
+        },
+        "place": 10760661430244474906,
+        "day": 0.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 3835888276679557120,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475064,
+        "day": -3845.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 3835888276679557120,
+        "predicate": "name",
+        "object": {
+          "Text": "Raro"
+        },
+        "place": 10760661430244475064,
+        "day": -3845.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 3835888276679557120,
+        "predicate": "person-born",
+        "object": {
+          "Number": -3845.3322
+        },
+        "place": 10760661430244475064,
+        "day": -3845.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 3835888276679557120,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475064
+        },
+        "place": 10760661430244475064,
+        "day": 1175.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 10643739872177815552,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475105,
+        "day": -3645.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 10643739872177815552,
+        "predicate": "name",
+        "object": {
+          "Text": "Roaxa"
+        },
+        "place": 10760661430244475105,
+        "day": -3645.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 10643739872177815552,
+        "predicate": "person-born",
+        "object": {
+          "Number": -3645.3322
+        },
+        "place": 10760661430244475105,
+        "day": -3645.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 10643739872177815552,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475105
+        },
+        "place": 10760661430244475105,
+        "day": 1375.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 9530556183255318528,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474905,
+        "day": -5020.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 9530556183255318528,
+        "predicate": "name",
+        "object": {
+          "Text": "Xoxaxo"
+        },
+        "place": 10760661430244474905,
+        "day": -5020.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 9530556183255318528,
+        "predicate": "person-born",
+        "object": {
+          "Number": -5020.3322
+        },
+        "place": 10760661430244474905,
+        "day": -5020.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 9530556183255318528,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474905
+        },
+        "place": 10760661430244474905,
+        "day": 0.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 11489303946599268352,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474943,
+        "day": -4670.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 11489303946599268352,
+        "predicate": "name",
+        "object": {
+          "Text": "Rarora"
+        },
+        "place": 10760661430244474943,
+        "day": -4670.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 11489303946599268352,
+        "predicate": "person-born",
+        "object": {
+          "Number": -4670.3322
+        },
+        "place": 10760661430244474943,
+        "day": -4670.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 11489303946599268352,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474943
+        },
+        "place": 10760661430244474943,
+        "day": 350.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 1419177099067654144,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474994,
+        "day": -4420.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 1419177099067654144,
+        "predicate": "name",
+        "object": {
+          "Text": "Xaaroro"
+        },
+        "place": 10760661430244474994,
+        "day": -4420.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 1419177099067654144,
+        "predicate": "person-born",
+        "object": {
+          "Number": -4420.3322
+        },
+        "place": 10760661430244474994,
+        "day": -4420.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 1419177099067654144,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474994
+        },
+        "place": 10760661430244474994,
+        "day": 600.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 2798758180528128000,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475098,
+        "day": -3670.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 2798758180528128000,
+        "predicate": "name",
+        "object": {
+          "Text": "Xaoraxo"
+        },
+        "place": 10760661430244475098,
+        "day": -3670.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 2798758180528128000,
+        "predicate": "person-born",
+        "object": {
+          "Number": -3670.3322
+        },
+        "place": 10760661430244475098,
+        "day": -3670.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 2798758180528128000,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475098
+        },
+        "place": 10760661430244475098,
+        "day": 1350.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 10349916080443817984,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475204,
+        "day": -3270.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 10349916080443817984,
+        "predicate": "name",
+        "object": {
+          "Text": "Raaroro"
+        },
+        "place": 10760661430244475204,
+        "day": -3270.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 10349916080443817984,
+        "predicate": "person-born",
+        "object": {
+          "Number": -3270.3322
+        },
+        "place": 10760661430244475204,
+        "day": -3270.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 10349916080443817984,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475204
+        },
+        "place": 10760661430244475204,
+        "day": 1750.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 11210251146208870400,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475046,
+        "day": -3970.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 11210251146208870400,
+        "predicate": "name",
+        "object": {
+          "Text": "Roxoxo"
+        },
+        "place": 10760661430244475046,
+        "day": -3970.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 11210251146208870400,
+        "predicate": "person-born",
+        "object": {
+          "Number": -3970.3322
+        },
+        "place": 10760661430244475046,
+        "day": -3970.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 11210251146208870400,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475046
+        },
+        "place": 10760661430244475046,
+        "day": 1050.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 7185667033907134464,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475226,
+        "day": -3220.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 7185667033907134464,
+        "predicate": "name",
+        "object": {
+          "Text": "Roaraxa"
+        },
+        "place": 10760661430244475226,
+        "day": -3220.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 7185667033907134464,
+        "predicate": "person-born",
+        "object": {
+          "Number": -3220.3322
+        },
+        "place": 10760661430244475226,
+        "day": -3220.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 7185667033907134464,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475226
+        },
+        "place": 10760661430244475226,
+        "day": 1800.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 1811011891462995968,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475062,
+        "day": -3845.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 1811011891462995968,
+        "predicate": "name",
+        "object": {
+          "Text": "Roxa"
+        },
+        "place": 10760661430244475062,
+        "day": -3845.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 1811011891462995968,
+        "predicate": "person-born",
+        "object": {
+          "Number": -3845.3322
+        },
+        "place": 10760661430244475062,
+        "day": -3845.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 1811011891462995968,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475062
+        },
+        "place": 10760661430244475062,
+        "day": 1175.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 9539822813589667840,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244474946,
+        "day": -4670.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 9539822813589667840,
+        "predicate": "name",
+        "object": {
+          "Text": "Roxo"
+        },
+        "place": 10760661430244474946,
+        "day": -4670.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 9539822813589667840,
+        "predicate": "person-born",
+        "object": {
+          "Number": -4670.3322
+        },
+        "place": 10760661430244474946,
+        "day": -4670.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 9539822813589667840,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244474946
+        },
+        "place": 10760661430244474946,
+        "day": 350.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 15072408581449973760,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475069,
+        "day": -3845.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 15072408581449973760,
+        "predicate": "name",
+        "object": {
+          "Text": "Roxoro"
+        },
+        "place": 10760661430244475069,
+        "day": -3845.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 15072408581449973760,
+        "predicate": "person-born",
+        "object": {
+          "Number": -3845.3322
+        },
+        "place": 10760661430244475069,
+        "day": -3845.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 15072408581449973760,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475069
+        },
+        "place": 10760661430244475069,
+        "day": 1175.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 3310512119477436416,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475003,
+        "day": -4345.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 3310512119477436416,
+        "predicate": "name",
+        "object": {
+          "Text": "Raoxo"
+        },
+        "place": 10760661430244475003,
+        "day": -4345.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 3310512119477436416,
+        "predicate": "person-born",
+        "object": {
+          "Number": -4345.3322
+        },
+        "place": 10760661430244475003,
+        "day": -4345.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 3310512119477436416,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475003
+        },
+        "place": 10760661430244475003,
+        "day": 675.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 10448153108436287488,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475133,
+        "day": -3470.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 10448153108436287488,
+        "predicate": "name",
+        "object": {
+          "Text": "Roararo"
+        },
+        "place": 10760661430244475133,
+        "day": -3470.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 10448153108436287488,
+        "predicate": "person-born",
+        "object": {
+          "Number": -3470.3322
+        },
+        "place": 10760661430244475133,
+        "day": -3470.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 10448153108436287488,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475133
+        },
+        "place": 10760661430244475133,
+        "day": 1550.0,
+        "provenance": "person"
+      },
+      {
+        "subject": 8661446653178019840,
+        "predicate": "is-person",
+        "object": {
+          "Flag": true
+        },
+        "place": 10760661430244475059,
+        "day": -3870.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 8661446653178019840,
+        "predicate": "name",
+        "object": {
+          "Text": "Roaroro"
+        },
+        "place": 10760661430244475059,
+        "day": -3870.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 8661446653178019840,
+        "predicate": "person-born",
+        "object": {
+          "Number": -3870.3322
+        },
+        "place": 10760661430244475059,
+        "day": -3870.3322,
+        "provenance": "person"
+      },
+      {
+        "subject": 8661446653178019840,
+        "predicate": "person-founded",
+        "object": {
+          "Entity": 10760661430244475059
+        },
+        "place": 10760661430244475059,
+        "day": 1150.0,
+        "provenance": "person"
       }
     ],
-    "next_entity": 536
+    "next_entity": 653
   },
   "derived_under": {}
 }
