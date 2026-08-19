@@ -97,7 +97,14 @@ pub enum BandKind {
     Basement,
     /// Deep crust: hot, high-pressure.
     Roots,
-    /// The primordial substrate / threshold to the not-here.
+    /// The sub-Moho band: everything below the base of the crust. Its top is
+    /// `moho_m` (see [`column`]) — tens of kilometres down — and its rock is
+    /// `Gabbro`. Solid mantle, not void: nothing can be *in* it.
+    ///
+    /// It reads as a frontier and is not one. An earlier doc called it "the
+    /// primordial substrate / threshold to the not-here", and a campaign read
+    /// that register as a design affordance before checking this constructor
+    /// (The Planes, spec §3.8). A doc comment's register is not a mechanism.
     Underneath,
 }
 

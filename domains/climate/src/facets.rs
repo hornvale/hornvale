@@ -141,8 +141,16 @@ pub enum Stratum {
     /// Deep crust: hot, high-pressure. Mirrors
     /// `hornvale_terrain::BandKind::Roots`.
     Roots,
-    /// The primordial substrate / threshold to the not-here. Measured empty
-    /// (0 of 55,947 caves — Task 0) but included regardless: rule 1a makes
+    /// The sub-Moho band: everything below the base of the crust, solid
+    /// gabbro, nothing can be *in* it. `0 of 55,947 caves` is therefore
+    /// **structural impossibility, not scarcity** — no cave reaches the base
+    /// of the crust. (An earlier doc called this "the primordial substrate /
+    /// threshold to the not-here"; a campaign read that register as a design
+    /// affordance before checking `terrain::strata::column`, which builds the
+    /// band at `top_depth_m: moho_m` with rock `Gabbro`. See The Planes,
+    /// spec §3.8 — a doc comment's register is not a mechanism.)
+    ///
+    /// Included regardless of being empty: rule 1a makes
     /// `ChamberAddr.band` index this ladder, and the open
     /// `MAP-cave-depth-weld` fix may make this band occur — omitting it
     /// would relocate every address the day that fix lands. Mirrors
