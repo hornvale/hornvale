@@ -417,6 +417,30 @@ case "$(sluice_drop_expensive_phases 'artifacts outboard gate seam-guard clients
     *) bad "unexpected phase list after dropping: '$(sluice_drop_expensive_phases 'artifacts outboard gate seam-guard clients heavy')'" ;;
 esac
 
+echo "== phases: what the chamber ACTUALLY runs (decision 0148)"
+# THE CASE ABOVE TESTS THE FUNCTION AGAINST A LITERAL, WHICH IS NOT THE SAME AS
+# TESTING THE CHAMBER. Nothing asserted what sluice-run.sh actually sets, so the
+# phase list could change without a single test noticing — the exact
+# reports-on-a-set-it-does-not-own shape this suite keeps finding elsewhere.
+# Read from the script rather than restated here, so this cannot drift from it.
+merge_list="$(sed -n 's/^merge_phases="\(.*\)"$/\1/p' "$repo_root/scripts/sluice-run.sh")"
+stage_list="$(sed -n 's/^stage_phases="\(.*\)"$/\1/p' "$repo_root/scripts/sluice-run.sh")"
+if [ "$merge_list" = "artifacts outboard gate clients" ]; then
+    ok "a merge runs exactly: $merge_list"
+else
+    bad "merge_phases is '$merge_list' — decision 0148 fixed it at 'artifacts outboard gate clients'"
+fi
+case "$merge_list" in
+    *seam-guard*) bad "seam-guard is back in the merge list; 0148 took it off and nothing has superseded that" ;;
+    *heavy*)      bad "heavy is back in the merge list; 0148 took it off and nothing has superseded that" ;;
+    *)            ok "neither seam-guard nor heavy runs on a merge" ;;
+esac
+if [ "$merge_list" = "$stage_list" ]; then
+    ok "a merge and a stage gate run the same phases, differing only in the push"
+else
+    bad "merge ('$merge_list') and stage ('$stage_list') diverged — 0148 made them identical; if that is deliberate, update this test and say why"
+fi
+
 echo "== phases: MUTATION — an allowlist without its exclusions would skip heavy for a generated artifact"
 # Non-vacuity: widen the allowlist to bare `book/*` — the obvious, wrong
 # version of this rule — and confirm a heavy-authored artifact then passes as
@@ -534,13 +558,24 @@ expect_reject "add: tab-branch AND newline-sha together (the re-reviewer's repro
     add "$(printf 'br\tanch')" "$(printf 'sha\nwithnewline')"
 assert_shape_intact "add: both branch and sha malicious" "$rows_now"
 
-# set-state: id alone — a garbage id just matches nothing, so this is a
-# no-op SUCCESS, not a rejection; there is no dedicated id validator, and
-# this is the evidence that none is needed (id is only ever compared
-# against, never freshly written into a new row).
-expect_accept "set-state: tab-bearing id (no match, no-op)"     set-state "$(printf 'id\twith\ttabs')" queued
+# set-state: id alone. THE INJECTION ARGUMENT HERE IS UNCHANGED AND STILL
+# RIGHT: there is no dedicated id validator and none is needed, because an id
+# is only ever COMPARED against, never freshly written into a new row — which
+# is why a tab- or newline-bearing id cannot deform the queue, and why
+# assert_shape_intact is the assertion that matters on these two lines.
+#
+# WHAT CHANGED IS THE EXIT STATUS, AND ONLY BECAUSE THE OLD ONE COST SOMETHING
+# (2026-08-19). These previously expected ACCEPTANCE — "a garbage id just
+# matches nothing, so this is a no-op SUCCESS". True of an ATTACKER's id, whose
+# author does not care whether it worked. False of an OPERATOR's id: a mistyped
+# id reported success for work it had not done, the finished run's row stayed
+# `running`, and coalescing then refused to supersede it (running rows never
+# are), so a resubmission queued behind a ghost. The injection reasoning did not
+# consider operator error, and did not need to; both conclusions hold at once —
+# no validator, AND a no-match refuses.
+expect_reject "set-state: tab-bearing id (no match, refused)"     set-state "$(printf 'id\twith\ttabs')" queued
 assert_shape_intact "set-state: tab-bearing id"     "$rows_now"
-expect_accept "set-state: newline-bearing id (no match, no-op)" set-state "$(printf 'id\nwith\nnewlines')" queued
+expect_reject "set-state: newline-bearing id (no match, refused)" set-state "$(printf 'id\nwith\nnewlines')" queued
 assert_shape_intact "set-state: newline-bearing id" "$rows_now"
 
 # set-state: state alone — closed vocabulary, reject anything outside it
@@ -639,6 +674,26 @@ if bash "$repo_root/scripts/sluice-queue.sh" set-state "$idk_stage2" finished >/
     bad "set-state accepted 'finished' — the state vocabulary is no longer closed"
 else
     ok "set-state still refuses a state outside the vocabulary"
+fi
+
+# 5. AN UNKNOWN ID IS A REFUSAL, NOT A SILENT SUCCESS. This is the defect that
+#    manufactures a GHOST: set-state rewrote every row unchanged and exited 0
+#    when the id matched nothing, so a mistyped id reported success for work it
+#    had not done. The row stayed `running` after its chamber exited, and
+#    coalescing then refused to supersede it — running rows never are — so the
+#    campaign's resubmission queued BEHIND a job that had already finished.
+#    Observed live 2026-08-19: `…T173353Z` typed for `…T163353Z`, one digit.
+before_ghost="$(md5sum "$HV_SLUICE_DIR/queue.tsv" | cut -d' ' -f1)"
+if bash "$repo_root/scripts/sluice-queue.sh" set-state "req-no-such-id" held "x" >/dev/null 2>&1; then
+    bad "set-state ACCEPTED an unknown id — a typo silently leaves a ghost row running"
+else
+    ok "set-state refuses an id that matches no row"
+fi
+after_ghost="$(md5sum "$HV_SLUICE_DIR/queue.tsv" | cut -d' ' -f1)"
+if [ "$before_ghost" = "$after_ghost" ]; then
+    ok "the refused set-state left the queue byte-identical — nothing half-applied"
+else
+    bad "the refused set-state MUTATED the queue"
 fi
 g checkout -q campaign/x
 
@@ -1135,6 +1190,47 @@ if [ "$origin1_main_sha" = "$wt1_final_sha" ]; then
     ok "the shared origin's main genuinely advanced to that same SHA"
 else
     bad "origin main is '$origin1_main_sha', expected '$wt1_final_sha' — last-pushed does not reflect what actually landed"
+fi
+
+echo "== chamber: the phase-selection block RUNS when HV_SLUICE_PHASES is unset"
+# THE TEST THAT WOULD HAVE CAUGHT THE REGRESSION, and its absence is the whole
+# lesson. The prose-only skip is guarded by `[ -z "${HV_SLUICE_PHASES:-}" ]`,
+# and EVERY chamber case in this file exports HV_SLUICE_PHASES to keep phases
+# cheap — so not one of them ever entered the block. The helper's own unit
+# tests were green, `bash -n` parsed, shellcheck was clean, and the chamber
+# still died on its first real merge with
+#
+#   scripts/sluice-run.sh: line 358: base_sha: unbound variable
+#
+# because the block read a variable assigned ~90 lines below it, and `set -u`
+# is fatal. A unit-tested helper wired in wrong is indistinguishable from an
+# untested one at the point where it matters.
+#
+# So: drive the real script with HV_SLUICE_PHASES UNSET and assert it gets
+# PAST the decision. It will fail later — a scratch repo has no `make
+# gate-suite-run` — and that is fine; the assertion is about the block, and
+# specifically that no unbound variable kills the run before any phase starts.
+# sluice-run.sh writes its own run log to $HV_SLUICE_DIR/<job>.log rather than
+# stdout — verified: a real chamber invocation left its caller's redirect file
+# at 0 bytes while the run log had the whole run. So point HV_SLUICE_DIR at a
+# scratch dir and read the log the script actually writes.
+unset_dir="$tmp/unsetphases-state"; mkdir -p "$unset_dir"
+( unset HV_SLUICE_PHASES
+  HV_SLUICE_DIR="$unset_dir" timeout 90 bash "$repo_root/scripts/sluice-run.sh" \
+    campaign/x "$(g -C "$chamber_repo" rev-parse HEAD)" stage >/dev/null 2>&1 ) || true
+cat "$unset_dir"/*.log > "$tmp/unsetphases.out" 2>/dev/null || true
+# NON-VACUITY FIRST. This assertion's own first draft sat ABOVE the chamber
+# setup, so $chamber_repo was unbound, the subshell died, `|| true` swallowed
+# it, and grep found nothing in an EMPTY file — which the check below reads as
+# success. The test for an unbound-variable bug was itself vacuous because of
+# an unbound variable. Assert the run produced output before believing what is
+# not in it.
+if [ ! -s "$tmp/unsetphases.out" ]; then
+    bad "the chamber produced NO output with HV_SLUICE_PHASES unset — this assertion would pass vacuously"
+elif grep -q 'unbound variable' "$tmp/unsetphases.out"; then
+    bad "the chamber died on an unbound variable with HV_SLUICE_PHASES unset: $(grep 'unbound variable' "$tmp/unsetphases.out" | head -1)"
+else
+    ok "the phase-selection block runs to completion with HV_SLUICE_PHASES unset (no unbound variable)"
 fi
 
 echo "== chamber: the merge subject is a valid census epoch label (merge(<campaign>): <headline>, not git's own auto-generated default) =="
