@@ -378,3 +378,161 @@ NSNotificationCenter and re-deriving decision 0003), and the irruption as a
 committed fact (#10). One of my claims was withdrawn under his doubt — that
 `Stratum::Underneath` was a usable threshold (#5) — and the search that
 followed the withdrawal is what found `GateScar`.
+
+---
+
+# AMENDMENT, 2026-08-19: the mechanism is replaced
+
+Everything above stands as written and is **superseded from §4.2 onward**. It
+is kept because the falsification is the most instructive thing this campaign
+produced, and a spec that reads as though it were always right teaches
+nothing.
+
+## A.1 What Task 1 measured, and what it actually falsified
+
+```
+seed    land cells   scar cells        occupations   over scars
+  42        11,283      0 (0.000%)             625            0
+   7        19,332      0 (0.000%)             801            0
+1234        11,684     36 (0.308%)           1,084            0
+```
+
+Preregistered branch 1: the trigger is wrong, stop. Mutation control (forcing
+`prehuman_scar_at` true) moves the count to 625/801/1084, so the instrument
+was not blind.
+
+**But the diagnosis in §3 was wrong about the cause, and the real cause
+changes the design rather than the constant.** `crust_age` is not a statement
+about deep time. Its primary job is deciding crust thickness —
+`peak = 33 km + 12 km × (1 − age)`, so old means *thin*. The scar gate reads
+that number as if it meant "primordial", and its distribution was shaped by
+thickness requirements no one connected to scars:
+
+```
+major cratons     age = next_f64()               [0.00, 1.00]   ~20% clear 0.8
+microcontinents   age = 0.3 + 0.5 * next_f64()   [0.30, 0.80]   CANNOT clear 0.8
+terranes          age = 0.05 + 0.25 * next_f64() [0.05, 0.30]   CANNOT clear 0.8
+```
+
+Two of three crust sources are capped below the gate **by construction**, and
+the microcontinent cap sits at exactly `0.8` for a thickness reason (keeping
+peak ≥ 35.4 km, comfortably continental). `ANCIENT_CRUST_AGE = 0.8` collides
+with it by coincidence. Worse, terranes cap at `0.30` and `age_at` returns the
+*terrane's* age when its envelope wins — so a terrane lying over an ancient
+craton actively pushes that cell below the threshold.
+
+**So the shipped gate says "ancient" and mechanically selects "the thinnest
+crust in the world" (< 35.4 km).** That is a better fiction than the one
+written down, and it is not what the doc claims.
+
+## A.2 The design error, stated generally
+
+**An absolute threshold was applied to a quantity whose distribution nobody
+measured, and whose range is governed by an unrelated requirement.** That is
+why the population is 0 / 0 / 36 — wildly unstable between worlds, and
+structurally incapable of being tuned, because the constant that bounds it
+belongs to the thickness model.
+
+This is the same shape The Underworld found at its Task 8 (a rule unreachable
+in exactly the case it was written for) and the same shape as this campaign's
+own §4.2 defect (a trigger derived from a readout of its own effect). Three
+instances in two campaigns.
+
+## A.3 The replacement: a wound is a terminus, selected by RANK
+
+**Nathan's framing, 2026-08-19:** a gate-scar should sit at the extreme lower
+terminus of a *fraction* of the world's subterranean systems. The shipped
+model derives from one end (the surface, downward). It should derive from
+two.
+
+**Both ends already ship and one is never consulted.**
+
+```
+FROM BELOW   Cave { kind, deepest_band, depth_reach_m }   --- terrain
+             `depth_reach_m` is a pure derivation from void closure under
+             lithostatic load: how far down rock can hold a hole open.
+             EVERY CAVE ALREADY HAS A LOWER TERMINUS, IN METRES.
+             `deepest_band == band_at_depth(column, depth_reach_m)` is a
+             derived-field invariant enforced by construction (`#[non_exhaustive]`,
+             E0639 on any literal). Nothing in the scar path reads it.
+
+FROM ABOVE   the stratigraphic column at that terminus --- band, era,
+             unconformity. Also shipped.
+```
+
+**The mechanism:** a wound is not a feature stamped onto the deep. It is
+**the place where void closure fails and does not resume** — the deepest tail
+of a distribution the world already computes. No new field, no new geography.
+
+**Selection is by rank within a world, never by an absolute threshold.**
+
+```
+THRESHOLD (what shipped)     RANK (the replacement)
+absolute cut on a scalar     order statistic over this world's own caves
+0 / 0 / 36 across seeds      a controlled, non-zero count in EVERY world
+needs a constant tuned       needs no constant
+against a distribution       self-normalising when terrain changes
+nobody measured              underneath it
+```
+
+A rank selection is also the literal implementation of "a fraction of the
+world's subterranean systems". The model currently contains no rank
+selections anywhere; this would be the first.
+
+**The wound gets an address.** A `ChamberAddr { cell, entrance, band, slot }`
+at the bottom of a specific cave is somewhere a delver can *arrive*. A cell
+flag never was. This is what revives the campaign's original question — an
+occupation may sit above a delve whose bottom is a wound — which §4.2's
+measurement found at zero precisely because a cell flag and an occupation
+were never related by depth at all.
+
+## A.4 What is still NOT decided, and stays undecided
+
+- **What makes a terminus a wound rather than a dead end.** Every cave stops.
+  The model has exactly one reason for stopping (pressure closed it); a wound
+  is a second reason. Naming what is on the other side is the metaphysics gate
+  (`thaumic` stays 0.0, UNI-2 stays unratified, ledger #1). **The honest
+  version keeps a wound a CLASSIFICATION OF A TERMINUS and names nothing
+  beyond it.**
+- **The fraction.** Chosen from the measured distribution in Task 1, not here.
+  Freezing it now would repeat the error this amendment exists to correct.
+
+## A.5 Preregistration — REPLACES §5.1
+
+Nothing is built until the distribution is measured. Branch table, not
+prediction.
+
+```
+Measure, across the seed panel [42, 7, 1234], over every cave in the world:
+  (a) count of caves
+  (b) the distribution of `depth_reach_m` --- min, quartiles, p90, p99, max
+  (c) the distribution of `deepest_band` at those termini
+  (d) how many caves are ENTERABLE (a way in), not merely present
+
+  the reach distribution has no tail (p99 ~ max ~ median)
+      -> rank selection buys nothing; a wound at "the deepest 2%" is
+         indistinguishable from a wound anywhere. STOP and report --- the
+         two-ended model is refuted and that is a finding.
+  a tail exists but (d) is ~0 on a majority of seeds
+      -> wounds are real and unreachable. Report before proceeding;
+         `MAP-underworld-reachability` already measured 7/30 worlds with no
+         reachable cave at all.
+  a tail exists and (d) > 0
+      -> proceed. Choose the fraction from (b), and state the count it
+         selects at that value AND at one value either side. A fraction whose
+         neighbours select wildly different counts sits on a cliff.
+```
+
+**A floor needs a ceiling.** Whatever fraction is chosen, assert the
+absurd-high value too: a world where wounds are common has the same defect as
+one where they are absent.
+
+## A.6 What carries over unchanged from the original spec
+
+- The scar/ward/irruption split (§4.1) and its three non-negotiables (§4.3) —
+  though "the scar" is now a terminus rather than a cell.
+- The irruption as a committed fact (ledger #10, Nathan's ruling) and the
+  trace protocol as the channel (#11), with §4.4's correction: the composition
+  root is the consumer, not `domains/history`.
+- Every non-goal in §7. No re-sealing, no crossing, no metaphysics, no scene.
+- `MAP-underneath-is-the-mantle` (§3.8) shipped in Task 0 and is unaffected.
