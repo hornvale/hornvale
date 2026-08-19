@@ -149,6 +149,8 @@ mod range_readout;
 mod repose_exposure;
 #[path = "suite/repose_laws.rs"]
 mod repose_laws;
+#[path = "suite/scar_occupation_probe.rs"]
+mod scar_occupation_probe;
 #[path = "suite/soil_attribution_probe.rs"]
 mod soil_attribution_probe;
 #[path = "suite/solitary_tongue.rs"]
