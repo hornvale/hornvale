@@ -11,8 +11,8 @@ use hornvale_worldgen::{
     D5FlowVector, D5ObservationAvailability, D5PhaseRecord, D5Recurrence, D5RegimeEvidence,
     D5SettlementProfile, DiagnosticPortfolioPhase, DiagnosticPortfolioPhaseDebt,
     DiagnosticPortfolioWindowWitness, DiagnosticPortfolioWitness, ExchangeTreatment,
-    SettlementPins, WorldComponents, build_world_with_exchange_treatment, d5_apex_verdict,
-    d5_compare_peers,
+    ExchangeTreatmentBuild, SettlementPins, WorldComponents, build_world_with_exchange_treatment,
+    d5_apex_verdict, d5_compare_peers,
 };
 
 const PROBE_SEEDS: std::ops::RangeInclusive<u64> = 1..=8;
@@ -60,6 +60,24 @@ struct MultiWindowReport {
     duplicate_observations: Vec<(u16, u64)>,
     recurrence: BTreeMap<u64, D5Recurrence>,
     verdict: D5ApexVerdict,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+struct LiveWindowReport {
+    seed: u64,
+    windows: Vec<LiveWindowSummary>,
+    across: MultiWindowReport,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+struct LiveWindowSummary {
+    report: WindowReport,
+    branches: JoinBranches,
+    alive_denominator: usize,
+    joined: usize,
+    complete: usize,
+    incomplete: usize,
+    no_observed_phase: usize,
 }
 
 fn profile_from_window_witness(witness: &DiagnosticPortfolioWindowWitness) -> WindowProfile {
@@ -462,9 +480,9 @@ fn profile_from_witness(witness: &DiagnosticPortfolioWitness) -> Option<D5Settle
     })
 }
 
-fn live_report(seed: u64) -> Report {
+fn build_live(seed: u64) -> ExchangeTreatmentBuild {
     let components = WorldComponents::assemble().expect("canonical components assemble");
-    let built = build_world_with_exchange_treatment(
+    build_world_with_exchange_treatment(
         Seed(seed),
         &SkyPins::default(),
         &TerrainPins::default(),
@@ -472,7 +490,11 @@ fn live_report(seed: u64) -> Report {
         &components,
         ExchangeTreatment::Enabled,
     )
-    .expect("fixed D5 probe seed builds");
+    .expect("fixed D5 probe seed builds")
+}
+
+fn live_report(seed: u64) -> Report {
+    let built = build_live(seed);
     let live: BTreeMap<_, _> = built
         .history
         .records
@@ -534,6 +556,146 @@ fn live_report(seed: u64) -> Report {
         report.verdict = D5ApexVerdict::MixedOrUnderpowered;
     }
     report
+}
+
+fn live_window_report(seed: u64) -> LiveWindowReport {
+    let built = build_live(seed);
+
+    let mut observations = Vec::new();
+    let mut summaries = Vec::new();
+    let mut by_window = BTreeMap::<u16, Vec<&DiagnosticPortfolioWindowWitness>>::new();
+    for witness in &built.history.diagnostic_portfolio_windows {
+        by_window.entry(witness.window).or_default().push(witness);
+    }
+
+    for (window, witnesses) in by_window {
+        let observation_time = witnesses
+            .first()
+            .map(|witness| witness.observation_time)
+            .expect("window has at least one witness");
+        let live: BTreeMap<_, _> = built
+            .history
+            .records
+            .iter()
+            .filter(|record| {
+                record.core.founded <= observation_time
+                    && record
+                        .core
+                        .ended
+                        .is_none_or(|ended| ended > observation_time)
+            })
+            .map(|record| (record.community, record.core.site))
+            .collect();
+        let mut witness_by_community =
+            BTreeMap::<BakeId, Vec<&DiagnosticPortfolioWindowWitness>>::new();
+        for witness in witnesses {
+            witness_by_community
+                .entry(witness.community)
+                .or_default()
+                .push(witness);
+        }
+
+        let mut branches = JoinBranches::default();
+        let mut profiles = Vec::new();
+        let mut complete = 0;
+        let mut incomplete = 0;
+        let mut no_observed_phase = 0;
+        for (&community, &site) in &live {
+            let Some(rows) = witness_by_community.get(&community) else {
+                branches.missing.push(community.0);
+                continue;
+            };
+            if rows.len() != 1 {
+                branches.duplicate.push(community.0);
+                continue;
+            }
+            let witness = rows[0];
+            if witness.site != site {
+                branches.site_mismatch.push(community.0);
+                continue;
+            }
+            let is_complete = !witness.phases.is_empty() && witness.incomplete_phases.is_empty();
+            if is_complete {
+                complete += 1;
+            } else {
+                incomplete += 1;
+                branches.incomplete.push(community.0);
+                if witness.phases.is_empty() && witness.incomplete_phases.is_empty() {
+                    no_observed_phase += 1;
+                }
+                if !witness.incomplete_phases.is_empty() {
+                    branches
+                        .incomplete_debt
+                        .insert(community.0, witness.incomplete_phases.clone());
+                }
+            }
+            profiles.push(profile_from_window_witness(witness));
+        }
+        branches.orphan = witness_by_community
+            .keys()
+            .filter(|community| !live.contains_key(community))
+            .map(|community| community.0)
+            .collect();
+
+        let regimes = profiles
+            .iter()
+            .flat_map(|profile| {
+                profile
+                    .profile
+                    .phase_records
+                    .iter()
+                    .map(|record| record.phase)
+            })
+            .collect::<BTreeSet<_>>()
+            .len();
+        let mut report = reduce_window(window, profiles.clone(), regimes);
+        if !branches.missing.is_empty()
+            || !branches.incomplete.is_empty()
+            || !branches.duplicate.is_empty()
+            || !branches.orphan.is_empty()
+            || !branches.site_mismatch.is_empty()
+        {
+            report.verdict = D5ApexVerdict::MixedOrUnderpowered;
+        }
+        observations.extend(profiles);
+        summaries.push(LiveWindowSummary {
+            report,
+            branches,
+            alive_denominator: live.len(),
+            joined: complete + incomplete,
+            complete,
+            incomplete,
+            no_observed_phase,
+        });
+    }
+
+    summaries.sort_by_key(|summary| summary.report.window);
+    let regimes = observations
+        .iter()
+        .flat_map(|observation| {
+            observation
+                .profile
+                .phase_records
+                .iter()
+                .map(|record| record.phase)
+        })
+        .collect::<BTreeSet<_>>()
+        .len();
+    let mut across = reduce_windows(observations, regimes);
+    if summaries.iter().any(|summary| {
+        !summary.branches.missing.is_empty()
+            || !summary.branches.incomplete.is_empty()
+            || !summary.branches.duplicate.is_empty()
+            || !summary.branches.orphan.is_empty()
+            || !summary.branches.site_mismatch.is_empty()
+    }) {
+        across.verdict = D5ApexVerdict::MixedOrUnderpowered;
+    }
+    LiveWindowReport {
+        seed,
+        windows: summaries,
+        across,
+    }
 }
 
 #[test]
@@ -937,39 +1099,62 @@ fn windowed_reduction_combines_adequate_windows_for_the_same_identity() {
 }
 
 #[test]
+fn live_windowed_report_preserves_production_window_identities() {
+    let report = live_window_report(1);
+
+    assert_eq!(
+        report
+            .windows
+            .iter()
+            .map(|window| window.report.window)
+            .collect::<Vec<_>>(),
+        vec![0, 1, 2, 3]
+    );
+}
+
+#[test]
 /// claim: readout(off-gate, fixed D5 probe roster 1..=8; prints measurements
 /// only and remains ignored until the sanctioned campaign boundary)
 #[ignore = "probe: fixed-roster D5 readout; run only at the sanctioned campaign boundary"]
 fn staple_d5_fixed_roster_readout() {
     for seed in PROBE_SEEDS {
-        let report = live_report(seed);
-        let debt = report
-            .branches
-            .incomplete_debt
-            .values()
-            .flatten()
-            .collect::<Vec<_>>();
-        let missing_production = debt.iter().filter(|item| !item.production_observed).count();
-        let missing_exchange = debt.iter().filter(|item| !item.exchange_observed).count();
-        let missing_shortfall = debt.iter().filter(|item| !item.shortfall_observed).count();
-        let no_observed_phase =
-            report.branches.incomplete.len() - report.branches.incomplete_debt.len();
+        let report = live_window_report(seed);
+        for summary in &report.windows {
+            let debt = summary
+                .branches
+                .incomplete_debt
+                .values()
+                .flatten()
+                .collect::<Vec<_>>();
+            let missing_production = debt.iter().filter(|item| !item.production_observed).count();
+            let missing_exchange = debt.iter().filter(|item| !item.exchange_observed).count();
+            let missing_shortfall = debt.iter().filter(|item| !item.shortfall_observed).count();
+            println!(
+                "D5 seed={} window={} alive_denominator={} joined={} complete={} incomplete={} no_observed_phase={} debt_phases={} missing_production={} missing_exchange={} missing_shortfall={} duplicate={} orphan={} site_mismatch={} verdict={:?}",
+                report.seed,
+                summary.report.window,
+                summary.alive_denominator,
+                summary.joined,
+                summary.complete,
+                summary.incomplete,
+                summary.no_observed_phase,
+                debt.len(),
+                missing_production,
+                missing_exchange,
+                missing_shortfall,
+                summary.branches.duplicate.len(),
+                summary.branches.orphan.len(),
+                summary.branches.site_mismatch.len(),
+                summary.report.verdict,
+            );
+        }
         println!(
-            "D5 seed={} denominator={} joined={} missing={} incomplete={} no_observed_phase={} debt_phases={} missing_production={} missing_exchange={} missing_shortfall={} duplicate={} orphan={} site_mismatch={} verdict={:?}",
+            "D5 seed={} across_windows={} duplicate_observations={} recurrence_identities={} verdict={:?}",
             report.seed,
-            report.denominator,
-            report.evidence.len(),
-            report.branches.missing.len(),
-            report.branches.incomplete.len(),
-            no_observed_phase,
-            debt.len(),
-            missing_production,
-            missing_exchange,
-            missing_shortfall,
-            report.branches.duplicate.len(),
-            report.branches.orphan.len(),
-            report.branches.site_mismatch.len(),
-            report.verdict,
+            report.across.windows.len(),
+            report.across.duplicate_observations.len(),
+            report.across.recurrence.len(),
+            report.across.verdict,
         );
     }
 }
