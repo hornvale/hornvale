@@ -6988,3 +6988,4 @@ measurable at the rung a player actually holds a key down to reach.
 | 2026-09-10T14:36:01Z | gate-commit | 36.023 | 63.860 | 16.269 | 2.22 | 0 | e9bedb113 | campaign/the-staple-d5b | MacBookPro | 10 |
 | 2026-09-10T14:36:54Z | gate-commit | 36.004 | 64.351 | 16.683 | 2.25 | 0 | e9bedb113 | campaign/the-staple-d5b | MacBookPro | 10 |
 | 2026-09-10T14:38:23Z | gate-commit | 44.145 | 102.323 | 21.183 | 2.80 | 0 | e9bedb113 | campaign/the-staple-d5b | MacBookPro | 10 |
+| 2026-09-10T14:44:08Z | gate-commit | 38.471 | 71.931 | 19.474 | 2.38 | 0 | f2ca92cf6 | campaign/the-staple-d5b | MacBookPro | 10 |
