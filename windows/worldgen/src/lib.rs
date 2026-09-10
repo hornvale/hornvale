@@ -180,9 +180,9 @@ pub use history_bake::{
     DiagnosticReturnBand, DiagnosticReturnClass, DiagnosticReturnWitness,
     DiagnosticSubsistenceWitness, ExchangeAttempt, ExchangeCensus, ExchangeStatus,
     ExchangeTreatment, GENESIS_POP, History, MIGRATE_SURVIVAL, ORE_CUT, OutbreakEvent,
-    SubsistenceResource, TributeRelation, WAR_LOSS, bake, cascade_sizes, census,
-    classify_diagnostic_return, defensibility_for_test, exchange_census, interleaved_rehit_history,
-    weakest_point_defensibility,
+    SubsistenceCompositionTreatment, SubsistenceResource, TributeRelation, WAR_LOSS, bake,
+    cascade_sizes, census, classify_diagnostic_return, defensibility_for_test, exchange_census,
+    interleaved_rehit_history, weakest_point_defensibility,
 };
 pub use history_emit::{
     GOBLINOIDS, Landmass, Stratigraphy, TERRITORY_DILATION_RINGS, bake_year_of_ledger_day,
@@ -7957,6 +7957,36 @@ pub fn build_world_with_exchange_treatment_and_years_and_genesis_scale(
     end_year: f64,
     genesis_population_scale: f64,
 ) -> Result<ExchangeTreatmentBuild, BuildError> {
+    build_world_with_exchange_treatment_and_years_and_genesis_scale_and_composition(
+        seed,
+        pins,
+        terrain_pins,
+        settlement_pins,
+        wc,
+        treatment,
+        start_year,
+        end_year,
+        genesis_population_scale,
+        SubsistenceCompositionTreatment::Legacy,
+    )
+}
+
+/// Build the settlement rung with an explicit diagnostic subsistence-source
+/// composition. The ordinary builder above remains the literal legacy arm.
+/// type-audit: bare-ok(count: start_year), bare-ok(count: end_year), bare-ok(ratio: genesis_population_scale)
+#[allow(clippy::too_many_arguments)]
+pub fn build_world_with_exchange_treatment_and_years_and_genesis_scale_and_composition(
+    seed: Seed,
+    pins: &SkyPins,
+    terrain_pins: &TerrainPins,
+    settlement_pins: &SettlementPins,
+    wc: &WorldComponents,
+    treatment: ExchangeTreatment,
+    start_year: f64,
+    end_year: f64,
+    genesis_population_scale: f64,
+    composition_treatment: SubsistenceCompositionTreatment,
+) -> Result<ExchangeTreatmentBuild, BuildError> {
     let mut exchange = ExchangeCensus::default();
     let mut history = None;
     let built = build_to_configured(
@@ -7967,6 +7997,7 @@ pub fn build_world_with_exchange_treatment_and_years_and_genesis_scale(
         wc,
         BuildDepth::Settlements,
         treatment,
+        composition_treatment,
         None,
         Some(&mut exchange),
         Some(&mut history),
@@ -8126,6 +8157,7 @@ fn bake_history_from(
     settlement_pins: &SettlementPins,
     wc: &WorldComponents,
     exchange_treatment: ExchangeTreatment,
+    composition_treatment: SubsistenceCompositionTreatment,
     start_year: f64,
     end_year: f64,
     genesis_population_scale: f64,
@@ -8413,7 +8445,7 @@ fn bake_history_from(
     // committed lithology buffer, so it costs one pass over the globe and no
     // derivation.
     let prospectivity = hornvale_kernel::VertexMap::from_fn(geo, |c| terrain.prospectivity_at(c));
-    Ok(history_bake::bake(
+    Ok(history_bake::bake_with_subsistence_composition(
         seed,
         geo,
         &biomes,
@@ -8427,6 +8459,7 @@ fn bake_history_from(
         &seating_rungs,
         &cfg,
         &graphs,
+        composition_treatment,
     ))
 }
 
@@ -8503,6 +8536,7 @@ pub fn history_for(
         settlement_pins,
         wc,
         ExchangeTreatment::Disabled,
+        SubsistenceCompositionTreatment::Legacy,
         0.0,
         2000.0,
         1.0,
@@ -8552,6 +8586,7 @@ fn build_to(
         wc,
         depth,
         ExchangeTreatment::Disabled,
+        SubsistenceCompositionTreatment::Legacy,
         observer,
         None,
         None,
@@ -8571,6 +8606,7 @@ fn build_to_configured(
     wc: &WorldComponents,
     depth: BuildDepth,
     exchange_treatment: ExchangeTreatment,
+    composition_treatment: SubsistenceCompositionTreatment,
     mut observer: Option<BuildObserver<'_>>,
     exchange_out: Option<&mut ExchangeCensus>,
     history_out: Option<&mut Option<History>>,
@@ -8792,6 +8828,7 @@ fn build_to_configured(
         settlement_pins,
         wc,
         exchange_treatment,
+        composition_treatment,
         start_year,
         end_year,
         genesis_population_scale,

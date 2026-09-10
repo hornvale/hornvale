@@ -8,8 +8,11 @@ use hornvale_astronomy::SkyPins;
 use hornvale_kernel::{Seed, World, test_lineage};
 use hornvale_terrain::TerrainPins;
 use hornvale_worldgen::{
-    BuildDepth, ExchangeCensus, ExchangeTreatment, SettlementPins, WorldComponents, build_world_to,
-    build_world_with_exchange_treatment, collapse_events, occupation_records,
+    BuildDepth, ExchangeCensus, ExchangeTreatment, SettlementPins, SubsistenceCompositionTreatment,
+    WorldComponents, build_world_to, build_world_with_exchange_treatment,
+    build_world_with_exchange_treatment_and_years_and_genesis_scale,
+    build_world_with_exchange_treatment_and_years_and_genesis_scale_and_composition,
+    collapse_events, occupation_records,
 };
 
 const PROBE_WORLD_DENOMINATOR: usize = 200;
@@ -601,6 +604,116 @@ fn explicit_disabled_exchange_treatment_is_control_identical() {
         ExchangeCensus::default(),
         "the disabled boundary must not fabricate an exchange trace"
     );
+}
+
+/// Mutation target: changing a legacy wrapper's composition default or routing
+/// lambda zero through blend arithmetic changes the configured history bytes.
+#[test]
+fn legacy_composition_builder_is_identical_to_the_existing_builder() {
+    let components = WorldComponents::assemble().expect("canonical components assemble");
+    let legacy = build_world_with_exchange_treatment_and_years_and_genesis_scale(
+        Seed(11),
+        &SkyPins::default(),
+        &TerrainPins::default(),
+        &SettlementPins::default(),
+        &components,
+        ExchangeTreatment::Enabled,
+        0.0,
+        25.0,
+        1.0,
+    )
+    .expect("legacy configured world builds");
+    let explicit = build_world_with_exchange_treatment_and_years_and_genesis_scale_and_composition(
+        Seed(11),
+        &SkyPins::default(),
+        &TerrainPins::default(),
+        &SettlementPins::default(),
+        &components,
+        ExchangeTreatment::Enabled,
+        0.0,
+        25.0,
+        1.0,
+        SubsistenceCompositionTreatment::Legacy,
+    )
+    .expect("explicit legacy-composition world builds");
+
+    assert_eq!(
+        serde_json::to_vec(&explicit.world.ledger).unwrap(),
+        serde_json::to_vec(&legacy.world.ledger).unwrap()
+    );
+    assert_eq!(explicit.history, legacy.history);
+    assert_eq!(explicit.exchange, legacy.exchange);
+}
+
+/// Mutation target: allowing composition to run outside the enabled exchange
+/// path changes a disabled build even though no typed production is observed.
+#[test]
+fn disabled_exchange_ignores_the_composition_treatment() {
+    let components = WorldComponents::assemble().expect("canonical components assemble");
+    let legacy = build_world_with_exchange_treatment_and_years_and_genesis_scale(
+        Seed(11),
+        &SkyPins::default(),
+        &TerrainPins::default(),
+        &SettlementPins::default(),
+        &components,
+        ExchangeTreatment::Disabled,
+        0.0,
+        25.0,
+        1.0,
+    )
+    .expect("disabled legacy world builds");
+    let terrain_only =
+        build_world_with_exchange_treatment_and_years_and_genesis_scale_and_composition(
+            Seed(11),
+            &SkyPins::default(),
+            &TerrainPins::default(),
+            &SettlementPins::default(),
+            &components,
+            ExchangeTreatment::Disabled,
+            0.0,
+            25.0,
+            1.0,
+            SubsistenceCompositionTreatment::TerrainOnly,
+        )
+        .expect("disabled terrain-composition world builds");
+
+    assert_eq!(
+        serde_json::to_vec(&terrain_only.world.ledger).unwrap(),
+        serde_json::to_vec(&legacy.world.ledger).unwrap()
+    );
+    assert_eq!(terrain_only.history, legacy.history);
+    assert_eq!(terrain_only.exchange, ExchangeCensus::default());
+}
+
+/// Mutation target: a new random draw or unstable iteration in the midpoint
+/// arm makes two independent same-seed treatment builds disagree.
+#[test]
+fn midpoint_composition_is_deterministic_for_the_same_seed() {
+    let components = WorldComponents::assemble().expect("canonical components assemble");
+    let build = || {
+        build_world_with_exchange_treatment_and_years_and_genesis_scale_and_composition(
+            Seed(11),
+            &SkyPins::default(),
+            &TerrainPins::default(),
+            &SettlementPins::default(),
+            &components,
+            ExchangeTreatment::Enabled,
+            0.0,
+            25.0,
+            1.0,
+            SubsistenceCompositionTreatment::Midpoint,
+        )
+        .expect("midpoint-composition world builds")
+    };
+    let first = build();
+    let second = build();
+
+    assert_eq!(
+        serde_json::to_vec(&first.world.ledger).unwrap(),
+        serde_json::to_vec(&second.world.ledger).unwrap()
+    );
+    assert_eq!(first.history, second.history);
+    assert_eq!(first.exchange, second.exchange);
 }
 
 #[test]

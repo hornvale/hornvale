@@ -1016,6 +1016,41 @@ pub enum ExchangeTreatment {
     Enabled,
 }
 
+/// Opt-in composition rule for D2's typed subsistence production.
+///
+/// The legacy arm is the default and retains the pre-D5B amplitude partition
+/// exactly. The other two arms are diagnostic treatments derived from the
+/// existing river-proximity field; they add no persisted state or random draw.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum SubsistenceCompositionTreatment {
+    /// Preserve the pre-D5B amplitude partition exactly (`lambda = 0`).
+    #[default]
+    Legacy,
+    /// Blend equal shares of legacy amplitude and terrain (`lambda = 0.5`).
+    Midpoint,
+    /// Derive composition only from terrain (`lambda = 1`).
+    TerrainOnly,
+}
+
+impl SubsistenceCompositionTreatment {
+    /// Resolve one of the three preregistered treatment arms.
+    ///
+    /// The rejected value is returned unchanged so a diagnostic caller can
+    /// report the unsupported input without widening the accepted surface.
+    /// type-audit: bare-ok(ratio: lambda), bare-ok(ratio: return)
+    pub fn try_from_lambda(lambda: f64) -> Result<Self, f64> {
+        if lambda == 0.0 {
+            Ok(Self::Legacy)
+        } else if lambda == 0.5 {
+            Ok(Self::Midpoint)
+        } else if lambda == 1.0 {
+            Ok(Self::TerrainOnly)
+        } else {
+            Err(lambda)
+        }
+    }
+}
+
 /// Derived whole-bake D2 study counts. Attempts are the denominator; status
 /// counts may overlap because a settled attempt is also proposed and accepted.
 /// type-audit: bare-ok(count: attempts), bare-ok(count: proposed), bare-ok(count: accepted), bare-ok(count: settled), bare-ok(count: partial), bare-ok(count: refused), bare-ok(count: impossible), bare-ok(ratio: conservation_residuals)
@@ -1381,7 +1416,7 @@ impl DiagnosticSubsistenceAccumulator {
 /// dead), in deterministic commit order, plus the `now` the bake closed at.
 /// The event census is tallied during the bake and read back by [`census`].
 /// type-audit: bare-ok(count: now)
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct History {
     /// Every occupation record, in commit (creation) order.
     pub records: Vec<BakeOccupation>,
@@ -1760,10 +1795,27 @@ const SUBSISTENCE_A_BASKET_SHARE: f64 = 0.5;
 /// exact, and adding the two stored `f64` components reconstructs `total`
 /// bit-for-bit. Signed zero is canonicalized at the boundary so the finite
 /// non-negative domain has one zero representation.
-fn partition_subsistence_production(total: f64, curve: Curve) -> SubsistenceInventory {
+fn partition_subsistence_production(
+    total: f64,
+    curve: Curve,
+    treatment: SubsistenceCompositionTreatment,
+    river_proximity: f64,
+) -> SubsistenceInventory {
     debug_assert!(total.is_finite() && total >= 0.0);
     let total = if total == 0.0 { 0.0 } else { total };
-    let a_share = curve.amplitude().clamp(0.0, 1.0);
+    let a_share = match treatment {
+        SubsistenceCompositionTreatment::Legacy => curve.amplitude().clamp(0.0, 1.0),
+        SubsistenceCompositionTreatment::Midpoint => {
+            debug_assert!((0.0..=1.0).contains(&river_proximity));
+            let legacy_share = curve.amplitude().clamp(0.0, 1.0);
+            let terrain_share = 1.0 - river_proximity;
+            0.5 * legacy_share + 0.5 * terrain_share
+        }
+        SubsistenceCompositionTreatment::TerrainOnly => {
+            debug_assert!((0.0..=1.0).contains(&river_proximity));
+            1.0 - river_proximity
+        }
+    };
     let inventory = if a_share <= 0.5 {
         let b = total * (1.0 - a_share);
         SubsistenceInventory::new(total - b, b)
@@ -2768,6 +2820,9 @@ struct Bake<'a> {
     time_horizon: &'a BTreeMap<KindId, f64>,
     /// Explicit D2 treatment switch, copied from the config once.
     exchange_treatment: ExchangeTreatment,
+    /// D5B's diagnostic typed-production composition control. Legacy is the
+    /// only value used by ordinary builders.
+    subsistence_composition: SubsistenceCompositionTreatment,
     epidemics: &'a [crate::plague_bake::EpidemicKind],
     lifespans: &'a BTreeMap<KindId, f64>,
     last_struck: BTreeMap<(BakeId, KindId), f64>,
@@ -5228,7 +5283,12 @@ impl<'a> Bake<'a> {
             let total = self.eff_capacity(era, community.site, community.people_idx)
                 * PHASES_PER_YEAR as f64
                 * shares[idx][phase];
-            let production = partition_subsistence_production(total, community.curve);
+            let production = partition_subsistence_production(
+                total,
+                community.curve,
+                self.subsistence_composition,
+                *self.river_prox.get(community.site),
+            );
             self.portfolio_diagnostics[idx].record_production(phase, production.quantities);
             self.communities[idx].subsistence =
                 carry_subsistence_inventory(community.subsistence, production);
@@ -6611,6 +6671,43 @@ pub fn bake(
     cfg: &BakeConfig,
     graphs: &[ConnectionGraph],
 ) -> History {
+    bake_with_subsistence_composition(
+        seed,
+        geo,
+        biomes,
+        caps_by_era,
+        river_prox,
+        prospectivity,
+        eras,
+        era_years,
+        refugia,
+        peoples,
+        seating,
+        cfg,
+        graphs,
+        SubsistenceCompositionTreatment::Legacy,
+    )
+}
+
+/// Run the history bake with an explicit diagnostic production-composition
+/// treatment. Ordinary callers stay on [`bake`]'s literal legacy arm.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn bake_with_subsistence_composition(
+    seed: Seed,
+    geo: &Geosphere,
+    biomes: &VertexMap<hornvale_culture::BiomeClass>,
+    caps_by_era: &[Vec<hornvale_kernel::ecology::CapacityMap>],
+    river_prox: &VertexMap<f64>,
+    prospectivity: &VertexMap<f64>,
+    eras: &[EraClimate],
+    era_years: &[f64],
+    refugia: &VertexMap<bool>,
+    peoples: &[KindId],
+    seating: &[VertexMap<Band>],
+    cfg: &BakeConfig,
+    graphs: &[ConnectionGraph],
+    subsistence_composition: SubsistenceCompositionTreatment,
+) -> History {
     assert_eq!(graphs.len(), eras.len(), "one graph per era");
     assert_eq!(
         era_years.len(),
@@ -6658,6 +6755,7 @@ pub fn bake(
         in_group_radius: &cfg.in_group_radius,
         time_horizon: &cfg.time_horizon,
         exchange_treatment: cfg.exchange_treatment,
+        subsistence_composition,
         epidemics: &cfg.epidemics,
         lifespans: &cfg.lifespans,
         last_struck: BTreeMap::new(),
@@ -6881,6 +6979,7 @@ pub fn interleaved_rehit_history(site: Vertex) -> History {
         in_group_radius: &empty,
         time_horizon: &empty,
         exchange_treatment: ExchangeTreatment::Disabled,
+        subsistence_composition: SubsistenceCompositionTreatment::Legacy,
         epidemics: &[],
         lifespans: &empty,
         last_struck: BTreeMap::new(),
@@ -7025,6 +7124,7 @@ mod tests {
                 in_group_radius: no_radius(),
                 time_horizon: strips_to_the_floor(),
                 exchange_treatment: ExchangeTreatment::Disabled,
+                subsistence_composition: SubsistenceCompositionTreatment::Legacy,
                 epidemics: &[],
                 lifespans: &BTreeMap::new(),
                 last_struck: BTreeMap::new(),
@@ -7235,6 +7335,7 @@ mod tests {
             in_group_radius: no_radius(),
             time_horizon: strips_to_the_floor(),
             exchange_treatment: ExchangeTreatment::Disabled,
+            subsistence_composition: SubsistenceCompositionTreatment::Legacy,
             epidemics: &[],
             lifespans: &BTreeMap::new(),
             last_struck: BTreeMap::new(),
@@ -7388,6 +7489,7 @@ mod tests {
             in_group_radius: no_radius(),
             time_horizon: strips_to_the_floor(),
             exchange_treatment: ExchangeTreatment::Disabled,
+            subsistence_composition: SubsistenceCompositionTreatment::Legacy,
             epidemics: &[],
             lifespans: &BTreeMap::new(),
             last_struck: BTreeMap::new(),
@@ -7741,6 +7843,7 @@ mod tests {
             in_group_radius: no_radius(),
             time_horizon: strips_to_the_floor(),
             exchange_treatment: ExchangeTreatment::Disabled,
+            subsistence_composition: SubsistenceCompositionTreatment::Legacy,
             epidemics: &[],
             lifespans: no_radius(),
             last_struck: BTreeMap::new(),
@@ -8537,6 +8640,7 @@ mod tests {
             in_group_radius: no_radius(),
             time_horizon: strips_to_the_floor(),
             exchange_treatment: ExchangeTreatment::Disabled,
+            subsistence_composition: SubsistenceCompositionTreatment::Legacy,
             epidemics: &[],
             lifespans: &BTreeMap::new(),
             last_struck: BTreeMap::new(),
@@ -8648,7 +8752,12 @@ mod tests {
             (1.0e12, BiomeClass::Arid),
         ] {
             let curve = Curve::new(LatDeg::new(45.0).unwrap(), biome);
-            let production = partition_subsistence_production(total, curve);
+            let production = partition_subsistence_production(
+                total,
+                curve,
+                SubsistenceCompositionTreatment::Legacy,
+                0.0,
+            );
             let a = production.amount(SubsistenceResource::A);
             let b = production.amount(SubsistenceResource::B);
 
@@ -8669,11 +8778,139 @@ mod tests {
         }
     }
 
+    /// Mutation target: admitting a continuous or non-finite lambda would let
+    /// a diagnostic silently leave the three preregistered treatment arms.
+    #[test]
+    fn subsistence_composition_accepts_only_the_supported_lambdas() {
+        assert_eq!(
+            SubsistenceCompositionTreatment::try_from_lambda(0.0).unwrap(),
+            SubsistenceCompositionTreatment::Legacy
+        );
+        assert_eq!(
+            SubsistenceCompositionTreatment::try_from_lambda(0.5).unwrap(),
+            SubsistenceCompositionTreatment::Midpoint
+        );
+        assert_eq!(
+            SubsistenceCompositionTreatment::try_from_lambda(1.0).unwrap(),
+            SubsistenceCompositionTreatment::TerrainOnly
+        );
+        for invalid in [-0.5, 0.25, 0.75, 1.5, f64::INFINITY, f64::NAN] {
+            assert!(
+                SubsistenceCompositionTreatment::try_from_lambda(invalid).is_err(),
+                "unsupported lambda {invalid:?} must be rejected"
+            );
+        }
+    }
+
+    /// Mutation target: routing lambda zero through blended arithmetic, or
+    /// reading river proximity on that arm, changes the legacy component bits.
+    #[test]
+    fn legacy_subsistence_composition_preserves_the_pre_treatment_partition() {
+        let total = 37.5;
+        let curve = Curve::new(LatDeg::new(45.0).unwrap(), BiomeClass::Grassland);
+        let production = partition_subsistence_production(
+            total,
+            curve,
+            SubsistenceCompositionTreatment::Legacy,
+            0.9375,
+        );
+        let expected_a = total * 0.70;
+
+        assert_eq!(
+            production.quantities.map(f64::to_bits),
+            [expected_a.to_bits(), (total - expected_a).to_bits()],
+            "legacy composition must retain the exact pre-treatment arithmetic"
+        );
+    }
+
+    /// Mutation target: ignoring river proximity, or reversing its complement,
+    /// leaves both experimental arms on the wrong resource-A share.
+    #[test]
+    fn experimental_composition_uses_one_minus_river_proximity() {
+        let total = 40.0;
+        let curve = Curve::new(LatDeg::new(45.0).unwrap(), BiomeClass::Grassland);
+
+        let midpoint = partition_subsistence_production(
+            total,
+            curve,
+            SubsistenceCompositionTreatment::Midpoint,
+            0.75,
+        );
+        let terrain_only = partition_subsistence_production(
+            total,
+            curve,
+            SubsistenceCompositionTreatment::TerrainOnly,
+            0.75,
+        );
+
+        assert_eq!(
+            midpoint.quantities.map(f64::to_bits),
+            [19.0_f64.to_bits(), 21.0_f64.to_bits()]
+        );
+        assert_eq!(
+            terrain_only.quantities.map(f64::to_bits),
+            [10.0_f64.to_bits(), 30.0_f64.to_bits()]
+        );
+    }
+
+    /// Mutation target: computing both components independently, or applying
+    /// the terrain share to total production itself, loses the exact remainder.
+    #[test]
+    fn every_composition_treatment_partitions_the_exact_existing_total() {
+        let total = 510.827605197663;
+        let curve = Curve::new(LatDeg::new(45.0).unwrap(), BiomeClass::Arid);
+        for (treatment, river_proximity) in [
+            (SubsistenceCompositionTreatment::Legacy, 0.25),
+            (SubsistenceCompositionTreatment::Midpoint, 0.25),
+            (SubsistenceCompositionTreatment::TerrainOnly, 0.25),
+        ] {
+            let production =
+                partition_subsistence_production(total, curve, treatment, river_proximity);
+            let [a, b] = production.quantities;
+            assert_eq!(
+                (a + b).to_bits(),
+                total.to_bits(),
+                "{treatment:?} must preserve the existing total exactly"
+            );
+        }
+    }
+
+    /// Mutation target: applying the composition treatment before the
+    /// seasonal split changes which phase receives the existing production.
+    #[test]
+    fn composition_treatment_leaves_seasonal_phase_totals_unchanged() {
+        let annual_total = 510.827605197663;
+        let curve = Curve::new(LatDeg::new(-45.0).unwrap(), BiomeClass::Cold);
+        let shares = phase_shares(curve);
+
+        for treatment in [
+            SubsistenceCompositionTreatment::Legacy,
+            SubsistenceCompositionTreatment::Midpoint,
+            SubsistenceCompositionTreatment::TerrainOnly,
+        ] {
+            for share in shares {
+                let phase_total = annual_total * share;
+                let production =
+                    partition_subsistence_production(phase_total, curve, treatment, 0.25);
+                assert_eq!(
+                    (production.quantities[0] + production.quantities[1]).to_bits(),
+                    phase_total.to_bits(),
+                    "{treatment:?} changed a seasonal phase total"
+                );
+            }
+        }
+    }
+
     #[test]
     fn subsistence_partition_canonicalizes_negative_zero() {
         let curve = Curve::new(LatDeg::new(45.0).unwrap(), BiomeClass::Cold);
 
-        let production = partition_subsistence_production(-0.0, curve);
+        let production = partition_subsistence_production(
+            -0.0,
+            curve,
+            SubsistenceCompositionTreatment::Legacy,
+            0.0,
+        );
         let total =
             production.amount(SubsistenceResource::A) + production.amount(SubsistenceResource::B);
 
