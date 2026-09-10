@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use hornvale_astronomy::SkyPins;
-use hornvale_kernel::Seed;
+use hornvale_kernel::{Seed, Vertex};
 use hornvale_terrain::TerrainPins;
 use hornvale_worldgen::{
     BakeId, D4Availability, D5ApexVerdict, D5ControlValues, D5EvidenceBranch, D5FlowProvenance,
@@ -48,6 +48,7 @@ struct WindowProfile {
 struct WindowReport {
     window: u16,
     denominator: usize,
+    duplicate_settlements: Vec<u64>,
     settlement_ages: BTreeMap<u64, f64>,
     evidence: Vec<hornvale_worldgen::D5ConvergenceEvidence>,
     verdict: D5ApexVerdict,
@@ -56,11 +57,11 @@ struct WindowReport {
 #[derive(Clone, Debug, PartialEq)]
 struct MultiWindowReport {
     windows: Vec<WindowReport>,
+    duplicate_observations: Vec<(u16, u64)>,
     recurrence: BTreeMap<u64, D5Recurrence>,
     verdict: D5ApexVerdict,
 }
 
-#[allow(dead_code)]
 fn profile_from_window_witness(witness: &DiagnosticPortfolioWindowWitness) -> WindowProfile {
     let (raw, provenance) = witness
         .phases
@@ -110,7 +111,6 @@ fn profile_from_window_witness(witness: &DiagnosticPortfolioWindowWitness) -> Wi
     }
 }
 
-#[allow(dead_code)]
 fn reduce_window_witnesses(
     witnesses: Vec<DiagnosticPortfolioWindowWitness>,
     regimes: usize,
@@ -127,6 +127,14 @@ fn reduce_window(
     regimes: usize,
 ) -> WindowReport {
     observations.sort_by_key(|observation| observation.profile.settlement_id);
+    let mut counts = BTreeMap::<u64, usize>::new();
+    for observation in &observations {
+        *counts.entry(observation.profile.settlement_id).or_default() += 1;
+    }
+    let duplicate_settlements = counts
+        .into_iter()
+        .filter_map(|(settlement_id, count)| (count > 1).then_some(settlement_id))
+        .collect::<Vec<_>>();
     let settlement_ages = observations
         .iter()
         .map(|observation| {
@@ -140,16 +148,28 @@ fn reduce_window(
         .into_iter()
         .map(|observation| observation.profile)
         .collect::<Vec<_>>();
-    let evidence = d5_compare_peers(&profiles);
-    let verdict = d5_apex_verdict(
-        &evidence,
-        D5RegimeEvidence {
-            distinct_regimes: regimes,
-        },
-    );
+    let mut evidence = d5_compare_peers(&profiles);
+    for observation in &mut evidence {
+        if duplicate_settlements.contains(&observation.settlement_id) {
+            observation.branches = vec![D5EvidenceBranch::Malformed];
+            observation.peer_rank = None;
+            observation.recurrence = D5Recurrence::Incomplete;
+        }
+    }
+    let verdict = if duplicate_settlements.is_empty() {
+        d5_apex_verdict(
+            &evidence,
+            D5RegimeEvidence {
+                distinct_regimes: regimes,
+            },
+        )
+    } else {
+        D5ApexVerdict::MixedOrUnderpowered
+    };
     WindowReport {
         window,
         denominator: profiles.len(),
+        duplicate_settlements,
         settlement_ages,
         evidence,
         verdict,
@@ -158,6 +178,21 @@ fn reduce_window(
 
 fn reduce_windows(mut observations: Vec<WindowProfile>, regimes: usize) -> MultiWindowReport {
     observations.sort_by_key(|observation| (observation.window, observation.profile.settlement_id));
+
+    let mut occurrence_counts = BTreeMap::<(u16, u64), usize>::new();
+    for observation in &observations {
+        *occurrence_counts
+            .entry((observation.window, observation.profile.settlement_id))
+            .or_default() += 1;
+    }
+    let duplicate_observations = occurrence_counts
+        .into_iter()
+        .filter_map(|(key, count)| (count > 1).then_some(key))
+        .collect::<Vec<_>>();
+    let duplicate_settlements = duplicate_observations
+        .iter()
+        .map(|(_, settlement_id)| *settlement_id)
+        .collect::<BTreeSet<_>>();
 
     let mut by_window = BTreeMap::<u16, Vec<WindowProfile>>::new();
     let mut by_settlement = BTreeMap::<u64, Vec<WindowProfile>>::new();
@@ -180,6 +215,10 @@ fn reduce_windows(mut observations: Vec<WindowProfile>, regimes: usize) -> Multi
     let mut recurrence = BTreeMap::new();
     let mut combined = Vec::new();
     for (settlement_id, mut observations) in by_settlement {
+        if duplicate_settlements.contains(&settlement_id) {
+            recurrence.insert(settlement_id, D5Recurrence::Incomplete);
+            continue;
+        }
         observations.sort_by_key(|observation| observation.window);
         let mut profile = observations[0].profile.clone();
         profile.phase_records = observations
@@ -208,7 +247,7 @@ fn reduce_windows(mut observations: Vec<WindowProfile>, regimes: usize) -> Multi
                 | D5Recurrence::PersistentCandidate
         )
     });
-    let verdict = if has_recurrence {
+    let verdict = if duplicate_observations.is_empty() && has_recurrence {
         d5_apex_verdict(
             &across_evidence,
             D5RegimeEvidence {
@@ -220,6 +259,7 @@ fn reduce_windows(mut observations: Vec<WindowProfile>, regimes: usize) -> Multi
     };
     MultiWindowReport {
         windows,
+        duplicate_observations,
         recurrence,
         verdict,
     }
@@ -769,6 +809,72 @@ fn windowed_reduction_keeps_incomplete_early_window_out_of_later_adequacy() {
         report.windows[1].evidence[0].branches,
         vec![D5EvidenceBranch::Adequate]
     );
+    assert_eq!(report.recurrence[&1], D5Recurrence::Incomplete);
+    assert_eq!(report.verdict, D5ApexVerdict::MixedOrUnderpowered);
+}
+
+#[test]
+fn windowed_witness_conversion_preserves_identity_age_and_incomplete_debt() {
+    let report = reduce_window_witnesses(
+        vec![DiagnosticPortfolioWindowWitness {
+            window: 3,
+            observation_time: 12.0,
+            community: BakeId(7),
+            site: Vertex(0),
+            settlement_age: 9.5,
+            phases: Vec::new(),
+            incomplete_phases: vec![DiagnosticPortfolioPhaseDebt {
+                phase: 2,
+                production_observed: true,
+                exchange_observed: false,
+                shortfall_observed: false,
+            }],
+        }],
+        0,
+    );
+
+    assert_eq!(report.windows[0].window, 3);
+    assert_eq!(report.windows[0].settlement_ages[&7], 9.5);
+    assert!(
+        report.windows[0].evidence[0]
+            .branches
+            .contains(&D5EvidenceBranch::Incomplete)
+    );
+}
+
+#[test]
+fn windowed_reduction_rejects_duplicate_window_settlement_observations() {
+    let raw = flow([6.0, 4.0], [3, 2], 5);
+    let report = reduce_windows(
+        vec![
+            WindowProfile {
+                window: 0,
+                settlement_age: 5.0,
+                profile: profile(1, raw, &[(0, raw)]),
+            },
+            WindowProfile {
+                window: 0,
+                settlement_age: 5.0,
+                profile: profile(1, raw, &[(0, raw)]),
+            },
+        ],
+        0,
+    );
+
+    assert_eq!(report.windows[0].duplicate_settlements, vec![1]);
+    assert_eq!(report.duplicate_observations, vec![(0, 1)]);
+    assert!(
+        report.windows[0]
+            .evidence
+            .iter()
+            .all(|evidence| { evidence.branches.contains(&D5EvidenceBranch::Malformed) })
+    );
+    assert_eq!(
+        report.windows[0].verdict,
+        D5ApexVerdict::MixedOrUnderpowered
+    );
+    assert_eq!(report.recurrence[&1], D5Recurrence::Incomplete);
+    assert_eq!(report.verdict, D5ApexVerdict::MixedOrUnderpowered);
 }
 
 #[test]
