@@ -90,7 +90,7 @@ fn parse_reconciliation_result(text: &str) -> Result<Vec<ReconciliationRow>, Str
         // preserve those absent trailing fields. Keep rejecting rows that
         // omit any descriptive column, but normalize the optional tail to the
         // full five-column record shape.
-        if columns.len() < 6 {
+        if columns.len() < 6 || columns.len() > RECONCILIATION_HEADER.len() {
             return Err(format!(
                 "line {}: expected {} reconciliation columns, found {}",
                 idx + 1,
@@ -318,6 +318,13 @@ fn reconciliation_parser_keeps_all_five_record_columns() {
 fn reconciliation_parser_rejects_a_short_row() {
     let text = "key\tdisposition\tresidue_kind\tresidue_target\tevidence\tspecs\tplans\tledgers\tchronicles\tretrospectives\n\
                 the-example\tshipped\tnone\t\tevidence\n";
+    assert!(parse_reconciliation_result(text).is_err());
+}
+
+#[test]
+fn reconciliation_parser_rejects_extra_columns() {
+    let text = "key\tdisposition\tresidue_kind\tresidue_target\tevidence\tspecs\tplans\tledgers\tchronicles\tretrospectives\n\
+                the-example\tshipped\tnone\t\tevidence\t\t\t\t\t\textra\n";
     assert!(parse_reconciliation_result(text).is_err());
 }
 

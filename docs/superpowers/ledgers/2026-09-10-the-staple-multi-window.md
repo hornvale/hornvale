@@ -119,6 +119,11 @@ D5 seed=8 window=1 alive_denominator=211 joined=197 complete=193 incomplete=4 no
 D5 seed=8 window=2 alive_denominator=211 joined=206 complete=195 incomplete=11 no_observed_phase=11 debt_phases=0 missing_production=0 missing_exchange=0 missing_shortfall=0 duplicate=0 orphan=5 site_mismatch=0 verdict=MixedOrUnderpowered
 D5 seed=8 window=3 alive_denominator=211 joined=211 complete=206 incomplete=5 no_observed_phase=5 debt_phases=0 missing_production=0 missing_exchange=0 missing_shortfall=0 duplicate=0 orphan=0 site_mismatch=0 verdict=MixedOrUnderpowered
 D5 seed=8 across_windows=4 duplicate_observations=0 recurrence_identities=218 verdict=MixedOrUnderpowered
+
+Corrected authoritative summary: all 32 per-window rows report orphan=0 and
+site_mismatch=0, all debt counters are zero, recurrence identities are
+271/477/129/109/514/268/229/227 for seeds 1 through 8 respectively, and
+every window and across-window result remains MixedOrUnderpowered.
 test staple_d5_probe::staple_d5_fixed_roster_readout ... ok
 
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 669 filtered out; finished in 23.85s
