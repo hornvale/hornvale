@@ -581,6 +581,10 @@ const DIAGNOSTIC_RETURN_LEGITIMACY_CULT_MIN: f64 = 1.0;
 /// by test (`a_growth_year_nets_zero_on_the_granary`).
 /// plumb: pending(wave-1)
 const PHASES_PER_YEAR: usize = 12;
+/// Number of pre-terminal epoch boundaries included in the default late-window
+/// diagnostic schedule; the terminal observation is the fourth window.
+/// plumb: pending(wave-1)
+const DIAGNOSTIC_LATE_WINDOW_SPAN: usize = 3;
 /// The share of a subordinate vertex's effective capacity a patron demands per
 /// epoch. The dominant taxes what it can SEE — the land, never the granary
 /// (spec §4.2's information asymmetry). A save-format constant: changing it
@@ -1257,7 +1261,6 @@ impl DiagnosticPortfolioAccumulator {
         }
     }
 
-    #[allow(dead_code)]
     fn capture_window(
         &mut self,
         window: u16,
@@ -4693,7 +4696,6 @@ impl<'a> Bake<'a> {
     /// Capture the phase-resolved portfolio sidecar for every community alive
     /// at this deterministic observation boundary. The capture is read-only
     /// with respect to simulation state and keeps incomplete phase debt.
-    #[allow(dead_code)]
     fn capture_diagnostic_portfolio_window(&mut self, window: u16, observation_time: f64) {
         if self.exchange_treatment != ExchangeTreatment::Enabled {
             return;
@@ -6705,14 +6707,29 @@ pub fn bake(
     // 2. Step epochs. Snapshot the alive set at the start of each epoch so a
     //    newly opened community is processed the following epoch (and the
     //    stream-draw order stays deterministic).
+    let total_epochs = ((cfg.end_year - cfg.start_year) / cfg.epoch_years).round() as usize;
+    let first_late_window_epoch = total_epochs.saturating_sub(DIAGNOSTIC_LATE_WINDOW_SPAN);
+    let mut epoch_index = 0;
     let mut year = cfg.start_year;
     while year < cfg.end_year {
+        if epoch_index >= first_late_window_epoch {
+            let window = u16::try_from(epoch_index - first_late_window_epoch)
+                .expect("diagnostic window ordinal exceeds u16");
+            bake.capture_diagnostic_portfolio_window(window, year);
+        }
         let era_idx = bake.era_index_for(era_years, year);
         bake.cur_graph = era_idx;
         let era = eras[era_idx].clone();
         bake.run_epoch(year, &era);
+        epoch_index += 1;
         year += cfg.epoch_years;
     }
+
+    bake.capture_diagnostic_portfolio_window(
+        u16::try_from(epoch_index - first_late_window_epoch)
+            .expect("diagnostic window ordinal exceeds u16"),
+        cfg.end_year,
+    );
 
     // 3. Close at `now`: alive records keep `ended = None`.
     let now = cfg.end_year;
@@ -9058,6 +9075,7 @@ mod tests {
             0.0,
         );
 
+        bake.portfolio_diagnostics[0].record_production(3, [2.0, 3.0]);
         bake.capture_diagnostic_portfolio_window(0, 0.0);
         bake.run_epoch(0.0, &era_at(0.0));
         bake.capture_diagnostic_portfolio_window(1, 25.0);
@@ -9073,10 +9091,94 @@ mod tests {
         );
         assert_eq!(windows[0].settlement_age, 0.0);
         assert_eq!(windows[0].phases.len(), 0);
-        assert_eq!(windows[0].incomplete_phases.len(), 0);
+        assert_eq!(windows[0].incomplete_phases.len(), 1);
+        assert_eq!(windows[0].incomplete_phases[0].phase, 3);
+        assert!(windows[0].incomplete_phases[0].production_observed);
+        assert!(!windows[0].incomplete_phases[0].exchange_observed);
+        assert!(!windows[0].incomplete_phases[0].shortfall_observed);
         assert_eq!(windows[1].settlement_age, 25.0);
         assert_eq!(windows[1].phases.len(), PHASES_PER_YEAR);
-        assert!(windows[1].incomplete_phases.is_empty());
+        assert_eq!(windows[1].incomplete_phases.len(), 1);
+        assert_eq!(windows[1].incomplete_phases[0].phase, 3);
+    }
+
+    #[test]
+    fn enabled_bake_records_four_late_windows_and_disabled_bake_records_none() {
+        let geo = Geosphere::new(1);
+        let graphs = vec![full_land_graph(&geo)];
+        let capacity = caps_from_fn(&geo, |_| 100.0);
+        let river_prox = VertexMap::from_fn(&geo, |_| 0.0);
+        let refugia = VertexMap::from_fn(&geo, |_| false);
+        let build = |exchange_treatment| {
+            let mut cfg = BakeConfig::default_millennia();
+            cfg.end_year = 200.0;
+            cfg.exchange_treatment = exchange_treatment;
+            bake(
+                Seed(1),
+                &geo,
+                grassland_biomes(),
+                &capacity,
+                &river_prox,
+                barren_ground(),
+                &[era_at(0.0)],
+                &[0.0],
+                &refugia,
+                all_settlers(),
+                surface_seating(),
+                &cfg,
+                &graphs,
+            )
+        };
+
+        let enabled = build(ExchangeTreatment::Enabled);
+        let windows = &enabled.diagnostic_portfolio_windows;
+        let ordinals = windows
+            .iter()
+            .map(|window| window.window)
+            .collect::<BTreeSet<_>>();
+        assert_eq!(ordinals, BTreeSet::from([0, 1, 2, 3]));
+        assert!(windows.windows(2).all(|pair| {
+            (pair[0].window, pair[0].community) <= (pair[1].window, pair[1].community)
+        }));
+
+        let disabled = build(ExchangeTreatment::Disabled);
+        assert!(disabled.diagnostic_portfolio_windows.is_empty());
+    }
+
+    #[test]
+    fn d4_portfolio_windows_are_treatment_guarded_and_live_only() {
+        let geo = Geosphere::new(1);
+        let graphs = vec![full_land_graph(&geo)];
+        let capacity = caps_from_fn(&geo, |_| 100.0);
+        let river_prox = VertexMap::from_fn(&geo, |_| 0.0);
+        let refugia = VertexMap::from_fn(&geo, |_| false);
+        let mut bake = hand_bake(&graphs, &capacity, &river_prox, &refugia, no_disposition());
+        for site in [Vertex(0), Vertex(1), Vertex(2)] {
+            bake.open(
+                KindId("goblin"),
+                site,
+                0.0,
+                20.0,
+                Founding::Genesis(site),
+                None,
+                0.0,
+            );
+        }
+        bake.close(1, 1.0, CauseOfEnd::Famine, Ended::Nature);
+
+        bake.capture_diagnostic_portfolio_window(0, 25.0);
+        assert!(bake.diagnostic_portfolio_windows().is_empty());
+
+        bake.exchange_treatment = ExchangeTreatment::Enabled;
+        bake.capture_diagnostic_portfolio_window(0, 25.0);
+        let windows = bake.diagnostic_portfolio_windows();
+        assert_eq!(
+            windows
+                .iter()
+                .map(|window| (window.window, window.community, window.site))
+                .collect::<Vec<_>>(),
+            vec![(0, BakeId(1), Vertex(0)), (0, BakeId(3), Vertex(2))]
+        );
     }
 
     /// Mutation target: routing deliveries into coercive transfer, or marking
