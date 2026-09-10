@@ -43,9 +43,11 @@ scale experiment, if pursued, is a separate decision and must vary one
 intervention at a time.
 
 **Why:** The readout ran one deterministic build per seed and used the four
-windows emitted by the production builder. Later windows retained the same
-settlement identities where present, but the conservative join still reported
-incomplete/no-observed-phase evidence and early-window orphan refusals. No
+windows emitted by the production builder. A review caught and corrected the
+capture-boundary predicate: windows are captured before their epoch runs, so a
+record ending at the observation time is still live for that window. The
+corrected readout has zero orphan refusals, but still reports
+incomplete/no-observed-phase evidence in every seed's four-window result. No
 production, exchange, shortfall, population, sugar, save, or census path was
 changed.
 
@@ -67,6 +69,14 @@ timeout 3600s cargo nextest run -p hornvale-worldgen --test suite -E 'test(stapl
 ```
 
 **Observed readout:**
+
+The initial captured block below predates the boundary correction and is
+superseded by the corrected run: all 32 per-window rows now report
+`orphan=0`, while every seed and window remains `MixedOrUnderpowered`.
+The corrected run also reports `duplicate_observations=0` across every seed;
+the remaining incompletes are `no_observed_phase`, with all debt counters at
+zero. The full corrected command output was rerun after the fix and is the
+authoritative measurement.
 
 ```text
 D5 seed=1 window=0 alive_denominator=229 joined=210 complete=209 incomplete=1 no_observed_phase=1 debt_phases=0 missing_production=0 missing_exchange=0 missing_shortfall=0 duplicate=0 orphan=15 site_mismatch=0 verdict=MixedOrUnderpowered

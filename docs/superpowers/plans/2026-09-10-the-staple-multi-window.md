@@ -24,7 +24,7 @@
 **Goal:** Make the existing D4 portfolio sidecar capable of retaining observations at named bake windows.
 **Success Criteria:** A deterministic fixture captures the same settlement as incomplete at an early window and complete at a later window; window metadata is explicit and ordered.
 **Tests:** Unit tests for window capture ordering, settlement age, complete evidence, and incomplete debt.
-**Status:** Not Started
+**Status:** Complete
 
 ### Task 1: Define window metadata and capture seam
 
@@ -47,7 +47,7 @@
 **Goal:** Reduce windowed witnesses without pooling incomplete evidence.
 **Success Criteria:** A fixture classifies early incomplete/later complete evidence correctly, preserves join refusals, and requires recurrence across independently adequate windows for a positive candidate.
 **Tests:** D5 fixture tests for age-only recovery, persistent identity, incomplete-window refusal, and deterministic ordering.
-**Status:** Not Started
+**Status:** Complete
 
 ### Task 2: Add multi-window reducer tests
 
@@ -80,7 +80,7 @@
 **Goal:** Run the fixed seed roster at the approved late-bake windows and make the evidence decision visible.
 **Success Criteria:** The readout reports whether the 87 no-phase settlements acquire complete evidence later, with no population/sugar intervention and no census mutation.
 **Tests:** Full Staple focused suite plus the ignored fixed-roster multi-window readout.
-**Status:** Not Started
+**Status:** Complete
 
 ### Task 4: Add and run the live readout
 
@@ -102,7 +102,7 @@
 **Goal:** Decide whether age alone resolved the evidence gap or whether a separate population-scale experiment is warranted.
 **Success Criteria:** The ledger names one of: adequate D5 evidence, still underpowered and requiring population-scale study, or measured absence of a comparative apex; no untested “sugar” is added.
 **Tests:** Verification results and clean worktree.
-**Status:** Not Started
+**Status:** Complete
 
 ### Task 5: Record the boundary
 

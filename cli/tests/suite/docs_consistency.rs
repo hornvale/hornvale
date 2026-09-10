@@ -74,7 +74,7 @@ fn parse_reconciliation_result(text: &str) -> Result<Vec<ReconciliationRow>, Str
             continue;
         }
 
-        let columns: Vec<&str> = raw_line.split('\t').map(str::trim).collect();
+        let mut columns: Vec<&str> = raw_line.split('\t').map(str::trim).collect();
         if !saw_header {
             if columns.as_slice() != RECONCILIATION_HEADER {
                 return Err(format!(
@@ -86,7 +86,11 @@ fn parse_reconciliation_result(text: &str) -> Result<Vec<ReconciliationRow>, Str
             continue;
         }
 
-        if columns.len() != RECONCILIATION_HEADER.len() {
+        // TSV rows may omit empty record columns at the end; split cannot
+        // preserve those absent trailing fields. Keep rejecting rows that
+        // omit any descriptive column, but normalize the optional tail to the
+        // full five-column record shape.
+        if columns.len() < 6 {
             return Err(format!(
                 "line {}: expected {} reconciliation columns, found {}",
                 idx + 1,
@@ -94,6 +98,7 @@ fn parse_reconciliation_result(text: &str) -> Result<Vec<ReconciliationRow>, Str
                 columns.len()
             ));
         }
+        columns.resize(RECONCILIATION_HEADER.len(), "");
 
         let mut record_paths = Vec::new();
         for column in &columns[5..] {

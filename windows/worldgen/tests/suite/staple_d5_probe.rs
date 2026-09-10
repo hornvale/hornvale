@@ -582,7 +582,9 @@ fn live_window_report(seed: u64) -> LiveWindowReport {
                     && record
                         .core
                         .ended
-                        .is_none_or(|ended| ended > observation_time)
+                        // Windows are captured immediately before their epoch
+                        // runs, so a same-time close has not happened yet.
+                        .is_none_or(|ended| ended >= observation_time)
             })
             .map(|record| (record.community, record.core.site))
             .collect();
@@ -1109,6 +1111,12 @@ fn live_windowed_report_preserves_production_window_identities() {
             .map(|window| window.report.window)
             .collect::<Vec<_>>(),
         vec![0, 1, 2, 3]
+    );
+    assert!(
+        report
+            .windows
+            .iter()
+            .all(|window| window.branches.orphan.is_empty())
     );
 }
 
