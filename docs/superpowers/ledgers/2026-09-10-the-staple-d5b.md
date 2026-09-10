@@ -72,3 +72,34 @@ the current trace does not yet distinguish whether the small reciprocal
 capacity pool is caused by local production, opening-stock reservation, or
 the typed shortfall geometry; those are the next sub-cases if D5 work
 continues.
+
+## #4 [G5] — capacity-component trace
+
+The next probe split every directional exchange-capacity candidate into its
+three inputs: positive offered surplus, positive opposite-resource shortfall,
+and their positive minimum. It also counted candidates blocked by missing
+surplus, missing shortfall, or both. These counters are measured after the
+existing local subsistence basket reservation, so they are not yet a direct
+production-vs-opening-inventory decomposition.
+
+```text
+D5B composition=Legacy seeds=8 years=-2000..0 genesis_scale=8 attempts=76661 eligible_partner_opportunities=2318 reciprocal_capacity_requests=4 positive_surpluses=662053 positive_shortfalls=76661 positive_capacities=45077 capacity_blocked_by_surplus=31584 capacity_blocked_by_shortfall=616976 capacity_blocked_by_both=45083 declared_proposals=2 funded_proposals=2 positive_delivery_records=4 selected_counterparties=1 positive_deliveries=1 distinct_positive_pairs=1 recurring_identities=472 shortfall_sum_a=13914.75271289668 shortfall_sum_b=19679.112742104287 verdicts={"MixedOrUnderpowered": 8}
+D5B composition=Midpoint seeds=8 years=-2000..0 genesis_scale=8 attempts=138691 eligible_partner_opportunities=1188 reciprocal_capacity_requests=6 positive_surpluses=544014 positive_shortfalls=138690 positive_capacities=110886 capacity_blocked_by_surplus=27804 capacity_blocked_by_shortfall=433128 capacity_blocked_by_both=110886 declared_proposals=3 funded_proposals=3 positive_delivery_records=6 selected_counterparties=0 positive_deliveries=0 distinct_positive_pairs=0 recurring_identities=426 shortfall_sum_a=84448.71914909028 shortfall_sum_b=1155.9804319460811 verdicts={"MixedOrUnderpowered": 8}
+D5B composition=TerrainOnly seeds=8 years=-2000..0 genesis_scale=8 attempts=302151 eligible_partner_opportunities=660 reciprocal_capacity_requests=0 positive_surpluses=354585 positive_shortfalls=302151 positive_capacities=277271 capacity_blocked_by_surplus=24880 capacity_blocked_by_shortfall=77314 capacity_blocked_by_both=277271 declared_proposals=0 funded_proposals=0 positive_delivery_records=0 selected_counterparties=0 positive_deliveries=0 distinct_positive_pairs=0 recurring_identities=381 shortfall_sum_a=243642.3554288408 shortfall_sum_b=805.6470596189354 verdicts={"MixedOrUnderpowered": 8}
+```
+
+The result sharpens the diagnosis. The world is not short of raw surplus in
+the aggregate: every treatment has hundreds of thousands of positive-surplus
+observations. Nor is it short of demand: every attempted exchange has a
+positive shortfall observation. The loss is in *co-location and typed
+complementarity*: only 45,077 of 662,053 Legacy directional observations,
+110,886 of 544,014 Midpoint observations, and 277,271 of 354,585 TerrainOnly
+observations have both sides positive. Yet only 4, 6, and 0 reciprocal
+capacity requests respectively survive the direct-neighbor matching step.
+Thus the immediate blocker is not simply production capacity or geographic
+distance. It is the much narrower intersection of (a) a local surplus in one
+resource, (b) a local shortfall in the other resource, and (c) a neighboring
+community with the reciprocal typed condition. The next useful probe is to
+attribute that intersection before and after opening-stock reservation, then
+decide whether the fix belongs in production, stock reservation, or matching
+geometry. D6 is still not justified by this trace alone.

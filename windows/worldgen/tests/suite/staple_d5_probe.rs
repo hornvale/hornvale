@@ -1539,6 +1539,12 @@ fn staple_d5b_composition_intervention_readout() {
         let mut declared_proposals = 0u64;
         let mut funded_proposals = 0u64;
         let mut positive_delivery_records = 0u64;
+        let mut positive_surpluses = 0u64;
+        let mut positive_shortfalls = 0u64;
+        let mut positive_capacities = 0u64;
+        let mut capacity_blocked_by_surplus = 0u64;
+        let mut capacity_blocked_by_shortfall = 0u64;
+        let mut capacity_blocked_by_both = 0u64;
 
         for seed in PROBE_SEEDS {
             let built = build_live_span_with_genesis_scale_and_composition(
@@ -1549,6 +1555,12 @@ fn staple_d5b_composition_intervention_readout() {
             declared_proposals += built.exchange.declared_proposals;
             funded_proposals += built.exchange.funded_proposals;
             positive_delivery_records += built.exchange.positive_deliveries;
+            positive_surpluses += built.exchange.positive_surpluses;
+            positive_shortfalls += built.exchange.positive_shortfalls;
+            positive_capacities += built.exchange.positive_capacities;
+            capacity_blocked_by_surplus += built.exchange.capacity_blocked_by_surplus;
+            capacity_blocked_by_shortfall += built.exchange.capacity_blocked_by_shortfall;
+            capacity_blocked_by_both += built.exchange.capacity_blocked_by_both;
             eligible_partners += built
                 .history
                 .diagnostic_portfolio_windows
@@ -1587,11 +1599,17 @@ fn staple_d5b_composition_intervention_readout() {
         }
 
         println!(
-            "D5B composition={:?} seeds=8 years=-2000..0 genesis_scale=8 attempts={} eligible_partner_opportunities={} reciprocal_capacity_requests={} declared_proposals={} funded_proposals={} positive_delivery_records={} selected_counterparties={} positive_deliveries={} distinct_positive_pairs={} recurring_identities={} shortfall_sum_a={} shortfall_sum_b={} verdicts={:?}",
+            "D5B composition={:?} seeds=8 years=-2000..0 genesis_scale=8 attempts={} eligible_partner_opportunities={} reciprocal_capacity_requests={} positive_surpluses={} positive_shortfalls={} positive_capacities={} capacity_blocked_by_surplus={} capacity_blocked_by_shortfall={} capacity_blocked_by_both={} declared_proposals={} funded_proposals={} positive_delivery_records={} selected_counterparties={} positive_deliveries={} distinct_positive_pairs={} recurring_identities={} shortfall_sum_a={} shortfall_sum_b={} verdicts={:?}",
             treatment,
             attempts,
             eligible_partners,
             reciprocal_capacity_requests,
+            positive_surpluses,
+            positive_shortfalls,
+            positive_capacities,
+            capacity_blocked_by_surplus,
+            capacity_blocked_by_shortfall,
+            capacity_blocked_by_both,
             declared_proposals,
             funded_proposals,
             positive_delivery_records,

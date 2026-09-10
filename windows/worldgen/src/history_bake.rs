@@ -1053,7 +1053,7 @@ impl SubsistenceCompositionTreatment {
 
 /// Derived whole-bake D2 study counts. Attempts are the denominator; status
 /// counts may overlap because a settled attempt is also proposed and accepted.
-/// type-audit: bare-ok(count: attempts), bare-ok(count: proposed), bare-ok(count: accepted), bare-ok(count: settled), bare-ok(count: partial), bare-ok(count: refused), bare-ok(count: impossible), bare-ok(count: reciprocal_capacity_requests), bare-ok(count: declared_proposals), bare-ok(count: funded_proposals), bare-ok(count: positive_deliveries), bare-ok(ratio: conservation_residuals)
+/// type-audit: bare-ok(count: attempts), bare-ok(count: proposed), bare-ok(count: accepted), bare-ok(count: settled), bare-ok(count: partial), bare-ok(count: refused), bare-ok(count: impossible), bare-ok(count: reciprocal_capacity_requests), bare-ok(count: declared_proposals), bare-ok(count: funded_proposals), bare-ok(count: positive_deliveries), bare-ok(count: positive_surpluses), bare-ok(count: positive_shortfalls), bare-ok(count: positive_capacities), bare-ok(count: capacity_blocked_by_surplus), bare-ok(count: capacity_blocked_by_shortfall), bare-ok(count: capacity_blocked_by_both), bare-ok(ratio: conservation_residuals)
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct ExchangeCensus {
     /// Typed request attempts across every treatment phase.
@@ -1078,6 +1078,18 @@ pub struct ExchangeCensus {
     pub funded_proposals: u64,
     /// Positive typed deliveries, counted as movement records.
     pub positive_deliveries: u64,
+    /// Directional resource surpluses available after the local basket.
+    pub positive_surpluses: u64,
+    /// Directional opposite-resource shortfalls available to match.
+    pub positive_shortfalls: u64,
+    /// Directional capacities remaining after taking the smaller side.
+    pub positive_capacities: u64,
+    /// Capacity candidates with no offered surplus.
+    pub capacity_blocked_by_surplus: u64,
+    /// Capacity candidates with no opposite-resource shortfall.
+    pub capacity_blocked_by_shortfall: u64,
+    /// Capacity candidates missing both sides.
+    pub capacity_blocked_by_both: u64,
     /// Accumulated stock-creation residual by typed resource.
     pub conservation_residuals: [f64; 2],
 }
@@ -2001,6 +2013,12 @@ struct ExchangeClearing {
     reciprocal_capacity_requests: usize,
     declared_proposals: usize,
     funded_proposals: usize,
+    positive_surpluses: usize,
+    positive_shortfalls: usize,
+    positive_capacities: usize,
+    capacity_blocked_by_surplus: usize,
+    capacity_blocked_by_shortfall: usize,
+    capacity_blocked_by_both: usize,
 }
 
 fn subsistence_resource_index(resource: SubsistenceResource) -> usize {
@@ -2046,7 +2064,17 @@ struct DirectExchangeProposal {
     b_requested: f64,
 }
 
-fn exchange_capacity(snapshot: &ExchangeCommunitySnapshot, offered: SubsistenceResource) -> f64 {
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+struct ExchangeCapacityComponents {
+    surplus: f64,
+    shortfall: f64,
+    capacity: f64,
+}
+
+fn exchange_capacity_components(
+    snapshot: &ExchangeCommunitySnapshot,
+    offered: SubsistenceResource,
+) -> ExchangeCapacityComponents {
     let requested = match offered {
         SubsistenceResource::A => SubsistenceResource::B,
         SubsistenceResource::B => SubsistenceResource::A,
@@ -2054,7 +2082,15 @@ fn exchange_capacity(snapshot: &ExchangeCommunitySnapshot, offered: SubsistenceR
     let demand = subsistence_basket_demand(snapshot.projected_population);
     let surplus = (snapshot.opening_stock.amount(offered) - demand.amount(offered)).max(0.0);
     let shortfall = (demand.amount(requested) - snapshot.opening_stock.amount(requested)).max(0.0);
-    surplus.min(shortfall)
+    ExchangeCapacityComponents {
+        surplus,
+        shortfall,
+        capacity: surplus.min(shortfall),
+    }
+}
+
+fn exchange_capacity(snapshot: &ExchangeCommunitySnapshot, offered: SubsistenceResource) -> f64 {
+    exchange_capacity_components(snapshot, offered).capacity
 }
 
 fn exchange_statuses(requested: f64, delivered: f64, possible: bool) -> Vec<ExchangeStatus> {
@@ -2454,6 +2490,12 @@ fn clear_declared_local_exchange(
         reciprocal_capacity_requests: 0,
         declared_proposals,
         funded_proposals: settled.iter().filter(|quantity| **quantity > 0.0).count(),
+        positive_surpluses: 0,
+        positive_shortfalls: 0,
+        positive_capacities: 0,
+        capacity_blocked_by_surplus: 0,
+        capacity_blocked_by_shortfall: 0,
+        capacity_blocked_by_both: 0,
     }
 }
 
@@ -2490,6 +2532,26 @@ fn clear_local_exchange(
         generated_direct_exchange_proposals(&snapshots, &adjacency);
     let mut clearing = clear_declared_local_exchange(graph, &snapshots, &proposals);
     clearing.reciprocal_capacity_requests = reciprocal_capacity_requests;
+    for snapshot in &snapshots {
+        for resource in [SubsistenceResource::A, SubsistenceResource::B] {
+            let components = exchange_capacity_components(snapshot, resource);
+            if components.surplus > 0.0 {
+                clearing.positive_surpluses += 1;
+            }
+            if components.shortfall > 0.0 {
+                clearing.positive_shortfalls += 1;
+            }
+            if components.capacity > 0.0 {
+                clearing.positive_capacities += 1;
+            } else if components.surplus > 0.0 {
+                clearing.capacity_blocked_by_shortfall += 1;
+            } else if components.shortfall > 0.0 {
+                clearing.capacity_blocked_by_surplus += 1;
+            } else {
+                clearing.capacity_blocked_by_both += 1;
+            }
+        }
+    }
     clearing
 }
 
@@ -5452,6 +5514,13 @@ impl<'a> Bake<'a> {
         self.exchange.declared_proposals += clearing.declared_proposals as u64;
         self.exchange.funded_proposals += clearing.funded_proposals as u64;
         self.exchange.positive_deliveries += clearing.deliveries.len() as u64;
+        self.exchange.positive_surpluses += clearing.positive_surpluses as u64;
+        self.exchange.positive_shortfalls += clearing.positive_shortfalls as u64;
+        self.exchange.positive_capacities += clearing.positive_capacities as u64;
+        self.exchange.capacity_blocked_by_surplus += clearing.capacity_blocked_by_surplus as u64;
+        self.exchange.capacity_blocked_by_shortfall +=
+            clearing.capacity_blocked_by_shortfall as u64;
+        self.exchange.capacity_blocked_by_both += clearing.capacity_blocked_by_both as u64;
     }
 
     fn apply_subsistence_deliveries(&mut self, deliveries: &[SubsistenceDelivery]) {
@@ -10206,6 +10275,12 @@ mod tests {
         assert_eq!(clearing.reciprocal_capacity_requests, 2);
         assert_eq!(clearing.declared_proposals, 1);
         assert_eq!(clearing.funded_proposals, 1);
+        assert_eq!(clearing.positive_surpluses, 2);
+        assert_eq!(clearing.positive_shortfalls, 2);
+        assert_eq!(clearing.positive_capacities, 2);
+        assert_eq!(clearing.capacity_blocked_by_surplus, 0);
+        assert_eq!(clearing.capacity_blocked_by_shortfall, 0);
+        assert_eq!(clearing.capacity_blocked_by_both, 2);
         assert_eq!(clearing.deliveries.len(), 2);
 
         assert_eq!(
