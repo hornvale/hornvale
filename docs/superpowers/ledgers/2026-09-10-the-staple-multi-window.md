@@ -113,10 +113,9 @@ simply supplying more evidence.
 adding sugars before explaining why the mature high-population arm remains
 underpowered; immediately escalating to still larger multipliers.
 
-**Capture actions:** Preserve the scale seam as a diagnostic control. The next
-probe should print the D5 evidence branches and regime counts for the mature
-high-scale arm, identifying whether the blocker is too few adequate peers,
-control collapse, or lack of regime plurality.
+**Capture actions:** Preserve the scale seam as a diagnostic control. Follow
+the D5 evidence with exchange-census tracing so the accepted/refused/impossible
+split is explained at the gate that creates typed peer flow.
 
 **Observed command:**
 
@@ -127,7 +126,47 @@ cargo test -p hornvale-worldgen --test suite staple_d5_population_scale_readout 
 **Observed result:** The `8x` arm had no productive-capacity refusals and no
 completed-opportunity-without-phase cases in any seed. Seeds 1, 2, 4, 5, 6,
 and 8 had zero no-observed-phase rows; seeds 3 and 7 had 9 and 8 respectively,
-all classified `too_young`. Every seed remained `MixedOrUnderpowered`.
+all classified `too_young`. The branch readout found zero adequate evidence
+rows: every across-window identity was `Isolated`,
+`InsufficientSourceDiversity`, and `InsufficientTypeDiversity`; there was no
+control collapse, and all twelve phase regimes were present. Neighbor
+opportunity counts were usually nonzero, so exchange acceptance is the sharper
+lead. Every seed remained `MixedOrUnderpowered`.
+
+## #6 [G5] — exchange-gate trace
+
+**Question:** Why do neighbor-connected communities produce no adequate typed
+peer flow even after runway and population are sufficient?
+
+**Decision:** Trace the exchange gate's `impossible` and `refused` paths before
+changing population or adding sugars. The current evidence locates the failure
+between candidate adjacency and accepted exchange, not in settlement age,
+productive capacity, or D5 regime plurality.
+
+**Why:** The population ladder supplies twelve regimes and mature windows, but
+the D5 evidence remains entirely non-adequate. `zero_exchange_partners` is
+usually zero while exchange acceptance is also zero, which separates spatial
+neighbor availability from actual typed-flow realization.
+
+**Alternatives discarded:** Treating the D5 `Isolated` label as proof of no
+neighboring sites; increasing genesis population again; adding authored sugars
+before the exchange refusal gate is understood.
+
+**Capture actions:** Preserve the population ladder and opportunity fields;
+add only the smallest exchange-gate status trace needed to explain candidate
+eligibility, capacity/funding refusal, and direct-route impossibility.
+
+**Observed command:**
+
+```text
+cargo test -p hornvale-worldgen --test suite staple_d5_population_scale_readout -- --ignored --nocapture
+```
+
+**Observed result:** Across every scale/seed arm, `regimes=12`,
+`adequate=0`, and `control_collapse=0`. At `8x`, seeds 1, 2, 4, 5, 6, 7,
+and 8 had `exchange_accepted=0`; seed 3 had `exchange_accepted=4`.
+Attempts were overwhelmingly `impossible` or `refused`, while neighboring
+opportunity counts remained nonzero.
 
 ## #2 [G5] — live multi-window readout and next decision
 

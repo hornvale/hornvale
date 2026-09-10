@@ -59,6 +59,8 @@ struct MultiWindowReport {
     windows: Vec<WindowReport>,
     duplicate_observations: Vec<(u16, u64)>,
     recurrence: BTreeMap<u64, D5Recurrence>,
+    evidence: Vec<hornvale_worldgen::D5ConvergenceEvidence>,
+    distinct_regimes: usize,
     verdict: D5ApexVerdict,
 }
 
@@ -283,6 +285,8 @@ fn reduce_windows(mut observations: Vec<WindowProfile>, regimes: usize) -> Multi
         windows,
         duplicate_observations,
         recurrence,
+        evidence: across_evidence,
+        distinct_regimes: regimes,
         verdict,
     }
 }
@@ -1252,6 +1256,7 @@ fn staple_d5_population_scale_readout() {
                 .iter()
                 .map(|record| u64::from(record.core.peak_population))
                 .sum();
+            let exchange = built.exchange;
             let report = live_window_report_from_build(seed, built);
             let too_young = report
                 .windows
@@ -1283,19 +1288,69 @@ fn staple_d5_population_scale_readout() {
                 .iter()
                 .map(|summary| summary.complete)
                 .sum::<usize>();
+            let zero_exchange_partners = report
+                .windows
+                .iter()
+                .map(|summary| summary.zero_exchange_partners)
+                .sum::<usize>();
+            let mut adequate = 0;
+            let mut underpowered_peers = 0;
+            let mut control_collapse = 0;
+            let mut insufficient_source_diversity = 0;
+            let mut insufficient_type_diversity = 0;
+            let mut isolated = 0;
+            let mut coercive_only = 0;
+            for evidence in &report.across.evidence {
+                for branch in &evidence.branches {
+                    match branch {
+                        hornvale_worldgen::D5EvidenceBranch::Adequate => adequate += 1,
+                        hornvale_worldgen::D5EvidenceBranch::UnderpoweredPeers => {
+                            underpowered_peers += 1
+                        }
+                        hornvale_worldgen::D5EvidenceBranch::ControlCollapse => {
+                            control_collapse += 1
+                        }
+                        hornvale_worldgen::D5EvidenceBranch::InsufficientSourceDiversity => {
+                            insufficient_source_diversity += 1
+                        }
+                        hornvale_worldgen::D5EvidenceBranch::InsufficientTypeDiversity => {
+                            insufficient_type_diversity += 1
+                        }
+                        hornvale_worldgen::D5EvidenceBranch::Isolated => isolated += 1,
+                        hornvale_worldgen::D5EvidenceBranch::CoerciveOnly => coercive_only += 1,
+                        _ => {}
+                    }
+                }
+            }
             println!(
-                "D5 population-scale scale={} seed={} terminal_year=0 windows={} total_peak_population={} joined={} complete={} no_observed_phase={} too_young={} no_productive_capacity={} had_phase_opportunity={} recurrence_identities={} verdict={:?}",
+                "D5 population-scale scale={} seed={} terminal_year=0 windows={} total_peak_population={} exchange_attempts={} exchange_proposed={} exchange_accepted={} exchange_settled={} exchange_partial={} exchange_refused={} exchange_impossible={} joined={} complete={} zero_exchange_partners={} no_observed_phase={} too_young={} no_productive_capacity={} had_phase_opportunity={} recurrence_identities={} regimes={} adequate={} underpowered_peers={} control_collapse={} insufficient_source_diversity={} insufficient_type_diversity={} isolated={} coercive_only={} verdict={:?}",
                 scale,
                 seed,
                 report.windows.len(),
                 total_peak_population,
+                exchange.attempts,
+                exchange.proposed,
+                exchange.accepted,
+                exchange.settled,
+                exchange.partial,
+                exchange.refused,
+                exchange.impossible,
                 joined,
                 complete,
+                zero_exchange_partners,
                 no_observed_phase,
                 too_young,
                 no_productive_capacity,
                 had_phase_opportunity,
                 report.across.recurrence.len(),
+                report.across.distinct_regimes,
+                adequate,
+                underpowered_peers,
+                control_collapse,
+                insufficient_source_diversity,
+                insufficient_type_diversity,
+                isolated,
+                coercive_only,
                 report.across.verdict,
             );
         }
