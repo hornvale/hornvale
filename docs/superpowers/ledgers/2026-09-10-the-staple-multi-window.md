@@ -298,6 +298,39 @@ cargo test -p hornvale-worldgen --test suite debug_live_exchange_supply_shape --
 
 ```text
 live supply shape: biomes={"Arid": 6, "Forest": 36, "Grassland": 4} phases=36564 output_a=753785.3816482119 output_b=673627.5388564257 with_counterparty=0 without_counterparty=5196
+
+## #8 [G4] — D5B complementary-source treatment
+
+**Question:** What is the smallest model-consistent intervention that can test
+whether missing complementary local sources, rather than missing raw stock,
+blocks exchange?
+
+**Decision:** Adopt Astra's opt-in terrain-derived composition treatment. Keep
+the legacy amplitude split as `lambda = 0`; blend it with `1 - river_proximity`
+at `lambda = 0.5` and use the terrain-only value at `lambda = 1`. Preserve the
+default path and measure the treatment across the fixed D5B roster.
+
+**Why:** The raw-resource and bilateral-clearing surfaces already work. A
+separate terrain axis tests source composition without adding a city label,
+persistent specialization state, or new random stream. A permanent production
+change would be premature and would overfit the observed survivor mix.
+
+**Alternatives discarded:** A permanent biome table (uniform within the same
+biome and likely overfit); more population or prehistory (already tested and
+does not create complementary pairs); opening-stock gifts (temporary aid, not
+renewable local sources); and route/funding changes (the unit clearing already
+settles valid reciprocal bundles).
+
+**Ideonomy passes / overturns:** Astra ran one architecture-level comparison;
+the recommendation did not overturn the initial terrain-derived treatment
+direction. It added the required positive-delivery attribution correction and
+the explicit `lambda = 0` identity branch.
+
+**Capture actions:** The approved design is in
+`docs/superpowers/specs/2026-09-10-the-staple-d5b-design.md`; the execution
+plan is in `docs/superpowers/plans/2026-09-10-the-staple-d5b.md`; temporary
+diagnostic code remains removed. Permanent adoption remains a later dynamics
+decision with epoch and census obligations.
 ```
 test staple_d5_probe::staple_d5_fixed_roster_readout ... ok
 
