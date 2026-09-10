@@ -1131,6 +1131,29 @@ pub struct DiagnosticPortfolioWitness {
     pub incomplete_phases: Vec<DiagnosticPortfolioPhaseDebt>,
 }
 
+/// A read-only D4 portfolio observation captured at a named bake window.
+///
+/// Window captures retain the live witness as it stood at observation time;
+/// later captures do not replace earlier phase evidence or debt.
+/// type-audit: bare-ok(index: window), bare-ok(count: observation_time), bare-ok(count: settlement_age)
+#[derive(Clone, Debug, PartialEq)]
+pub struct DiagnosticPortfolioWindowWitness {
+    /// The deterministic ordinal assigned by the observation schedule.
+    pub window: u16,
+    /// The bake time at which this observation was captured.
+    pub observation_time: f64,
+    /// The live community observed.
+    pub community: BakeId,
+    /// The live community's site at observation time.
+    pub site: Vertex,
+    /// Elapsed bake time since the community was founded.
+    pub settlement_age: f64,
+    /// Complete treatment phases observed by this window.
+    pub phases: Vec<DiagnosticPortfolioPhase>,
+    /// Phase observations that remain incomplete at this window.
+    pub incomplete_phases: Vec<DiagnosticPortfolioPhaseDebt>,
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 struct DiagnosticPortfolioPhaseAccumulator {
     portfolio: DiagnosticPortfolioValues,
@@ -1143,6 +1166,7 @@ struct DiagnosticPortfolioPhaseAccumulator {
 #[derive(Clone, Debug, Default, PartialEq)]
 struct DiagnosticPortfolioAccumulator {
     phases: Vec<(u16, DiagnosticPortfolioPhaseAccumulator)>,
+    windows: Vec<DiagnosticPortfolioWindowWitness>,
 }
 
 impl DiagnosticPortfolioAccumulator {
@@ -1231,6 +1255,27 @@ impl DiagnosticPortfolioAccumulator {
             phases,
             incomplete_phases,
         }
+    }
+
+    #[allow(dead_code)]
+    fn capture_window(
+        &mut self,
+        window: u16,
+        observation_time: f64,
+        settlement_age: f64,
+        community: BakeId,
+        site: Vertex,
+    ) {
+        let witness = self.witness(community, site);
+        self.windows.push(DiagnosticPortfolioWindowWitness {
+            window,
+            observation_time,
+            community,
+            site,
+            settlement_age,
+            phases: witness.phases,
+            incomplete_phases: witness.incomplete_phases,
+        });
     }
 }
 
@@ -1332,6 +1377,9 @@ pub struct History {
     /// Read-only phase-resolved D4 observations, ordered by [`BakeId`].
     /// Empty when the exchange treatment was disabled.
     pub diagnostic_portfolios: Vec<DiagnosticPortfolioWitness>,
+    /// Read-only D4 observations captured at deterministic bake windows.
+    /// Empty when no window schedule was requested or treatment was disabled.
+    pub diagnostic_portfolio_windows: Vec<DiagnosticPortfolioWindowWitness>,
     /// Event tallies, counted as the bake resolves each epoch.
     tally: BakeCensus,
     exchange: ExchangeCensus,
@@ -1629,6 +1677,7 @@ impl History {
             diagnostic_returns: Vec::new(),
             diagnostic_subsistence: Vec::new(),
             diagnostic_portfolios: Vec::new(),
+            diagnostic_portfolio_windows: Vec::new(),
             tally: BakeCensus::default(),
             exchange: ExchangeCensus::default(),
         }
@@ -2353,6 +2402,7 @@ fn history_from_bake(bake: Bake<'_>, now: f64, tribute: Vec<TributeRelation>) ->
     let diagnostic_returns = bake.diagnostic_returns_at_now();
     let diagnostic_subsistence = bake.diagnostic_subsistence_at_now();
     let diagnostic_portfolios = bake.diagnostic_portfolios_at_now();
+    let diagnostic_portfolio_windows = bake.diagnostic_portfolio_windows();
     History {
         records: bake.records,
         now,
@@ -2361,6 +2411,7 @@ fn history_from_bake(bake: Bake<'_>, now: f64, tribute: Vec<TributeRelation>) ->
         diagnostic_returns,
         diagnostic_subsistence,
         diagnostic_portfolios,
+        diagnostic_portfolio_windows,
         tally: bake.tally,
         exchange: bake.exchange,
     }
@@ -4637,6 +4688,45 @@ impl<'a> Bake<'a> {
             .collect();
         witnesses.sort_by_key(|witness| witness.community);
         witnesses
+    }
+
+    /// Capture the phase-resolved portfolio sidecar for every community alive
+    /// at this deterministic observation boundary. The capture is read-only
+    /// with respect to simulation state and keeps incomplete phase debt.
+    #[allow(dead_code)]
+    fn capture_diagnostic_portfolio_window(&mut self, window: u16, observation_time: f64) {
+        if self.exchange_treatment != ExchangeTreatment::Enabled {
+            return;
+        }
+        for idx in 0..self.communities.len() {
+            let community = &self.communities[idx];
+            if !community.alive {
+                continue;
+            }
+            let record = &self.records[community.record];
+            self.portfolio_diagnostics[idx].capture_window(
+                window,
+                observation_time,
+                observation_time - record.core.founded,
+                community.id,
+                community.site,
+            );
+        }
+    }
+
+    /// Read-only windowed portfolio observations in stable window/community
+    /// order. Captures are retained by the diagnostic sidecar, not History.
+    fn diagnostic_portfolio_windows(&self) -> Vec<DiagnosticPortfolioWindowWitness> {
+        if self.exchange_treatment != ExchangeTreatment::Enabled {
+            return Vec::new();
+        }
+        let mut windows: Vec<_> = self
+            .portfolio_diagnostics
+            .iter()
+            .flat_map(|diagnostic| diagnostic.windows.iter().cloned())
+            .collect();
+        windows.sort_by_key(|observation| (observation.window, observation.community));
+        windows
     }
 
     fn resolve_flights(&mut self, fleeing: Vec<usize>, era: &EraClimate, year: f64) {
@@ -8947,6 +9037,46 @@ mod tests {
         let witness = diagnostic.witness(BakeId(4), Vertex(9));
         assert!(witness.incomplete_phases.is_empty());
         assert_eq!(witness.phases.len(), 1);
+    }
+
+    #[test]
+    fn d4_portfolio_windows_retain_identity_age_and_phase_debt() {
+        let geo = Geosphere::new(1);
+        let graphs = vec![full_land_graph(&geo)];
+        let capacity = caps_from_fn(&geo, |_| 100.0);
+        let river_prox = VertexMap::from_fn(&geo, |_| 0.0);
+        let refugia = VertexMap::from_fn(&geo, |_| false);
+        let mut bake = hand_bake(&graphs, &capacity, &river_prox, &refugia, no_disposition());
+        bake.exchange_treatment = ExchangeTreatment::Enabled;
+        bake.open(
+            KindId("goblin"),
+            Vertex(0),
+            0.0,
+            20.0,
+            Founding::Genesis(Vertex(0)),
+            None,
+            0.0,
+        );
+
+        bake.capture_diagnostic_portfolio_window(0, 0.0);
+        bake.run_epoch(0.0, &era_at(0.0));
+        bake.capture_diagnostic_portfolio_window(1, 25.0);
+
+        let windows = bake.diagnostic_portfolio_windows();
+        assert_eq!(windows.len(), 2);
+        assert_eq!(
+            windows
+                .iter()
+                .map(|window| (window.window, window.community, window.site))
+                .collect::<Vec<_>>(),
+            vec![(0, BakeId(1), Vertex(0)), (1, BakeId(1), Vertex(0))]
+        );
+        assert_eq!(windows[0].settlement_age, 0.0);
+        assert_eq!(windows[0].phases.len(), 0);
+        assert_eq!(windows[0].incomplete_phases.len(), 0);
+        assert_eq!(windows[1].settlement_age, 25.0);
+        assert_eq!(windows[1].phases.len(), PHASES_PER_YEAR);
+        assert!(windows[1].incomplete_phases.is_empty());
     }
 
     /// Mutation target: routing deliveries into coercive transfer, or marking
