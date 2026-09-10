@@ -1102,6 +1102,21 @@ pub struct DiagnosticPortfolioPhase {
     pub mechanism_availability: D4MechanismAvailability,
 }
 
+/// Observation debt for a phase that could not become a complete portfolio
+/// reading.
+/// type-audit: bare-ok(index: phase), bare-ok(flag: production_observed), bare-ok(flag: exchange_observed), bare-ok(flag: shortfall_observed)
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DiagnosticPortfolioPhaseDebt {
+    /// The within-year phase index.
+    pub phase: u16,
+    /// Whether production was observed for this phase.
+    pub production_observed: bool,
+    /// Whether exchange clearing was observed for this phase.
+    pub exchange_observed: bool,
+    /// Whether consumption and typed shortfall were observed for this phase.
+    pub shortfall_observed: bool,
+}
+
 /// Read-only, phase-resolved D4 observation for one live community.
 #[derive(Clone, Debug, PartialEq)]
 pub struct DiagnosticPortfolioWitness {
@@ -1112,6 +1127,8 @@ pub struct DiagnosticPortfolioWitness {
     /// Complete treatment phases in observation order; the phase index
     /// repeats for each epoch's twelve-phase window. Empty means incomplete.
     pub phases: Vec<DiagnosticPortfolioPhase>,
+    /// Phase observations retained as debt instead of being silently dropped.
+    pub incomplete_phases: Vec<DiagnosticPortfolioPhaseDebt>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -1182,30 +1199,37 @@ impl DiagnosticPortfolioAccumulator {
     }
 
     fn witness(&self, community: BakeId, site: Vertex) -> DiagnosticPortfolioWitness {
-        let phases = self
-            .phases
-            .iter()
-            .filter(|(_, record)| {
-                record.production_observed && record.exchange_observed && record.shortfall_observed
-            })
-            .map(|(phase, record)| DiagnosticPortfolioPhase {
-                phase: *phase,
-                portfolio: record.portfolio,
-                exchange_attempts: record.exchange_attempts.clone(),
-                mechanism_availability: D4MechanismAvailability {
-                    realized_output: D4Availability::Available,
-                    voluntary_exchange: D4Availability::Available,
-                    imports: D4Availability::Available,
-                    shortfall: D4Availability::Available,
-                    coercive_transfer: D4Availability::Debt(D4AxisDebt::Temporal),
-                    protection_access: D4Availability::Debt(D4AxisDebt::Temporal),
-                },
-            })
-            .collect();
+        let mut phases = Vec::new();
+        let mut incomplete_phases = Vec::new();
+        for (phase, record) in &self.phases {
+            if record.production_observed && record.exchange_observed && record.shortfall_observed {
+                phases.push(DiagnosticPortfolioPhase {
+                    phase: *phase,
+                    portfolio: record.portfolio,
+                    exchange_attempts: record.exchange_attempts.clone(),
+                    mechanism_availability: D4MechanismAvailability {
+                        realized_output: D4Availability::Available,
+                        voluntary_exchange: D4Availability::Available,
+                        imports: D4Availability::Available,
+                        shortfall: D4Availability::Available,
+                        coercive_transfer: D4Availability::Debt(D4AxisDebt::Temporal),
+                        protection_access: D4Availability::Debt(D4AxisDebt::Temporal),
+                    },
+                });
+            } else {
+                incomplete_phases.push(DiagnosticPortfolioPhaseDebt {
+                    phase: *phase,
+                    production_observed: record.production_observed,
+                    exchange_observed: record.exchange_observed,
+                    shortfall_observed: record.shortfall_observed,
+                });
+            }
+        }
         DiagnosticPortfolioWitness {
             community,
             site,
             phases,
+            incomplete_phases,
         }
     }
 }
@@ -8899,6 +8923,30 @@ mod tests {
         assert_eq!(witness.phases[6].portfolio.realized_output, [0.0, 0.0]);
         assert_eq!(witness.phases[7].portfolio.realized_output, [12.0, 0.0]);
         assert_eq!(witness.phases[8].portfolio.realized_output, [0.0, 0.0]);
+    }
+
+    #[test]
+    fn d4_portfolio_reports_which_observation_makes_a_phase_incomplete() {
+        let mut diagnostic = DiagnosticPortfolioAccumulator::default();
+        diagnostic.record_production(3, [2.0, 3.0]);
+
+        let debt = diagnostic.witness(BakeId(4), Vertex(9)).incomplete_phases;
+        assert_eq!(debt.len(), 1);
+        assert_eq!(debt[0].phase, 3);
+        assert!(debt[0].production_observed);
+        assert!(!debt[0].exchange_observed);
+        assert!(!debt[0].shortfall_observed);
+
+        diagnostic.record_exchange_phase(3);
+        let debt = diagnostic.witness(BakeId(4), Vertex(9)).incomplete_phases;
+        assert!(debt[0].production_observed);
+        assert!(debt[0].exchange_observed);
+        assert!(!debt[0].shortfall_observed);
+
+        diagnostic.record_shortfall(3, [0.25, 0.5]);
+        let witness = diagnostic.witness(BakeId(4), Vertex(9));
+        assert!(witness.incomplete_phases.is_empty());
+        assert_eq!(witness.phases.len(), 1);
     }
 
     /// Mutation target: routing deliveries into coercive transfer, or marking

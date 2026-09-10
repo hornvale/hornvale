@@ -9,8 +9,9 @@ use hornvale_terrain::TerrainPins;
 use hornvale_worldgen::{
     BakeId, D4Availability, D5ApexVerdict, D5ControlValues, D5EvidenceBranch, D5FlowProvenance,
     D5FlowVector, D5ObservationAvailability, D5PhaseRecord, D5RegimeEvidence, D5SettlementProfile,
-    DiagnosticPortfolioPhase, DiagnosticPortfolioWitness, ExchangeTreatment, SettlementPins,
-    WorldComponents, build_world_with_exchange_treatment, d5_apex_verdict, d5_compare_peers,
+    DiagnosticPortfolioPhase, DiagnosticPortfolioPhaseDebt, DiagnosticPortfolioWitness,
+    ExchangeTreatment, SettlementPins, WorldComponents, build_world_with_exchange_treatment,
+    d5_apex_verdict, d5_compare_peers,
 };
 
 const PROBE_SEEDS: std::ops::RangeInclusive<u64> = 1..=8;
@@ -19,6 +20,7 @@ const PROBE_SEEDS: std::ops::RangeInclusive<u64> = 1..=8;
 struct JoinBranches {
     missing: Vec<u64>,
     incomplete: Vec<u64>,
+    incomplete_debt: BTreeMap<u64, Vec<DiagnosticPortfolioPhaseDebt>>,
     duplicate: Vec<u64>,
     isolated: Vec<u64>,
     orphan: Vec<u64>,
@@ -275,6 +277,11 @@ fn live_report(seed: u64) -> Report {
             profiles.push(profile);
         } else {
             branches.incomplete.push(community.0);
+            if !rows[0].incomplete_phases.is_empty() {
+                branches
+                    .incomplete_debt
+                    .insert(community.0, rows[0].incomplete_phases.clone());
+            }
         }
     }
     branches.orphan = witnesses
@@ -515,6 +522,10 @@ fn live_empty_portfolios_are_not_missing_witnesses() {
         "empty portfolio observations must be reported as incomplete, not absent"
     );
     assert_eq!(report.branches.incomplete.len(), 13);
+    assert!(report.branches.incomplete_debt.is_empty());
+    assert!(report.branches.incomplete_debt.values().flatten().all(
+        |debt| debt.production_observed && debt.exchange_observed && !debt.shortfall_observed
+    ));
 }
 
 #[test]
@@ -524,13 +535,29 @@ fn live_empty_portfolios_are_not_missing_witnesses() {
 fn staple_d5_fixed_roster_readout() {
     for seed in PROBE_SEEDS {
         let report = live_report(seed);
+        let debt = report
+            .branches
+            .incomplete_debt
+            .values()
+            .flatten()
+            .collect::<Vec<_>>();
+        let missing_production = debt.iter().filter(|item| !item.production_observed).count();
+        let missing_exchange = debt.iter().filter(|item| !item.exchange_observed).count();
+        let missing_shortfall = debt.iter().filter(|item| !item.shortfall_observed).count();
+        let no_observed_phase =
+            report.branches.incomplete.len() - report.branches.incomplete_debt.len();
         println!(
-            "D5 seed={} denominator={} joined={} missing={} incomplete={} duplicate={} orphan={} site_mismatch={} verdict={:?}",
+            "D5 seed={} denominator={} joined={} missing={} incomplete={} no_observed_phase={} debt_phases={} missing_production={} missing_exchange={} missing_shortfall={} duplicate={} orphan={} site_mismatch={} verdict={:?}",
             report.seed,
             report.denominator,
             report.evidence.len(),
             report.branches.missing.len(),
             report.branches.incomplete.len(),
+            no_observed_phase,
+            debt.len(),
+            missing_production,
+            missing_exchange,
+            missing_shortfall,
             report.branches.duplicate.len(),
             report.branches.orphan.len(),
             report.branches.site_mismatch.len(),

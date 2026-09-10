@@ -363,6 +363,7 @@ fn fixture(phases: &[u16]) -> Input {
                     mechanism_availability: D4MechanismAvailability::all_available(),
                 })
                 .collect(),
+            incomplete_phases: Vec::new(),
         })
         .collect();
     Input {
