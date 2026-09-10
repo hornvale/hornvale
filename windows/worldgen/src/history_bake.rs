@@ -1053,7 +1053,7 @@ impl SubsistenceCompositionTreatment {
 
 /// Derived whole-bake D2 study counts. Attempts are the denominator; status
 /// counts may overlap because a settled attempt is also proposed and accepted.
-/// type-audit: bare-ok(count: attempts), bare-ok(count: proposed), bare-ok(count: accepted), bare-ok(count: settled), bare-ok(count: partial), bare-ok(count: refused), bare-ok(count: impossible), bare-ok(count: reciprocal_capacity_requests), bare-ok(count: declared_proposals), bare-ok(count: funded_proposals), bare-ok(count: positive_deliveries), bare-ok(count: positive_surpluses), bare-ok(count: positive_shortfalls), bare-ok(count: positive_capacities), bare-ok(count: capacity_blocked_by_surplus), bare-ok(count: capacity_blocked_by_shortfall), bare-ok(count: capacity_blocked_by_both), bare-ok(ratio: conservation_residuals)
+/// type-audit: bare-ok(count: attempts), bare-ok(count: proposed), bare-ok(count: accepted), bare-ok(count: settled), bare-ok(count: partial), bare-ok(count: refused), bare-ok(count: impossible), bare-ok(count: reciprocal_capacity_requests), bare-ok(count: declared_proposals), bare-ok(count: funded_proposals), bare-ok(count: positive_deliveries), bare-ok(count: positive_surpluses), bare-ok(count: positive_shortfalls), bare-ok(count: positive_capacities), bare-ok(count: raw_positive_capacities), bare-ok(count: capacity_eliminated_by_reservation), bare-ok(count: capacity_blocked_by_surplus), bare-ok(count: capacity_blocked_by_shortfall), bare-ok(count: capacity_blocked_by_both), bare-ok(ratio: conservation_residuals)
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct ExchangeCensus {
     /// Typed request attempts across every treatment phase.
@@ -1084,6 +1084,10 @@ pub struct ExchangeCensus {
     pub positive_shortfalls: u64,
     /// Directional capacities remaining after taking the smaller side.
     pub positive_capacities: u64,
+    /// Directional capacities before reserving the local basket.
+    pub raw_positive_capacities: u64,
+    /// Raw-positive capacities reduced to zero by the local basket reservation.
+    pub capacity_eliminated_by_reservation: u64,
     /// Capacity candidates with no offered surplus.
     pub capacity_blocked_by_surplus: u64,
     /// Capacity candidates with no opposite-resource shortfall.
@@ -2016,6 +2020,8 @@ struct ExchangeClearing {
     positive_surpluses: usize,
     positive_shortfalls: usize,
     positive_capacities: usize,
+    raw_positive_capacities: usize,
+    capacity_eliminated_by_reservation: usize,
     capacity_blocked_by_surplus: usize,
     capacity_blocked_by_shortfall: usize,
     capacity_blocked_by_both: usize,
@@ -2066,6 +2072,7 @@ struct DirectExchangeProposal {
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 struct ExchangeCapacityComponents {
+    raw_capacity: f64,
     surplus: f64,
     shortfall: f64,
     capacity: f64,
@@ -2080,9 +2087,11 @@ fn exchange_capacity_components(
         SubsistenceResource::B => SubsistenceResource::A,
     };
     let demand = subsistence_basket_demand(snapshot.projected_population);
+    let raw_surplus = snapshot.opening_stock.amount(offered);
     let surplus = (snapshot.opening_stock.amount(offered) - demand.amount(offered)).max(0.0);
     let shortfall = (demand.amount(requested) - snapshot.opening_stock.amount(requested)).max(0.0);
     ExchangeCapacityComponents {
+        raw_capacity: raw_surplus.min(shortfall),
         surplus,
         shortfall,
         capacity: surplus.min(shortfall),
@@ -2493,6 +2502,8 @@ fn clear_declared_local_exchange(
         positive_surpluses: 0,
         positive_shortfalls: 0,
         positive_capacities: 0,
+        raw_positive_capacities: 0,
+        capacity_eliminated_by_reservation: 0,
         capacity_blocked_by_surplus: 0,
         capacity_blocked_by_shortfall: 0,
         capacity_blocked_by_both: 0,
@@ -2543,11 +2554,18 @@ fn clear_local_exchange(
             }
             if components.capacity > 0.0 {
                 clearing.positive_capacities += 1;
-            } else if components.surplus > 0.0 {
+            }
+            if components.raw_capacity > 0.0 {
+                clearing.raw_positive_capacities += 1;
+            }
+            if components.raw_capacity > 0.0 && components.capacity == 0.0 {
+                clearing.capacity_eliminated_by_reservation += 1;
+            }
+            if components.capacity == 0.0 && components.surplus > 0.0 {
                 clearing.capacity_blocked_by_shortfall += 1;
-            } else if components.shortfall > 0.0 {
+            } else if components.capacity == 0.0 && components.shortfall > 0.0 {
                 clearing.capacity_blocked_by_surplus += 1;
-            } else {
+            } else if components.capacity == 0.0 {
                 clearing.capacity_blocked_by_both += 1;
             }
         }
@@ -5517,6 +5535,9 @@ impl<'a> Bake<'a> {
         self.exchange.positive_surpluses += clearing.positive_surpluses as u64;
         self.exchange.positive_shortfalls += clearing.positive_shortfalls as u64;
         self.exchange.positive_capacities += clearing.positive_capacities as u64;
+        self.exchange.raw_positive_capacities += clearing.raw_positive_capacities as u64;
+        self.exchange.capacity_eliminated_by_reservation +=
+            clearing.capacity_eliminated_by_reservation as u64;
         self.exchange.capacity_blocked_by_surplus += clearing.capacity_blocked_by_surplus as u64;
         self.exchange.capacity_blocked_by_shortfall +=
             clearing.capacity_blocked_by_shortfall as u64;
@@ -10278,6 +10299,8 @@ mod tests {
         assert_eq!(clearing.positive_surpluses, 2);
         assert_eq!(clearing.positive_shortfalls, 2);
         assert_eq!(clearing.positive_capacities, 2);
+        assert_eq!(clearing.raw_positive_capacities, 2);
+        assert_eq!(clearing.capacity_eliminated_by_reservation, 0);
         assert_eq!(clearing.capacity_blocked_by_surplus, 0);
         assert_eq!(clearing.capacity_blocked_by_shortfall, 0);
         assert_eq!(clearing.capacity_blocked_by_both, 2);

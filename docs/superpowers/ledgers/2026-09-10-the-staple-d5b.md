@@ -103,3 +103,28 @@ community with the reciprocal typed condition. The next useful probe is to
 attribute that intersection before and after opening-stock reservation, then
 decide whether the fix belongs in production, stock reservation, or matching
 geometry. D6 is still not justified by this trace alone.
+
+## #5 [G5] — opening-stock reservation probe
+
+The next probe compared directional capacity before and after reserving the
+local complementary basket. `raw_positive_capacities` uses the same opening
+stock and typed shortfall but does not subtract the local basket from offered
+stock. `positive_capacities` is the existing post-reservation value.
+`capacity_eliminated_by_reservation` counts raw-positive candidates reduced to
+zero by that reservation. Geography, adjacency, and proposal selection were
+otherwise unchanged.
+
+```text
+D5B composition=Legacy seeds=8 years=-2000..0 genesis_scale=8 attempts=76661 eligible_partner_opportunities=2318 reciprocal_capacity_requests=4 positive_surpluses=662053 positive_shortfalls=76661 raw_positive_capacities=50231 positive_capacities=45077 capacity_eliminated_by_reservation=5154 capacity_blocked_by_surplus=31584 capacity_blocked_by_shortfall=616976 capacity_blocked_by_both=45083 declared_proposals=2 funded_proposals=2 positive_delivery_records=4 selected_counterparties=1 positive_deliveries=1 distinct_positive_pairs=1 recurring_identities=472 shortfall_sum_a=13914.75271289668 shortfall_sum_b=19679.112742104287 verdicts={"MixedOrUnderpowered": 8}
+D5B composition=Midpoint seeds=8 years=-2000..0 genesis_scale=8 attempts=138691 eligible_partner_opportunities=1188 reciprocal_capacity_requests=6 positive_surpluses=544014 positive_shortfalls=138690 raw_positive_capacities=114533 positive_capacities=110886 capacity_eliminated_by_reservation=3647 capacity_blocked_by_surplus=27804 capacity_blocked_by_shortfall=433128 capacity_blocked_by_both=110886 declared_proposals=3 funded_proposals=3 positive_delivery_records=6 selected_counterparties=0 positive_deliveries=0 distinct_positive_pairs=0 recurring_identities=426 shortfall_sum_a=84448.71914909028 shortfall_sum_b=1155.9804319460811 verdicts={"MixedOrUnderpowered": 8}
+D5B composition=TerrainOnly seeds=8 years=-2000..0 genesis_scale=8 attempts=302151 eligible_partner_opportunities=660 reciprocal_capacity_requests=0 positive_surpluses=354585 positive_shortfalls=302151 raw_positive_capacities=279200 positive_capacities=277271 capacity_eliminated_by_reservation=1929 capacity_blocked_by_surplus=24880 capacity_blocked_by_shortfall=77314 capacity_blocked_by_both=277271 declared_proposals=0 funded_proposals=0 positive_delivery_records=0 selected_counterparties=0 positive_deliveries=0 distinct_positive_pairs=0 recurring_identities=381 shortfall_sum_a=243642.3554288408 shortfall_sum_b=805.6470596189354 verdicts={"MixedOrUnderpowered": 8}
+```
+
+Reservation removes roughly 10% of Legacy raw-positive capacity observations,
+3% of Midpoint observations, and less than 1% of TerrainOnly observations.
+That makes the basket reservation a measurable but secondary loss. The much
+larger loss happens before it: even the raw-positive capacity pool is only
+50,231, 114,533, and 279,200 directional observations respectively, and only
+4, 6, and 0 of those survive reciprocal direct-neighbor matching. The next
+probe should therefore inspect typed matching geometry and resource-direction
+co-location, rather than relaxing the local basket first. D6 remains blocked.
