@@ -70,6 +70,29 @@ eight seeds, every no-observed-phase count was assigned wholly to
 `too_young`; `no_productive_capacity=0` and `had_phase_opportunity=0` in every
 row.
 
+## #4 [G5] — two-millennium prehistory readout
+
+**Question:** Does adding roughly 2,000 years before Year 0 let the original
+settlements mature enough to expose a mechanism failure?
+
+**Decision:** Runway was not the whole problem. The prehistory build ends at
+Year 0 as intended, and older settlements receive many prior epoch
+opportunities, but the fixed eight-seed readout still remains
+`MixedOrUnderpowered`. The remaining no-phase rows are still the young tail of
+settlements founded late in the history. Do not add sugars yet; population
+scale remains the next controlled intervention.
+
+**Observed command:**
+
+```text
+cargo test -p hornvale-worldgen --test suite staple_d5_prehistory_readout -- --ignored --nocapture
+```
+
+**Observed result:** Seeds 1–8 reported no-observed-phase totals of
+`85, 22, 33, 3, 131, 28, 42, 6` respectively. In every seed, those rows were
+classified as `too_young`; `no_productive_capacity=0` and
+`had_phase_opportunity=0`. Every seed remained `MixedOrUnderpowered`.
+
 ## #2 [G5] — live multi-window readout and next decision
 
 **Question:** Did the fixed-roster, same-bake late windows turn the D5 age-only

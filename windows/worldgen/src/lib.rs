@@ -7901,6 +7901,33 @@ pub fn build_world_with_exchange_treatment(
     wc: &WorldComponents,
     treatment: ExchangeTreatment,
 ) -> Result<ExchangeTreatmentBuild, BuildError> {
+    build_world_with_exchange_treatment_and_years(
+        seed,
+        pins,
+        terrain_pins,
+        settlement_pins,
+        wc,
+        treatment,
+        0.0,
+        2000.0,
+    )
+}
+
+/// Build the settlement rung through the exchange treatment boundary over an
+/// explicit absolute year span. This diagnostic seam lets probes add
+/// prehistory without changing simulation rules or save-facing contracts.
+/// type-audit: bare-ok(count: start_year), bare-ok(count: end_year)
+#[allow(clippy::too_many_arguments)]
+pub fn build_world_with_exchange_treatment_and_years(
+    seed: Seed,
+    pins: &SkyPins,
+    terrain_pins: &TerrainPins,
+    settlement_pins: &SettlementPins,
+    wc: &WorldComponents,
+    treatment: ExchangeTreatment,
+    start_year: f64,
+    end_year: f64,
+) -> Result<ExchangeTreatmentBuild, BuildError> {
     let mut exchange = ExchangeCensus::default();
     let mut history = None;
     let built = build_to_configured(
@@ -7914,6 +7941,8 @@ pub fn build_world_with_exchange_treatment(
         None,
         Some(&mut exchange),
         Some(&mut history),
+        start_year,
+        end_year,
     )?;
     Ok(ExchangeTreatmentBuild {
         world: built.world,
@@ -8058,6 +8087,7 @@ fn disposition_maps(
 /// settlement stage passing its own hoisted terrain/climate (The Single
 /// Sculpt — no re-sculpt, no re-entrant stage profiling) rather than a fresh
 /// rebuild.
+#[allow(clippy::too_many_arguments)]
 fn bake_history_from(
     seed: Seed,
     world: &World,
@@ -8066,6 +8096,8 @@ fn bake_history_from(
     settlement_pins: &SettlementPins,
     wc: &WorldComponents,
     exchange_treatment: ExchangeTreatment,
+    start_year: f64,
+    end_year: f64,
 ) -> Result<History, BuildError> {
     let geo = terrain.geosphere();
 
@@ -8106,6 +8138,8 @@ fn bake_history_from(
         hornvale_terrain::river_proximity(geo, &water_kind, hornvale_terrain::RIVER_REACH);
     let paleo = paleoclimate_from(world, terrain)?;
     let mut cfg = history_bake::BakeConfig::default_millennia();
+    cfg.start_year = start_year;
+    cfg.end_year = end_year;
     cfg.exchange_treatment = exchange_treatment;
     let (eras, era_adjusts, era_years) = bake_eras(world, terrain, &cfg)?;
     let peoples: Vec<KindId> = species_set.iter().map(|&n| KindId(n)).collect();
@@ -8437,6 +8471,8 @@ pub fn history_for(
         settlement_pins,
         wc,
         ExchangeTreatment::Disabled,
+        0.0,
+        2000.0,
     )
 }
 
@@ -8486,6 +8522,8 @@ fn build_to(
         observer,
         None,
         None,
+        0.0,
+        2000.0,
     )
 }
 
@@ -8502,6 +8540,8 @@ fn build_to_configured(
     mut observer: Option<BuildObserver<'_>>,
     exchange_out: Option<&mut ExchangeCensus>,
     history_out: Option<&mut Option<History>>,
+    start_year: f64,
+    end_year: f64,
 ) -> Result<BuildArtifacts, BuildError> {
     let mut world = World::new(seed);
     register_all(&mut world.registry)?;
@@ -8717,6 +8757,8 @@ fn build_to_configured(
         settlement_pins,
         wc,
         exchange_treatment,
+        start_year,
+        end_year,
     )?;
     if let Some(out) = exchange_out {
         *out = exchange_census(&history);
@@ -8732,8 +8774,7 @@ fn build_to_configured(
     // present isn't the latest occupation event (a stochastic bake rarely
     // lands its last draw exactly on the boundary) — it's this fixed
     // scenario constant. `present_year` (windows/almanac) reads it back.
-    let cfg = history_bake::BakeConfig::default_millennia();
-    history_emit::emit_now(&mut world, world_entity, cfg.end_year)?;
+    history_emit::emit_now(&mut world, world_entity, history.now)?;
 
     // Pair each alive settlement `emit_history` just committed (tagged
     // `is-settlement` + `occ-people` + `cell-id` + `population`) back to its

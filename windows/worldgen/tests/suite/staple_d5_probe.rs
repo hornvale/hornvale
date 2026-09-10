@@ -497,6 +497,21 @@ fn build_live(seed: u64) -> ExchangeTreatmentBuild {
     .expect("fixed D5 probe seed builds")
 }
 
+fn build_live_span(seed: u64, start_year: f64, end_year: f64) -> ExchangeTreatmentBuild {
+    let components = WorldComponents::assemble().expect("canonical components assemble");
+    hornvale_worldgen::build_world_with_exchange_treatment_and_years(
+        Seed(seed),
+        &SkyPins::default(),
+        &TerrainPins::default(),
+        &SettlementPins::default(),
+        &components,
+        ExchangeTreatment::Enabled,
+        start_year,
+        end_year,
+    )
+    .expect("fixed D5 prehistory probe seed builds")
+}
+
 fn live_report(seed: u64) -> Report {
     let built = build_live(seed);
     let live: BTreeMap<_, _> = built
@@ -563,8 +578,10 @@ fn live_report(seed: u64) -> Report {
 }
 
 fn live_window_report(seed: u64) -> LiveWindowReport {
-    let built = build_live(seed);
+    live_window_report_from_build(seed, build_live(seed))
+}
 
+fn live_window_report_from_build(seed: u64, built: ExchangeTreatmentBuild) -> LiveWindowReport {
     let mut observations = Vec::new();
     let mut summaries = Vec::new();
     let mut by_window = BTreeMap::<u16, Vec<&DiagnosticPortfolioWindowWitness>>::new();
@@ -1161,6 +1178,60 @@ fn production_windows_carry_opportunity_evidence() {
     assert!(witness.opportunity.productive_capacity >= 0.0);
     assert!(witness.opportunity.prior_epoch_count <= 80);
     assert!(witness.opportunity.eligible_exchange_partners <= 2000);
+}
+
+#[test]
+fn prehistory_probe_ends_at_year_zero_and_contains_old_opportunities() {
+    let built = build_live_span(1, -2000.0, 0.0);
+
+    assert_eq!(built.history.now, 0.0);
+    assert!(
+        built
+            .history
+            .diagnostic_portfolio_windows
+            .iter()
+            .any(|witness| witness.opportunity.prior_epoch_count >= 50)
+    );
+}
+
+#[test]
+/// claim: readout(off-gate, fixed D5 prehistory roster 1..=8; prints
+/// opportunity measurements only and remains ignored until the campaign gate)
+#[ignore = "probe: fixed-roster D5 prehistory readout; run only at the sanctioned campaign boundary"]
+fn staple_d5_prehistory_readout() {
+    for seed in PROBE_SEEDS {
+        let report = live_window_report_from_build(seed, build_live_span(seed, -2000.0, 0.0));
+        let too_young = report
+            .windows
+            .iter()
+            .map(|summary| summary.too_young)
+            .sum::<usize>();
+        let no_productive_capacity = report
+            .windows
+            .iter()
+            .map(|summary| summary.no_productive_capacity)
+            .sum::<usize>();
+        let had_phase_opportunity = report
+            .windows
+            .iter()
+            .map(|summary| summary.had_phase_opportunity)
+            .sum::<usize>();
+        let no_observed_phase = report
+            .windows
+            .iter()
+            .map(|summary| summary.no_observed_phase)
+            .sum::<usize>();
+        println!(
+            "D5 prehistory seed={} terminal_year=0 windows={} no_observed_phase={} too_young={} no_productive_capacity={} had_phase_opportunity={} verdict={:?}",
+            seed,
+            report.windows.len(),
+            no_observed_phase,
+            too_young,
+            no_productive_capacity,
+            had_phase_opportunity,
+            report.across.verdict,
+        );
+    }
 }
 
 #[test]
