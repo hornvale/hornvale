@@ -882,7 +882,7 @@ pub struct BakeOccupation {
 /// rules read (the raid rule's durable inhibition, and the subordinate's
 /// concealment). Years are bare `f64` (absolute, no wall-clock). Not `Copy`:
 /// the authored maps are owned, and the config is always passed by reference.
-/// type-audit: bare-ok(count: start_year), bare-ok(count: end_year), bare-ok(count: epoch_years), bare-ok(ratio: disposition), bare-ok(ratio: disposition_spread), bare-ok(ratio: in_group_radius), bare-ok(ratio: time_horizon), bare-ok(count: lifespans)
+/// type-audit: bare-ok(count: start_year), bare-ok(count: end_year), bare-ok(count: epoch_years), bare-ok(ratio: genesis_population_scale), bare-ok(ratio: disposition), bare-ok(ratio: disposition_spread), bare-ok(ratio: in_group_radius), bare-ok(ratio: time_horizon), bare-ok(count: lifespans)
 #[derive(Clone, Debug, PartialEq)]
 pub struct BakeConfig {
     /// The year the ancient world is seeded at (inclusive).
@@ -891,6 +891,9 @@ pub struct BakeConfig {
     pub end_year: f64,
     /// The step between epochs, in years.
     pub epoch_years: f64,
+    /// Diagnostic multiplier for the initial genesis population; `1.0` is the
+    /// authored production value.
+    pub genesis_population_scale: f64,
     /// The Staple D2 treatment boundary. Disabled is the default and preserves
     /// the pre-D2 epoch path and every sequential draw.
     pub exchange_treatment: ExchangeTreatment,
@@ -989,6 +992,7 @@ impl BakeConfig {
             start_year: 0.0,
             end_year: 2000.0,
             epoch_years: 25.0,
+            genesis_population_scale: 1.0,
             exchange_treatment: ExchangeTreatment::Disabled,
             disposition: BTreeMap::new(),
             disposition_spread: BTreeMap::new(),
@@ -6745,7 +6749,7 @@ pub fn bake(
                 people,
                 site,
                 cfg.start_year,
-                GENESIS_POP,
+                GENESIS_POP * cfg.genesis_population_scale,
                 Founding::Genesis(site),
                 None,
                 offset,

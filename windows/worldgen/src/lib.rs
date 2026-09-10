@@ -7928,6 +7928,35 @@ pub fn build_world_with_exchange_treatment_and_years(
     start_year: f64,
     end_year: f64,
 ) -> Result<ExchangeTreatmentBuild, BuildError> {
+    build_world_with_exchange_treatment_and_years_and_genesis_scale(
+        seed,
+        pins,
+        terrain_pins,
+        settlement_pins,
+        wc,
+        treatment,
+        start_year,
+        end_year,
+        1.0,
+    )
+}
+
+/// Build the settlement rung over an explicit year span and genesis
+/// population scale. The scale is a diagnostic control; `1.0` is the normal
+/// authored path.
+/// type-audit: bare-ok(count: start_year), bare-ok(count: end_year), bare-ok(ratio: genesis_population_scale)
+#[allow(clippy::too_many_arguments)]
+pub fn build_world_with_exchange_treatment_and_years_and_genesis_scale(
+    seed: Seed,
+    pins: &SkyPins,
+    terrain_pins: &TerrainPins,
+    settlement_pins: &SettlementPins,
+    wc: &WorldComponents,
+    treatment: ExchangeTreatment,
+    start_year: f64,
+    end_year: f64,
+    genesis_population_scale: f64,
+) -> Result<ExchangeTreatmentBuild, BuildError> {
     let mut exchange = ExchangeCensus::default();
     let mut history = None;
     let built = build_to_configured(
@@ -7943,6 +7972,7 @@ pub fn build_world_with_exchange_treatment_and_years(
         Some(&mut history),
         start_year,
         end_year,
+        genesis_population_scale,
     )?;
     Ok(ExchangeTreatmentBuild {
         world: built.world,
@@ -8098,6 +8128,7 @@ fn bake_history_from(
     exchange_treatment: ExchangeTreatment,
     start_year: f64,
     end_year: f64,
+    genesis_population_scale: f64,
 ) -> Result<History, BuildError> {
     let geo = terrain.geosphere();
 
@@ -8140,6 +8171,7 @@ fn bake_history_from(
     let mut cfg = history_bake::BakeConfig::default_millennia();
     cfg.start_year = start_year;
     cfg.end_year = end_year;
+    cfg.genesis_population_scale = genesis_population_scale;
     cfg.exchange_treatment = exchange_treatment;
     let (eras, era_adjusts, era_years) = bake_eras(world, terrain, &cfg)?;
     let peoples: Vec<KindId> = species_set.iter().map(|&n| KindId(n)).collect();
@@ -8473,6 +8505,7 @@ pub fn history_for(
         ExchangeTreatment::Disabled,
         0.0,
         2000.0,
+        1.0,
     )
 }
 
@@ -8524,6 +8557,7 @@ fn build_to(
         None,
         0.0,
         2000.0,
+        1.0,
     )
 }
 
@@ -8542,6 +8576,7 @@ fn build_to_configured(
     history_out: Option<&mut Option<History>>,
     start_year: f64,
     end_year: f64,
+    genesis_population_scale: f64,
 ) -> Result<BuildArtifacts, BuildError> {
     let mut world = World::new(seed);
     register_all(&mut world.registry)?;
@@ -8759,6 +8794,7 @@ fn build_to_configured(
         exchange_treatment,
         start_year,
         end_year,
+        genesis_population_scale,
     )?;
     if let Some(out) = exchange_out {
         *out = exchange_census(&history);

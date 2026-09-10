@@ -93,6 +93,42 @@ cargo test -p hornvale-worldgen --test suite staple_d5_prehistory_readout -- --i
 classified as `too_young`; `no_productive_capacity=0` and
 `had_phase_opportunity=0`. Every seed remained `MixedOrUnderpowered`.
 
+## #5 [G5] — population-scale readout
+
+**Question:** Does increasing the initial genesis population turn the mature
+prehistory readout into a city-capable result?
+
+**Decision:** Not yet. Population scale removes much of the young-tail symptom
+but does not produce a qualified apex. Stop scaling blindly and inspect the
+remaining adequacy/underpowered branches before choosing another intervention.
+
+**Why:** The controlled ladder varied only the genesis population multiplier
+over the same `-2000..0` span and seeds 1–8. At `8x`, six seeds had zero
+no-observed-phase cases, but all eight seeds remained `MixedOrUnderpowered`.
+The larger arm also reduced joined/complete observations in several seeds,
+showing that more initial population changes the world trajectory rather than
+simply supplying more evidence.
+
+**Alternatives discarded:** Treating zero no-phase rows as a city result;
+adding sugars before explaining why the mature high-population arm remains
+underpowered; immediately escalating to still larger multipliers.
+
+**Capture actions:** Preserve the scale seam as a diagnostic control. The next
+probe should print the D5 evidence branches and regime counts for the mature
+high-scale arm, identifying whether the blocker is too few adequate peers,
+control collapse, or lack of regime plurality.
+
+**Observed command:**
+
+```text
+cargo test -p hornvale-worldgen --test suite staple_d5_population_scale_readout -- --ignored --nocapture
+```
+
+**Observed result:** The `8x` arm had no productive-capacity refusals and no
+completed-opportunity-without-phase cases in any seed. Seeds 1, 2, 4, 5, 6,
+and 8 had zero no-observed-phase rows; seeds 3 and 7 had 9 and 8 respectively,
+all classified `too_young`. Every seed remained `MixedOrUnderpowered`.
+
 ## #2 [G5] — live multi-window readout and next decision
 
 **Question:** Did the fixed-roster, same-bake late windows turn the D5 age-only

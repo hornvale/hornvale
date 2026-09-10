@@ -512,6 +512,27 @@ fn build_live_span(seed: u64, start_year: f64, end_year: f64) -> ExchangeTreatme
     .expect("fixed D5 prehistory probe seed builds")
 }
 
+fn build_live_span_with_genesis_scale(
+    seed: u64,
+    start_year: f64,
+    end_year: f64,
+    genesis_scale: f64,
+) -> ExchangeTreatmentBuild {
+    let components = WorldComponents::assemble().expect("canonical components assemble");
+    hornvale_worldgen::build_world_with_exchange_treatment_and_years_and_genesis_scale(
+        Seed(seed),
+        &SkyPins::default(),
+        &TerrainPins::default(),
+        &SettlementPins::default(),
+        &components,
+        ExchangeTreatment::Enabled,
+        start_year,
+        end_year,
+        genesis_scale,
+    )
+    .expect("fixed D5 population-scale probe seed builds")
+}
+
 fn live_report(seed: u64) -> Report {
     let built = build_live(seed);
     let live: BTreeMap<_, _> = built
@@ -1192,6 +1213,93 @@ fn prehistory_probe_ends_at_year_zero_and_contains_old_opportunities() {
             .iter()
             .any(|witness| witness.opportunity.prior_epoch_count >= 50)
     );
+}
+
+#[test]
+fn population_scale_changes_the_baked_population() {
+    let control = build_live_span_with_genesis_scale(1, -2000.0, 0.0, 1.0);
+    let scaled = build_live_span_with_genesis_scale(1, -2000.0, 0.0, 4.0);
+    let control_population: u64 = control
+        .history
+        .records
+        .iter()
+        .map(|record| u64::from(record.core.peak_population))
+        .sum();
+    let scaled_population: u64 = scaled
+        .history
+        .records
+        .iter()
+        .map(|record| u64::from(record.core.peak_population))
+        .sum();
+
+    assert_ne!(
+        control_population, scaled_population,
+        "the population-scale arm must change the baked population"
+    );
+}
+
+#[test]
+/// claim: readout(off-gate, fixed D5 population-scale roster 1x/2x/4x/8x;
+/// prints opportunity measurements only and remains ignored until the campaign gate)
+#[ignore = "probe: fixed-roster D5 population-scale readout; run only at the sanctioned campaign boundary"]
+fn staple_d5_population_scale_readout() {
+    for scale in [1.0, 2.0, 4.0, 8.0] {
+        for seed in PROBE_SEEDS {
+            let built = build_live_span_with_genesis_scale(seed, -2000.0, 0.0, scale);
+            let total_peak_population: u64 = built
+                .history
+                .records
+                .iter()
+                .map(|record| u64::from(record.core.peak_population))
+                .sum();
+            let report = live_window_report_from_build(seed, built);
+            let too_young = report
+                .windows
+                .iter()
+                .map(|summary| summary.too_young)
+                .sum::<usize>();
+            let no_productive_capacity = report
+                .windows
+                .iter()
+                .map(|summary| summary.no_productive_capacity)
+                .sum::<usize>();
+            let had_phase_opportunity = report
+                .windows
+                .iter()
+                .map(|summary| summary.had_phase_opportunity)
+                .sum::<usize>();
+            let no_observed_phase = report
+                .windows
+                .iter()
+                .map(|summary| summary.no_observed_phase)
+                .sum::<usize>();
+            let joined = report
+                .windows
+                .iter()
+                .map(|summary| summary.joined)
+                .sum::<usize>();
+            let complete = report
+                .windows
+                .iter()
+                .map(|summary| summary.complete)
+                .sum::<usize>();
+            println!(
+                "D5 population-scale scale={} seed={} terminal_year=0 windows={} total_peak_population={} joined={} complete={} no_observed_phase={} too_young={} no_productive_capacity={} had_phase_opportunity={} recurrence_identities={} verdict={:?}",
+                scale,
+                seed,
+                report.windows.len(),
+                total_peak_population,
+                joined,
+                complete,
+                no_observed_phase,
+                too_young,
+                no_productive_capacity,
+                had_phase_opportunity,
+                report.across.recurrence.len(),
+                report.across.verdict,
+            );
+        }
+    }
 }
 
 #[test]
