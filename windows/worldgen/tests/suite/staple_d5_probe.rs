@@ -18,6 +18,7 @@ const PROBE_SEEDS: std::ops::RangeInclusive<u64> = 1..=8;
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 struct JoinBranches {
     missing: Vec<u64>,
+    incomplete: Vec<u64>,
     duplicate: Vec<u64>,
     isolated: Vec<u64>,
     orphan: Vec<u64>,
@@ -273,7 +274,7 @@ fn live_report(seed: u64) -> Report {
         if let Some(profile) = profile_from_witness(rows[0]) {
             profiles.push(profile);
         } else {
-            branches.missing.push(community.0);
+            branches.incomplete.push(community.0);
         }
     }
     branches.orphan = witnesses
@@ -289,6 +290,7 @@ fn live_report(seed: u64) -> Report {
     let mut report = summarize(seed, live.len(), profiles, regimes);
     report.branches = branches;
     if !report.branches.missing.is_empty()
+        || !report.branches.incomplete.is_empty()
         || !report.branches.duplicate.is_empty()
         || !report.branches.orphan.is_empty()
         || !report.branches.site_mismatch.is_empty()
@@ -471,7 +473,7 @@ fn live_d4_witness_join_has_a_per_seed_denominator() {
     assert!(report.evidence.len() <= report.denominator);
     assert!(report.branches.duplicate.is_empty());
     assert_eq!(
-        report.evidence.len() + report.branches.missing.len(),
+        report.evidence.len() + report.branches.missing.len() + report.branches.incomplete.len(),
         report.denominator
     );
     assert_eq!(report.verdict, D5ApexVerdict::MixedOrUnderpowered);
@@ -505,6 +507,17 @@ fn reduction_is_deterministic_and_does_not_mutate_a_second_observation() {
 }
 
 #[test]
+fn live_empty_portfolios_are_not_missing_witnesses() {
+    let report = live_report(1);
+
+    assert!(
+        report.branches.missing.is_empty(),
+        "empty portfolio observations must be reported as incomplete, not absent"
+    );
+    assert_eq!(report.branches.incomplete.len(), 13);
+}
+
+#[test]
 /// claim: readout(off-gate, fixed D5 probe roster 1..=8; prints measurements
 /// only and remains ignored until the sanctioned campaign boundary)
 #[ignore = "probe: fixed-roster D5 readout; run only at the sanctioned campaign boundary"]
@@ -512,11 +525,12 @@ fn staple_d5_fixed_roster_readout() {
     for seed in PROBE_SEEDS {
         let report = live_report(seed);
         println!(
-            "D5 seed={} denominator={} joined={} missing={} duplicate={} orphan={} site_mismatch={} verdict={:?}",
+            "D5 seed={} denominator={} joined={} missing={} incomplete={} duplicate={} orphan={} site_mismatch={} verdict={:?}",
             report.seed,
             report.denominator,
             report.evidence.len(),
             report.branches.missing.len(),
+            report.branches.incomplete.len(),
             report.branches.duplicate.len(),
             report.branches.orphan.len(),
             report.branches.site_mismatch.len(),
