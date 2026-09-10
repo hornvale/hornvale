@@ -8,10 +8,11 @@ use hornvale_kernel::Seed;
 use hornvale_terrain::TerrainPins;
 use hornvale_worldgen::{
     BakeId, D4Availability, D5ApexVerdict, D5ControlValues, D5EvidenceBranch, D5FlowProvenance,
-    D5FlowVector, D5ObservationAvailability, D5PhaseRecord, D5RegimeEvidence, D5SettlementProfile,
-    DiagnosticPortfolioPhase, DiagnosticPortfolioPhaseDebt, DiagnosticPortfolioWitness,
-    ExchangeTreatment, SettlementPins, WorldComponents, build_world_with_exchange_treatment,
-    d5_apex_verdict, d5_compare_peers,
+    D5FlowVector, D5ObservationAvailability, D5PhaseRecord, D5Recurrence, D5RegimeEvidence,
+    D5SettlementProfile, DiagnosticPortfolioPhase, DiagnosticPortfolioPhaseDebt,
+    DiagnosticPortfolioWindowWitness, DiagnosticPortfolioWitness, ExchangeTreatment,
+    SettlementPins, WorldComponents, build_world_with_exchange_treatment, d5_apex_verdict,
+    d5_compare_peers,
 };
 
 const PROBE_SEEDS: std::ops::RangeInclusive<u64> = 1..=8;
@@ -34,6 +35,194 @@ struct Report {
     evidence: Vec<hornvale_worldgen::D5ConvergenceEvidence>,
     branches: JoinBranches,
     verdict: D5ApexVerdict,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+struct WindowProfile {
+    window: u16,
+    settlement_age: f64,
+    profile: D5SettlementProfile,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+struct WindowReport {
+    window: u16,
+    denominator: usize,
+    settlement_ages: BTreeMap<u64, f64>,
+    evidence: Vec<hornvale_worldgen::D5ConvergenceEvidence>,
+    verdict: D5ApexVerdict,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+struct MultiWindowReport {
+    windows: Vec<WindowReport>,
+    recurrence: BTreeMap<u64, D5Recurrence>,
+    verdict: D5ApexVerdict,
+}
+
+#[allow(dead_code)]
+fn profile_from_window_witness(witness: &DiagnosticPortfolioWindowWitness) -> WindowProfile {
+    let (raw, provenance) = witness
+        .phases
+        .last()
+        .map(|phase| flow_from_phase(witness.community, phase))
+        .unwrap_or((D5FlowVector::zero(), D5FlowProvenance::default()));
+    let mut phase_records: Vec<_> = witness
+        .phases
+        .iter()
+        .map(|phase| {
+            let (raw, _) = flow_from_phase(witness.community, phase);
+            D5PhaseRecord {
+                phase: phase.phase,
+                window: witness.window as u32,
+                raw,
+                completeness: D5ObservationAvailability::Available,
+            }
+        })
+        .collect();
+    phase_records.extend(witness.incomplete_phases.iter().map(|debt| D5PhaseRecord {
+        phase: debt.phase,
+        window: witness.window as u32,
+        raw: D5FlowVector::zero(),
+        completeness: D5ObservationAvailability::Incomplete,
+    }));
+    WindowProfile {
+        window: witness.window,
+        settlement_age: witness.settlement_age,
+        profile: D5SettlementProfile {
+            settlement_id: witness.community.0,
+            raw,
+            controls: D5ControlValues {
+                population: 0.0,
+                density: 0.0,
+                throughput: raw
+                    .inbound_magnitudes
+                    .iter()
+                    .chain(raw.outbound_magnitudes.iter())
+                    .sum(),
+                catchment_size: 0.0,
+                settlement_age: witness.settlement_age,
+                relation_count: raw.inbound_distinct_source_count,
+            },
+            phase_records,
+            provenance,
+        },
+    }
+}
+
+#[allow(dead_code)]
+fn reduce_window_witnesses(
+    witnesses: Vec<DiagnosticPortfolioWindowWitness>,
+    regimes: usize,
+) -> MultiWindowReport {
+    reduce_windows(
+        witnesses.iter().map(profile_from_window_witness).collect(),
+        regimes,
+    )
+}
+
+fn reduce_window(
+    window: u16,
+    mut observations: Vec<WindowProfile>,
+    regimes: usize,
+) -> WindowReport {
+    observations.sort_by_key(|observation| observation.profile.settlement_id);
+    let settlement_ages = observations
+        .iter()
+        .map(|observation| {
+            (
+                observation.profile.settlement_id,
+                observation.settlement_age,
+            )
+        })
+        .collect();
+    let profiles = observations
+        .into_iter()
+        .map(|observation| observation.profile)
+        .collect::<Vec<_>>();
+    let evidence = d5_compare_peers(&profiles);
+    let verdict = d5_apex_verdict(
+        &evidence,
+        D5RegimeEvidence {
+            distinct_regimes: regimes,
+        },
+    );
+    WindowReport {
+        window,
+        denominator: profiles.len(),
+        settlement_ages,
+        evidence,
+        verdict,
+    }
+}
+
+fn reduce_windows(mut observations: Vec<WindowProfile>, regimes: usize) -> MultiWindowReport {
+    observations.sort_by_key(|observation| (observation.window, observation.profile.settlement_id));
+
+    let mut by_window = BTreeMap::<u16, Vec<WindowProfile>>::new();
+    let mut by_settlement = BTreeMap::<u64, Vec<WindowProfile>>::new();
+    for observation in observations {
+        by_window
+            .entry(observation.window)
+            .or_default()
+            .push(observation.clone());
+        by_settlement
+            .entry(observation.profile.settlement_id)
+            .or_default()
+            .push(observation);
+    }
+
+    let windows = by_window
+        .into_iter()
+        .map(|(window, observations)| reduce_window(window, observations, regimes))
+        .collect::<Vec<_>>();
+
+    let mut recurrence = BTreeMap::new();
+    let mut combined = Vec::new();
+    for (settlement_id, mut observations) in by_settlement {
+        observations.sort_by_key(|observation| observation.window);
+        let mut profile = observations[0].profile.clone();
+        profile.phase_records = observations
+            .iter()
+            .flat_map(|observation| observation.profile.phase_records.iter().copied())
+            .collect();
+        profile
+            .phase_records
+            .sort_by_key(|record| (record.window, record.phase));
+        let evidence = d5_compare_peers(std::slice::from_ref(&profile));
+        let class = evidence
+            .first()
+            .map(|item| item.recurrence)
+            .unwrap_or(D5Recurrence::Incomplete);
+        recurrence.insert(settlement_id, class);
+        combined.push(profile);
+    }
+
+    let across_evidence = d5_compare_peers(&combined);
+    let has_recurrence = recurrence.values().any(|class| {
+        matches!(
+            class,
+            D5Recurrence::Seasonal
+                | D5Recurrence::Rotating
+                | D5Recurrence::Drifting
+                | D5Recurrence::PersistentCandidate
+        )
+    });
+    let verdict = if has_recurrence {
+        d5_apex_verdict(
+            &across_evidence,
+            D5RegimeEvidence {
+                distinct_regimes: regimes,
+            },
+        )
+    } else {
+        D5ApexVerdict::MixedOrUnderpowered
+    };
+    MultiWindowReport {
+        windows,
+        recurrence,
+        verdict,
+    }
 }
 
 fn controls() -> D5ControlValues {
@@ -526,6 +715,119 @@ fn live_empty_portfolios_are_not_missing_witnesses() {
     assert!(report.branches.incomplete_debt.values().flatten().all(
         |debt| debt.production_observed && debt.exchange_observed && !debt.shortfall_observed
     ));
+}
+
+#[test]
+fn windowed_reduction_keeps_incomplete_early_window_out_of_later_adequacy() {
+    let raw = flow([6.0, 4.0], [3, 2], 5);
+    let early = WindowProfile {
+        window: 0,
+        settlement_age: 1.0,
+        profile: D5SettlementProfile {
+            phase_records: vec![D5PhaseRecord {
+                phase: 0,
+                window: 0,
+                raw,
+                completeness: D5ObservationAvailability::Incomplete,
+            }],
+            ..profile(1, raw, &[])
+        },
+    };
+    let later = WindowProfile {
+        window: 1,
+        settlement_age: 5.0,
+        profile: profile(1, raw, &[(0, raw)]),
+    };
+    let later_peer = WindowProfile {
+        window: 1,
+        settlement_age: 5.0,
+        profile: profile(
+            2,
+            flow([4.0, 2.0], [2, 1], 3),
+            &[(0, flow([4.0, 2.0], [2, 1], 3))],
+        ),
+    };
+
+    let report = reduce_windows(vec![later, early, later_peer], 1);
+
+    assert_eq!(
+        report
+            .windows
+            .iter()
+            .map(|window| window.window)
+            .collect::<Vec<_>>(),
+        vec![0, 1]
+    );
+    assert_eq!(report.windows[0].settlement_ages[&1], 1.0);
+    assert!(
+        report.windows[0].evidence[0]
+            .branches
+            .contains(&D5EvidenceBranch::Incomplete)
+    );
+    assert_eq!(report.windows[1].settlement_ages[&1], 5.0);
+    assert_eq!(
+        report.windows[1].evidence[0].branches,
+        vec![D5EvidenceBranch::Adequate]
+    );
+}
+
+#[test]
+fn windowed_reduction_does_not_pool_different_settlement_identities() {
+    let apex = flow([6.0, 4.0], [3, 2], 5);
+    let peer = flow([4.0, 2.0], [2, 1], 3);
+    let report = reduce_windows(
+        vec![
+            WindowProfile {
+                window: 0,
+                settlement_age: 5.0,
+                profile: profile(1, apex, &[(0, apex)]),
+            },
+            WindowProfile {
+                window: 1,
+                settlement_age: 6.0,
+                profile: profile(2, peer, &[(0, peer)]),
+            },
+        ],
+        2,
+    );
+
+    assert_eq!(report.recurrence[&1], D5Recurrence::Transient);
+    assert_eq!(report.recurrence[&2], D5Recurrence::Transient);
+    assert_eq!(report.verdict, D5ApexVerdict::MixedOrUnderpowered);
+}
+
+#[test]
+fn windowed_reduction_combines_adequate_windows_for_the_same_identity() {
+    let apex = flow([6.0, 4.0], [3, 2], 5);
+    let peer = flow([4.0, 2.0], [2, 1], 3);
+    let report = reduce_windows(
+        vec![
+            WindowProfile {
+                window: 0,
+                settlement_age: 4.0,
+                profile: profile(1, apex, &[(0, apex)]),
+            },
+            WindowProfile {
+                window: 0,
+                settlement_age: 4.0,
+                profile: profile(2, peer, &[(0, peer)]),
+            },
+            WindowProfile {
+                window: 1,
+                settlement_age: 8.0,
+                profile: profile(1, apex, &[(0, apex)]),
+            },
+            WindowProfile {
+                window: 1,
+                settlement_age: 8.0,
+                profile: profile(2, peer, &[(0, peer)]),
+            },
+        ],
+        2,
+    );
+
+    assert_eq!(report.recurrence[&1], D5Recurrence::Seasonal);
+    assert_eq!(report.recurrence[&2], D5Recurrence::Seasonal);
 }
 
 #[test]
