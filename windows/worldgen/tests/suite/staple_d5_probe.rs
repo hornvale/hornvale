@@ -7,12 +7,13 @@ use hornvale_astronomy::SkyPins;
 use hornvale_kernel::{Seed, Vertex};
 use hornvale_terrain::TerrainPins;
 use hornvale_worldgen::{
-    BakeId, D4Availability, D5ApexVerdict, D5ControlValues, D5EvidenceBranch, D5FlowProvenance,
-    D5FlowVector, D5ObservationAvailability, D5PhaseRecord, D5Recurrence, D5RegimeEvidence,
-    D5SettlementProfile, DiagnosticPortfolioPhase, DiagnosticPortfolioPhaseDebt,
-    DiagnosticPortfolioWindowWitness, DiagnosticPortfolioWitness, ExchangeTreatment,
-    ExchangeTreatmentBuild, SettlementPins, WorldComponents, build_world_with_exchange_treatment,
-    d5_apex_verdict, d5_compare_peers,
+    BakeId, D4Availability, D4MechanismAvailability, D5ApexVerdict, D5ControlValues,
+    D5EvidenceBranch, D5FlowProvenance, D5FlowVector, D5ObservationAvailability, D5PhaseRecord,
+    D5Recurrence, D5RegimeEvidence, D5SettlementProfile, DiagnosticPortfolioPhase,
+    DiagnosticPortfolioPhaseDebt, DiagnosticPortfolioValues, DiagnosticPortfolioWindowWitness,
+    DiagnosticPortfolioWitness, ExchangeAttempt, ExchangeStatus, ExchangeTreatment,
+    ExchangeTreatmentBuild, SettlementPins, SubsistenceResource, WorldComponents,
+    build_world_with_exchange_treatment, d5_apex_verdict, d5_compare_peers,
 };
 
 const PROBE_SEEDS: std::ops::RangeInclusive<u64> = 1..=8;
@@ -396,6 +397,7 @@ fn flow_from_phase(
     let mut source_sets = [BTreeSet::new(), BTreeSet::new()];
     for attempt in &phase.exchange_attempts {
         if attempt.requester == community
+            && attempt.delivered > 0.0
             && let Some(counterparty) = attempt.counterparty
         {
             source_sets[resource_index(attempt.resource)].insert(counterparty);
@@ -449,6 +451,50 @@ fn flow_from_phase(
         },
     };
     (flow, provenance)
+}
+
+/// Mutation target: admitting a selected counterparty without a positive
+/// delivery inflates realized source diversity with refused opportunities.
+#[test]
+fn refused_selected_counterparty_does_not_count_as_a_realized_source() {
+    let community = BakeId(1);
+    let delivered = ExchangeAttempt {
+        requester: community,
+        counterparty: Some(BakeId(2)),
+        resource: SubsistenceResource::A,
+        requested: 3.0,
+        delivered: 3.0,
+        statuses: vec![
+            ExchangeStatus::Proposed,
+            ExchangeStatus::Accepted,
+            ExchangeStatus::Settled,
+        ],
+    };
+    let refused = ExchangeAttempt {
+        requester: community,
+        counterparty: Some(BakeId(3)),
+        resource: SubsistenceResource::A,
+        requested: 2.0,
+        delivered: 0.0,
+        statuses: vec![ExchangeStatus::Proposed, ExchangeStatus::Refused],
+    };
+    let phase = DiagnosticPortfolioPhase {
+        phase: 0,
+        portfolio: DiagnosticPortfolioValues {
+            imports: [3.0, 0.0],
+            ..DiagnosticPortfolioValues::default()
+        },
+        exchange_attempts: vec![delivered.clone(), refused.clone()],
+        mechanism_availability: D4MechanismAvailability::all_available(),
+    };
+
+    let (flow, provenance) = flow_from_phase(community, &phase);
+
+    assert_eq!(flow.inbound_source_counts, [1, 0]);
+    assert_eq!(flow.inbound_distinct_source_count, 1);
+    assert_eq!(provenance.voluntary.inbound_source_counts, [1, 0]);
+    assert_eq!(provenance.voluntary.inbound_distinct_source_count, 1);
+    assert_eq!(phase.exchange_attempts, vec![delivered, refused]);
 }
 
 fn profile_from_witness(witness: &DiagnosticPortfolioWitness) -> Option<D5SettlementProfile> {
