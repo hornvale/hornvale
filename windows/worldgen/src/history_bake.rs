@@ -1053,7 +1053,7 @@ impl SubsistenceCompositionTreatment {
 
 /// Derived whole-bake D2 study counts. Attempts are the denominator; status
 /// counts may overlap because a settled attempt is also proposed and accepted.
-/// type-audit: bare-ok(count: attempts), bare-ok(count: proposed), bare-ok(count: accepted), bare-ok(count: settled), bare-ok(count: partial), bare-ok(count: refused), bare-ok(count: impossible), bare-ok(ratio: conservation_residuals)
+/// type-audit: bare-ok(count: attempts), bare-ok(count: proposed), bare-ok(count: accepted), bare-ok(count: settled), bare-ok(count: partial), bare-ok(count: refused), bare-ok(count: impossible), bare-ok(count: reciprocal_capacity_requests), bare-ok(count: declared_proposals), bare-ok(count: funded_proposals), bare-ok(count: positive_deliveries), bare-ok(ratio: conservation_residuals)
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct ExchangeCensus {
     /// Typed request attempts across every treatment phase.
@@ -1070,6 +1070,14 @@ pub struct ExchangeCensus {
     pub refused: u64,
     /// Attempts with no traversable direct counterparty.
     pub impossible: u64,
+    /// Directional requests admitted by a positive complementary capacity.
+    pub reciprocal_capacity_requests: u64,
+    /// Requests mutually declared by both endpoints.
+    pub declared_proposals: u64,
+    /// Declared proposals that received positive funded flow.
+    pub funded_proposals: u64,
+    /// Positive typed deliveries, counted as movement records.
+    pub positive_deliveries: u64,
     /// Accumulated stock-creation residual by typed resource.
     pub conservation_residuals: [f64; 2],
 }
@@ -1990,6 +1998,9 @@ struct ExchangeClearing {
     deliveries: Vec<SubsistenceDelivery>,
     attempts: Vec<ExchangeAttempt>,
     conservation_residuals: [f64; 2],
+    reciprocal_capacity_requests: usize,
+    declared_proposals: usize,
+    funded_proposals: usize,
 }
 
 fn subsistence_resource_index(resource: SubsistenceResource) -> usize {
@@ -2256,7 +2267,7 @@ fn exchange_conservation_residuals(
 fn generated_direct_exchange_proposals(
     snapshots: &[ExchangeCommunitySnapshot],
     adjacency: &[Vec<usize>],
-) -> Vec<DirectExchangeProposal> {
+) -> (Vec<DirectExchangeProposal>, usize) {
     let capacities: Vec<[f64; 2]> = snapshots
         .iter()
         .map(|snapshot| {
@@ -2310,7 +2321,7 @@ fn generated_direct_exchange_proposals(
             });
         }
     }
-    proposals
+    (proposals, a_requests.len() + b_requests.len())
 }
 
 /// Clear a sorted set of already-declared direct one-hop bundle proposals.
@@ -2332,6 +2343,7 @@ fn clear_declared_local_exchange(
         .collect();
     let mut proposals = proposals.to_vec();
     proposals.sort_by_key(|proposal| (proposal.a_supplier, proposal.b_supplier));
+    let declared_proposals = proposals.len();
     debug_assert!(proposals.windows(2).all(|pair| {
         (pair[0].a_supplier, pair[0].b_supplier) != (pair[1].a_supplier, pair[1].b_supplier)
     }));
@@ -2439,6 +2451,9 @@ fn clear_declared_local_exchange(
         deliveries,
         attempts,
         conservation_residuals,
+        reciprocal_capacity_requests: 0,
+        declared_proposals,
+        funded_proposals: settled.iter().filter(|quantity| **quantity > 0.0).count(),
     }
 }
 
@@ -2471,8 +2486,11 @@ fn clear_local_exchange(
     }));
 
     let adjacency = local_exchange_adjacency(graph, &snapshots);
-    let proposals = generated_direct_exchange_proposals(&snapshots, &adjacency);
-    clear_declared_local_exchange(graph, &snapshots, &proposals)
+    let (proposals, reciprocal_capacity_requests) =
+        generated_direct_exchange_proposals(&snapshots, &adjacency);
+    let mut clearing = clear_declared_local_exchange(graph, &snapshots, &proposals);
+    clearing.reciprocal_capacity_requests = reciprocal_capacity_requests;
+    clearing
 }
 
 /// Convert the completed bake into its durable history, preserving the exact
@@ -5430,6 +5448,10 @@ impl<'a> Bake<'a> {
         {
             *total += residual;
         }
+        self.exchange.reciprocal_capacity_requests += clearing.reciprocal_capacity_requests as u64;
+        self.exchange.declared_proposals += clearing.declared_proposals as u64;
+        self.exchange.funded_proposals += clearing.funded_proposals as u64;
+        self.exchange.positive_deliveries += clearing.deliveries.len() as u64;
     }
 
     fn apply_subsistence_deliveries(&mut self, deliveries: &[SubsistenceDelivery]) {
@@ -10180,6 +10202,11 @@ mod tests {
         ];
 
         let clearing = clear_local_exchange(&graph, &snapshots);
+
+        assert_eq!(clearing.reciprocal_capacity_requests, 2);
+        assert_eq!(clearing.declared_proposals, 1);
+        assert_eq!(clearing.funded_proposals, 1);
+        assert_eq!(clearing.deliveries.len(), 2);
 
         assert_eq!(
             delivered(&clearing, 1, 2, SubsistenceResource::A),
