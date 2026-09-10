@@ -260,6 +260,45 @@ Corrected authoritative summary: all 32 per-window rows report orphan=0 and
 site_mismatch=0, all debt counters are zero, recurrence identities are
 271/477/129/109/514/268/229/227 for seeds 1 through 8 respectively, and
 every window and across-window result remains MixedOrUnderpowered.
+
+## #7 [G5] — exchange root-cause diagnosis
+
+**Question:** Is the zero-acceptance result caused by routing, the exchange
+funding algorithm, or the live world's resource mix?
+
+**Decision:** The live failure is a missing complementary-source condition,
+not a routing or clearing defect. A focused 8x population / seed-1 build
+recorded 5,196 phase attempts and zero attempts with a selected counterparty;
+the bilateral exchange unit fixture still settles both typed legs. The live
+survivors were mostly Forest/Grassland (36 and 4 settlements), with 6 Arid
+settlements; the current biome-derived split makes the common fertile classes
+A-heavy, while the B-heavy Arid settlements do not form mutual local pairs.
+
+**Alternatives discarded:** Changing route traversal or funding first; adding
+population again; treating spatial neighbor opportunity as proof of typed
+exchange opportunity. Those would address the wrong layer: the proposal
+generator never receives a mutual opposite-type surplus to fund.
+
+**Ideonomy passes / overturns:** Not applicable; this is an evidence-backed
+diagnosis of the already selected trace approach.
+
+**Capture actions:** Remove the temporary diagnostic test after extracting its
+measurement. Keep the D5B intervention decision open: any production/source
+diversity change must be explicitly designed and regression-tested before it
+is introduced, because the existing D2 contract deliberately avoids a hidden
+specialization state.
+
+**Observed command:**
+
+```text
+cargo test -p hornvale-worldgen --test suite debug_live_exchange_supply_shape -- --nocapture
+```
+
+**Observed output:**
+
+```text
+live supply shape: biomes={"Arid": 6, "Forest": 36, "Grassland": 4} phases=36564 output_a=753785.3816482119 output_b=673627.5388564257 with_counterparty=0 without_counterparty=5196
+```
 test staple_d5_probe::staple_d5_fixed_roster_readout ... ok
 
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 669 filtered out; finished in 23.85s
