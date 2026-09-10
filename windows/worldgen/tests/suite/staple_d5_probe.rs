@@ -12,8 +12,8 @@ use hornvale_worldgen::{
     D5Recurrence, D5RegimeEvidence, D5SettlementProfile, DiagnosticPortfolioPhase,
     DiagnosticPortfolioPhaseDebt, DiagnosticPortfolioValues, DiagnosticPortfolioWindowWitness,
     DiagnosticPortfolioWitness, ExchangeAttempt, ExchangeStatus, ExchangeTreatment,
-    ExchangeTreatmentBuild, SettlementPins, SubsistenceResource, WorldComponents,
-    build_world_with_exchange_treatment, d5_apex_verdict, d5_compare_peers,
+    ExchangeTreatmentBuild, SettlementPins, SubsistenceCompositionTreatment, SubsistenceResource,
+    WorldComponents, build_world_with_exchange_treatment, d5_apex_verdict, d5_compare_peers,
 };
 
 const PROBE_SEEDS: std::ops::RangeInclusive<u64> = 1..=8;
@@ -581,6 +581,29 @@ fn build_live_span_with_genesis_scale(
         genesis_scale,
     )
     .expect("fixed D5 population-scale probe seed builds")
+}
+
+fn build_live_span_with_genesis_scale_and_composition(
+    seed: u64,
+    start_year: f64,
+    end_year: f64,
+    genesis_scale: f64,
+    composition: SubsistenceCompositionTreatment,
+) -> ExchangeTreatmentBuild {
+    let components = WorldComponents::assemble().expect("canonical components assemble");
+    hornvale_worldgen::build_world_with_exchange_treatment_and_years_and_genesis_scale_and_composition(
+        Seed(seed),
+        &SkyPins::default(),
+        &TerrainPins::default(),
+        &SettlementPins::default(),
+        &components,
+        ExchangeTreatment::Enabled,
+        start_year,
+        end_year,
+        genesis_scale,
+        composition,
+    )
+    .expect("fixed D5 composition probe seed builds")
 }
 
 fn live_report(seed: u64) -> Report {
@@ -1490,6 +1513,83 @@ fn staple_d5_fixed_roster_readout() {
             report.across.duplicate_observations.len(),
             report.across.recurrence.len(),
             report.across.verdict,
+        );
+    }
+}
+
+#[test]
+/// claim: readout(off-gate, D5B fixed roster 1..=8, -2000..0, 8x genesis;
+/// compares opt-in composition treatments and remains ignored)
+#[ignore = "probe: D5B composition intervention readout; run only at the sanctioned campaign boundary"]
+fn staple_d5b_composition_intervention_readout() {
+    for treatment in [
+        SubsistenceCompositionTreatment::Legacy,
+        SubsistenceCompositionTreatment::Midpoint,
+        SubsistenceCompositionTreatment::TerrainOnly,
+    ] {
+        let mut eligible_partners = 0usize;
+        let mut positive_deliveries = 0usize;
+        let mut distinct_positive_pairs = BTreeSet::new();
+        let mut shortfall = [0.0; 2];
+        let mut recurring_identities = 0usize;
+        let mut verdicts = BTreeMap::<String, usize>::new();
+        let mut attempts = 0u64;
+        let mut selected = 0usize;
+
+        for seed in PROBE_SEEDS {
+            let built = build_live_span_with_genesis_scale_and_composition(
+                seed, -2000.0, 0.0, 8.0, treatment,
+            );
+            attempts += built.exchange.attempts;
+            eligible_partners += built
+                .history
+                .diagnostic_portfolio_windows
+                .iter()
+                .map(|witness| witness.opportunity.eligible_exchange_partners as usize)
+                .sum::<usize>();
+            selected += built
+                .history
+                .diagnostic_portfolios
+                .iter()
+                .flat_map(|witness| witness.phases.iter())
+                .flat_map(|phase| phase.exchange_attempts.iter())
+                .filter(|attempt| attempt.counterparty.is_some())
+                .count();
+            for witness in &built.history.diagnostic_portfolios {
+                for phase in &witness.phases {
+                    for (index, value) in phase.portfolio.shortfall.into_iter().enumerate() {
+                        shortfall[index] += if value.is_finite() { value } else { 0.0 };
+                    }
+                    for attempt in &phase.exchange_attempts {
+                        let Some(counterparty) = attempt.counterparty else {
+                            continue;
+                        };
+                        if attempt.delivered > 0.0 {
+                            positive_deliveries += 1;
+                            distinct_positive_pairs.insert((witness.community, counterparty));
+                        }
+                    }
+                }
+            }
+            let report = live_window_report_from_build(seed, built);
+            recurring_identities += report.across.recurrence.len();
+            *verdicts
+                .entry(format!("{:?}", report.across.verdict))
+                .or_default() += 1;
+        }
+
+        println!(
+            "D5B composition={:?} seeds=8 years=-2000..0 genesis_scale=8 attempts={} eligible_partner_opportunities={} selected_counterparties={} positive_deliveries={} distinct_positive_pairs={} recurring_identities={} shortfall_sum_a={} shortfall_sum_b={} verdicts={:?}",
+            treatment,
+            attempts,
+            eligible_partners,
+            selected,
+            positive_deliveries,
+            distinct_positive_pairs.len(),
+            recurring_identities,
+            shortfall[0],
+            shortfall[1],
+            verdicts,
         );
     }
 }

@@ -25,3 +25,26 @@ added positive-delivery filtering to the D5 source attribution.
 **Capture actions:** Design and plan are committed beside this ledger. Any
 permanent adoption remains a later dynamics decision with epoch and census
 obligations.
+
+## #2 [G4] — D5B intervention readout
+
+The fixed probe was run once locally with seeds `1..=8`, years `-2000..0`,
+genesis scale `8x`, and the existing four observation windows. Candidate
+opportunities are separate from selected counterparties; realized sources
+require `delivered > 0`.
+
+```text
+D5B composition=Legacy seeds=8 years=-2000..0 genesis_scale=8 attempts=76661 eligible_partner_opportunities=2318 selected_counterparties=1 positive_deliveries=1 distinct_positive_pairs=1 recurring_identities=472 shortfall_sum_a=13914.75271289668 shortfall_sum_b=19679.112742104287 verdicts={"MixedOrUnderpowered": 8}
+D5B composition=Midpoint seeds=8 years=-2000..0 genesis_scale=8 attempts=138691 eligible_partner_opportunities=1188 selected_counterparties=0 positive_deliveries=0 distinct_positive_pairs=0 recurring_identities=426 shortfall_sum_a=84448.71914909028 shortfall_sum_b=1155.9804319460811 verdicts={"MixedOrUnderpowered": 8}
+D5B composition=TerrainOnly seeds=8 years=-2000..0 genesis_scale=8 attempts=302151 eligible_partner_opportunities=660 selected_counterparties=0 positive_deliveries=0 distinct_positive_pairs=0 recurring_identities=381 shortfall_sum_a=243642.3554288408 shortfall_sum_b=805.6470596189354 verdicts={"MixedOrUnderpowered": 8}
+```
+
+The intervention did not create a usable complementary-source ecology. The
+legacy control produced one positive delivery across the roster; both terrain
+treatments produced none, and every seed remained `MixedOrUnderpowered`.
+Therefore D5 is not ready to advance to D6. The result also confirms that the
+skeletal exchange mechanism is not the immediate blocker: changing source
+composition changed opportunity counts but did not produce reciprocal realized
+deliveries. Permanent adoption is rejected; the next investigation must target
+why the terrain signal selects poorly or why positive capacities disappear
+before selection.
