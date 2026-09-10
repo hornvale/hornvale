@@ -78,6 +78,10 @@ struct LiveWindowSummary {
     complete: usize,
     incomplete: usize,
     no_observed_phase: usize,
+    too_young: usize,
+    no_productive_capacity: usize,
+    had_phase_opportunity: usize,
+    zero_exchange_partners: usize,
 }
 
 fn profile_from_window_witness(witness: &DiagnosticPortfolioWindowWitness) -> WindowProfile {
@@ -602,6 +606,10 @@ fn live_window_report(seed: u64) -> LiveWindowReport {
         let mut complete = 0;
         let mut incomplete = 0;
         let mut no_observed_phase = 0;
+        let mut too_young = 0;
+        let mut no_productive_capacity = 0;
+        let mut had_phase_opportunity = 0;
+        let mut zero_exchange_partners = 0;
         for (&community, &site) in &live {
             let Some(rows) = witness_by_community.get(&community) else {
                 branches.missing.push(community.0);
@@ -622,8 +630,18 @@ fn live_window_report(seed: u64) -> LiveWindowReport {
             } else {
                 incomplete += 1;
                 branches.incomplete.push(community.0);
+                if witness.opportunity.eligible_exchange_partners == 0 {
+                    zero_exchange_partners += 1;
+                }
                 if witness.phases.is_empty() && witness.incomplete_phases.is_empty() {
                     no_observed_phase += 1;
+                    if witness.opportunity.prior_epoch_count == 0 {
+                        too_young += 1;
+                    } else if witness.opportunity.productive_capacity <= 0.0 {
+                        no_productive_capacity += 1;
+                    } else {
+                        had_phase_opportunity += 1;
+                    }
                 }
                 if !witness.incomplete_phases.is_empty() {
                     branches
@@ -668,6 +686,10 @@ fn live_window_report(seed: u64) -> LiveWindowReport {
             complete,
             incomplete,
             no_observed_phase,
+            too_young,
+            no_productive_capacity,
+            had_phase_opportunity,
+            zero_exchange_partners,
         });
     }
 
@@ -986,6 +1008,12 @@ fn windowed_witness_conversion_preserves_identity_age_and_incomplete_debt() {
             community: BakeId(7),
             site: Vertex(0),
             settlement_age: 9.5,
+            opportunity: hornvale_worldgen::DiagnosticPortfolioOpportunity {
+                population: 12.0,
+                productive_capacity: 4.0,
+                prior_epoch_count: 1,
+                eligible_exchange_partners: 2,
+            },
             phases: Vec::new(),
             incomplete_phases: vec![DiagnosticPortfolioPhaseDebt {
                 phase: 2,
@@ -1121,6 +1149,21 @@ fn live_windowed_report_preserves_production_window_identities() {
 }
 
 #[test]
+fn production_windows_carry_opportunity_evidence() {
+    let built = build_live(1);
+    let witness = built
+        .history
+        .diagnostic_portfolio_windows
+        .first()
+        .expect("the live probe has a first window witness");
+
+    assert!(witness.opportunity.population > 0.0);
+    assert!(witness.opportunity.productive_capacity >= 0.0);
+    assert!(witness.opportunity.prior_epoch_count <= 80);
+    assert!(witness.opportunity.eligible_exchange_partners <= 2000);
+}
+
+#[test]
 /// claim: readout(off-gate, fixed D5 probe roster 1..=8; prints measurements
 /// only and remains ignored until the sanctioned campaign boundary)
 #[ignore = "probe: fixed-roster D5 readout; run only at the sanctioned campaign boundary"]
@@ -1138,7 +1181,7 @@ fn staple_d5_fixed_roster_readout() {
             let missing_exchange = debt.iter().filter(|item| !item.exchange_observed).count();
             let missing_shortfall = debt.iter().filter(|item| !item.shortfall_observed).count();
             println!(
-                "D5 seed={} window={} alive_denominator={} joined={} complete={} incomplete={} no_observed_phase={} debt_phases={} missing_production={} missing_exchange={} missing_shortfall={} duplicate={} orphan={} site_mismatch={} verdict={:?}",
+                "D5 seed={} window={} alive_denominator={} joined={} complete={} incomplete={} no_observed_phase={} too_young={} no_productive_capacity={} had_phase_opportunity={} zero_exchange_partners={} debt_phases={} missing_production={} missing_exchange={} missing_shortfall={} duplicate={} orphan={} site_mismatch={} verdict={:?}",
                 report.seed,
                 summary.report.window,
                 summary.alive_denominator,
@@ -1146,6 +1189,10 @@ fn staple_d5_fixed_roster_readout() {
                 summary.complete,
                 summary.incomplete,
                 summary.no_observed_phase,
+                summary.too_young,
+                summary.no_productive_capacity,
+                summary.had_phase_opportunity,
+                summary.zero_exchange_partners,
                 debt.len(),
                 missing_production,
                 missing_exchange,

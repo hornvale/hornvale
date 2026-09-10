@@ -1135,6 +1135,23 @@ pub struct DiagnosticPortfolioWitness {
     pub incomplete_phases: Vec<DiagnosticPortfolioPhaseDebt>,
 }
 
+/// Read-only opportunity evidence captured at a deterministic bake window.
+///
+/// This sidecar describes whether a live community had the basic opportunity
+/// to produce a phase; it is not part of the save-facing history.
+/// type-audit: bare-ok(diagnostic-value: population), bare-ok(diagnostic-value: productive_capacity), bare-ok(count: prior_epoch_count), bare-ok(count: eligible_exchange_partners)
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct DiagnosticPortfolioOpportunity {
+    /// Population at observation time, before the observation epoch runs.
+    pub population: f64,
+    /// Current people/site productive capacity before the observation epoch runs.
+    pub productive_capacity: f64,
+    /// Number of completed epoch opportunities before this observation.
+    pub prior_epoch_count: u32,
+    /// Alive communities on a traversable neighboring site.
+    pub eligible_exchange_partners: u32,
+}
+
 /// A read-only D4 portfolio observation captured at a named bake window.
 ///
 /// Window captures retain the live witness as it stood at observation time;
@@ -1152,6 +1169,8 @@ pub struct DiagnosticPortfolioWindowWitness {
     pub site: Vertex,
     /// Elapsed bake time since the community was founded.
     pub settlement_age: f64,
+    /// Opportunity evidence available at this observation boundary.
+    pub opportunity: DiagnosticPortfolioOpportunity,
     /// Complete treatment phases observed by this window.
     pub phases: Vec<DiagnosticPortfolioPhase>,
     /// Phase observations that remain incomplete at this window.
@@ -1266,6 +1285,7 @@ impl DiagnosticPortfolioAccumulator {
         window: u16,
         observation_time: f64,
         settlement_age: f64,
+        opportunity: DiagnosticPortfolioOpportunity,
         community: BakeId,
         site: Vertex,
     ) {
@@ -1276,6 +1296,7 @@ impl DiagnosticPortfolioAccumulator {
             community,
             site,
             settlement_age,
+            opportunity,
             phases: witness.phases,
             incomplete_phases: witness.incomplete_phases,
         });
@@ -4696,22 +4717,51 @@ impl<'a> Bake<'a> {
     /// Capture the phase-resolved portfolio sidecar for every community alive
     /// at this deterministic observation boundary. The capture is read-only
     /// with respect to simulation state and keeps incomplete phase debt.
-    fn capture_diagnostic_portfolio_window(&mut self, window: u16, observation_time: f64) {
+    fn capture_diagnostic_portfolio_window(
+        &mut self,
+        window: u16,
+        observation_time: f64,
+        era: &EraClimate,
+    ) {
         if self.exchange_treatment != ExchangeTreatment::Enabled {
             return;
         }
         for idx in 0..self.communities.len() {
-            let community = &self.communities[idx];
-            if !community.alive {
+            if !self.communities[idx].alive {
                 continue;
             }
-            let record = &self.records[community.record];
+            let community_id = self.communities[idx].id;
+            let community_site = self.communities[idx].site;
+            let community_people = self.communities[idx].people_idx;
+            let community_population = self.communities[idx].population;
+            let founded = self.records[self.communities[idx].record].core.founded;
+            let productive_capacity = self.eff_capacity(era, community_site, community_people);
+            let prior_epoch_count =
+                (self.portfolio_diagnostics[idx].phases.len() / PHASES_PER_YEAR) as u32;
+            let neighboring_sites: BTreeSet<_> = traversable_neighbors(self.cur(), community_site)
+                .into_iter()
+                .collect();
+            let eligible_exchange_partners = self
+                .communities
+                .iter()
+                .filter(|candidate| {
+                    candidate.alive
+                        && candidate.id != community_id
+                        && neighboring_sites.contains(&candidate.site)
+                })
+                .count() as u32;
             self.portfolio_diagnostics[idx].capture_window(
                 window,
                 observation_time,
-                observation_time - record.core.founded,
-                community.id,
-                community.site,
+                observation_time - founded,
+                DiagnosticPortfolioOpportunity {
+                    population: community_population,
+                    productive_capacity,
+                    prior_epoch_count,
+                    eligible_exchange_partners,
+                },
+                community_id,
+                community_site,
             );
         }
     }
@@ -6712,14 +6762,14 @@ pub fn bake(
     let mut epoch_index = 0;
     let mut year = cfg.start_year;
     while year < cfg.end_year {
-        if epoch_index >= first_late_window_epoch {
-            let window = u16::try_from(epoch_index - first_late_window_epoch)
-                .expect("diagnostic window ordinal exceeds u16");
-            bake.capture_diagnostic_portfolio_window(window, year);
-        }
         let era_idx = bake.era_index_for(era_years, year);
         bake.cur_graph = era_idx;
         let era = eras[era_idx].clone();
+        if epoch_index >= first_late_window_epoch {
+            let window = u16::try_from(epoch_index - first_late_window_epoch)
+                .expect("diagnostic window ordinal exceeds u16");
+            bake.capture_diagnostic_portfolio_window(window, year, &era);
+        }
         bake.run_epoch(year, &era);
         epoch_index += 1;
         year += cfg.epoch_years;
@@ -6729,6 +6779,7 @@ pub fn bake(
         u16::try_from(epoch_index - first_late_window_epoch)
             .expect("diagnostic window ordinal exceeds u16"),
         cfg.end_year,
+        &eras[bake.cur_graph],
     );
 
     // 3. Close at `now`: alive records keep `ended = None`.
@@ -9076,9 +9127,9 @@ mod tests {
         );
 
         bake.portfolio_diagnostics[0].record_production(3, [2.0, 3.0]);
-        bake.capture_diagnostic_portfolio_window(0, 0.0);
+        bake.capture_diagnostic_portfolio_window(0, 0.0, &era_at(0.0));
         bake.run_epoch(0.0, &era_at(0.0));
-        bake.capture_diagnostic_portfolio_window(1, 25.0);
+        bake.capture_diagnostic_portfolio_window(1, 25.0, &era_at(0.0));
 
         let windows = bake.diagnostic_portfolio_windows();
         assert_eq!(windows.len(), 2);
@@ -9166,11 +9217,11 @@ mod tests {
         }
         bake.close(1, 1.0, CauseOfEnd::Famine, Ended::Nature);
 
-        bake.capture_diagnostic_portfolio_window(0, 25.0);
+        bake.capture_diagnostic_portfolio_window(0, 25.0, &era_at(0.0));
         assert!(bake.diagnostic_portfolio_windows().is_empty());
 
         bake.exchange_treatment = ExchangeTreatment::Enabled;
-        bake.capture_diagnostic_portfolio_window(0, 25.0);
+        bake.capture_diagnostic_portfolio_window(0, 25.0, &era_at(0.0));
         let windows = bake.diagnostic_portfolio_windows();
         assert_eq!(
             windows

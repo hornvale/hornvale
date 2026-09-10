@@ -32,6 +32,44 @@ load-bearing; any population/sugar intervention must be a separate experiment.
   one intervention varied at a time.
 - Do not claim a city verdict or refresh census goldens from this instrument.
 
+## #3 [G5] — opportunity evidence
+
+**Question:** Are the incomplete window observations caused by missing
+prerequisites, or did settlements have a real chance to enter the phase?
+
+**Decision:** In the fixed-roster eight-seed readout, every no-observed-phase
+case was too young to have a completed prior epoch opportunity. No case was
+classified as zero productive capacity or as having a completed prior epoch
+opportunity with no phase. Keep population scale as the next experiment; do
+not add sugars yet.
+
+**Why:** The new window witness records population, productive capacity,
+completed prior epoch opportunities, and traversable neighboring communities.
+The result narrows the current failure from “unknown mechanism failure” to
+“the observed incomplete cases had not yet had an epoch to produce evidence.”
+This does not prove that larger populations will produce cities; it only says
+the present D5 incompletes do not falsify the mechanism.
+
+**Alternatives discarded:** Treating every no-observed-phase row as a
+mechanism refusal; using exchange-partner absence as a phase prerequisite;
+changing population and sugars in the same follow-up.
+
+**Capture actions:** Preserve opportunity fields as diagnostic sidecar data;
+keep them out of save formats and census goldens. The next controlled probe
+may vary population scale, one intervention at a time.
+
+**Observed command:**
+
+```text
+cargo test -p hornvale-worldgen --test suite staple_d5_fixed_roster_readout -- --ignored --nocapture
+```
+
+**Observed result:** All 32 window rows remained `MixedOrUnderpowered`; all
+reported `orphan=0`, `site_mismatch=0`, and zero mechanism debt. Across the
+eight seeds, every no-observed-phase count was assigned wholly to
+`too_young`; `no_productive_capacity=0` and `had_phase_opportunity=0` in every
+row.
+
 ## #2 [G5] — live multi-window readout and next decision
 
 **Question:** Did the fixed-roster, same-bake late windows turn the D5 age-only
