@@ -128,3 +128,26 @@ larger loss happens before it: even the raw-positive capacity pool is only
 4, 6, and 0 of those survive reciprocal direct-neighbor matching. The next
 probe should therefore inspect typed matching geometry and resource-direction
 co-location, rather than relaxing the local basket first. D6 remains blocked.
+
+## #6 [G5] — typed-neighbor matching trace
+
+The matching trace counted typed neighboring matches immediately before the
+proposal maps are built. A match exists when one endpoint has positive A
+capacity and its neighbor has positive B capacity, or vice versa. The result
+was compared with the existing reciprocal-request counter.
+
+```text
+D5B composition=Legacy seeds=8 years=-2000..0 genesis_scale=8 attempts=76661 eligible_partner_opportunities=2318 typed_neighbor_matches=4 reciprocal_capacity_requests=4 positive_surpluses=662053 positive_shortfalls=76661 raw_positive_capacities=50231 positive_capacities=45077 capacity_eliminated_by_reservation=5154 capacity_blocked_by_surplus=31584 capacity_blocked_by_shortfall=616976 capacity_blocked_by_both=45083 declared_proposals=2 funded_proposals=2 positive_delivery_records=4 selected_counterparties=1 positive_deliveries=1 distinct_positive_pairs=1 recurring_identities=472 shortfall_sum_a=13914.75271289668 shortfall_sum_b=19679.112742104287 verdicts={"MixedOrUnderpowered": 8}
+D5B composition=Midpoint seeds=8 years=-2000..0 genesis_scale=8 attempts=138691 eligible_partner_opportunities=1188 typed_neighbor_matches=6 reciprocal_capacity_requests=6 positive_surpluses=544014 positive_shortfalls=138690 raw_positive_capacities=114533 positive_capacities=110886 capacity_eliminated_by_reservation=3647 capacity_blocked_by_surplus=27804 capacity_blocked_by_shortfall=433128 capacity_blocked_by_both=110886 declared_proposals=3 funded_proposals=3 positive_delivery_records=6 selected_counterparties=0 positive_deliveries=0 distinct_positive_pairs=0 recurring_identities=426 shortfall_sum_a=84448.71914909028 shortfall_sum_b=1155.9804319460811 verdicts={"MixedOrUnderpowered": 8}
+D5B composition=TerrainOnly seeds=8 years=-2000..0 genesis_scale=8 attempts=302151 eligible_partner_opportunities=660 typed_neighbor_matches=0 reciprocal_capacity_requests=0 positive_surpluses=354585 positive_shortfalls=302151 raw_positive_capacities=279200 positive_capacities=277271 capacity_eliminated_by_reservation=1929 capacity_blocked_by_surplus=24880 capacity_blocked_by_shortfall=77314 capacity_blocked_by_both=277271 declared_proposals=0 funded_proposals=0 positive_delivery_records=0 selected_counterparties=0 positive_deliveries=0 distinct_positive_pairs=0 recurring_identities=381 shortfall_sum_a=243642.3554288408 shortfall_sum_b=805.6470596189354 verdicts={"MixedOrUnderpowered": 8}
+```
+
+Typed-neighbor matches exactly equal reciprocal capacity requests in every
+treatment. Therefore proposal construction is not throwing away a meaningful
+pool: the pool is already only 4, 6, or 0 matches across the full roster.
+This closes the current matching-geometry hypothesis at the direct-neighbor
+boundary. The remaining issue is upstream: the composition treatment creates
+many positive capacities, but almost none are arranged as opposite typed
+capacities on neighboring communities. Further work should inspect the
+spatial/resource correlation that produces those capacities, not the proposal
+or funding machinery. D6 remains blocked.

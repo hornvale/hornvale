@@ -1535,6 +1535,7 @@ fn staple_d5b_composition_intervention_readout() {
         let mut verdicts = BTreeMap::<String, usize>::new();
         let mut attempts = 0u64;
         let mut selected = 0usize;
+        let mut typed_neighbor_matches = 0u64;
         let mut reciprocal_capacity_requests = 0u64;
         let mut declared_proposals = 0u64;
         let mut funded_proposals = 0u64;
@@ -1553,6 +1554,7 @@ fn staple_d5b_composition_intervention_readout() {
                 seed, -2000.0, 0.0, 8.0, treatment,
             );
             attempts += built.exchange.attempts;
+            typed_neighbor_matches += built.exchange.typed_neighbor_matches;
             reciprocal_capacity_requests += built.exchange.reciprocal_capacity_requests;
             declared_proposals += built.exchange.declared_proposals;
             funded_proposals += built.exchange.funded_proposals;
@@ -1603,10 +1605,11 @@ fn staple_d5b_composition_intervention_readout() {
         }
 
         println!(
-            "D5B composition={:?} seeds=8 years=-2000..0 genesis_scale=8 attempts={} eligible_partner_opportunities={} reciprocal_capacity_requests={} positive_surpluses={} positive_shortfalls={} raw_positive_capacities={} positive_capacities={} capacity_eliminated_by_reservation={} capacity_blocked_by_surplus={} capacity_blocked_by_shortfall={} capacity_blocked_by_both={} declared_proposals={} funded_proposals={} positive_delivery_records={} selected_counterparties={} positive_deliveries={} distinct_positive_pairs={} recurring_identities={} shortfall_sum_a={} shortfall_sum_b={} verdicts={:?}",
+            "D5B composition={:?} seeds=8 years=-2000..0 genesis_scale=8 attempts={} eligible_partner_opportunities={} typed_neighbor_matches={} reciprocal_capacity_requests={} positive_surpluses={} positive_shortfalls={} raw_positive_capacities={} positive_capacities={} capacity_eliminated_by_reservation={} capacity_blocked_by_surplus={} capacity_blocked_by_shortfall={} capacity_blocked_by_both={} declared_proposals={} funded_proposals={} positive_delivery_records={} selected_counterparties={} positive_deliveries={} distinct_positive_pairs={} recurring_identities={} shortfall_sum_a={} shortfall_sum_b={} verdicts={:?}",
             treatment,
             attempts,
             eligible_partners,
+            typed_neighbor_matches,
             reciprocal_capacity_requests,
             positive_surpluses,
             positive_shortfalls,
