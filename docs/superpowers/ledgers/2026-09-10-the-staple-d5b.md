@@ -289,3 +289,41 @@ or the observation reducer. D6 remains blocked. The next intervention should
 test genuine within-community resource heterogeneity or a stock/demand rule
 that permits repeated type turnover; merely extending prehistory or toggling
 the fixed site direction is not sufficient.
+
+## #13 [G5] — community and pulse composition matrix
+
+The next matrix separated geographic correlation from turnover strength. The
+new arms remained diagnostic-only and preserved total production, transport,
+population, and the fixed D5B roster.
+
+```text
+D5B composition=CommunityMix typed_neighbor_matches=30126 positive_deliveries=28294 distinct_positive_pairs=153 recurring_identities=392 phase_multi_source_records=10869 phase_multi_type_records=0 lifetime_multi_source_identities=37 lifetime_multi_type_identities=0 verdicts={"MixedOrUnderpowered":8}
+D5B composition=CommunityTemporalMix typed_neighbor_matches=3420 positive_deliveries=3158 distinct_positive_pairs=40 recurring_identities=453 phase_multi_source_records=1054 phase_multi_type_records=0 lifetime_multi_source_identities=4 lifetime_multi_type_identities=4 verdicts={"MixedOrUnderpowered":8}
+D5B composition=CommunityPulseMix typed_neighbor_matches=6282 positive_deliveries=5674 distinct_positive_pairs=193 recurring_identities=450 phase_multi_source_records=1309 phase_multi_type_records=0 lifetime_multi_source_identities=45 lifetime_multi_type_identities=16 verdicts={"MixedOrUnderpowered":8}
+```
+
+Identity-level specialization breaks the terrain clustering and substantially
+raises exchange throughput, but it does not create type diversity. Adding
+phase turnover helps only when the pulse is extreme, and even then only 16 of
+450 seed-identity instances receive both types across their lifetime. The
+obstruction is therefore stronger than geographic correlation: the reciprocal
+exchange rule and the stock/demand dynamics make each recipient effectively
+single-deficit in almost every phase.
+
+## #14 [G5] — pulse aggregation surface
+
+The strongest pulse arm was measured at three surfaces to distinguish model
+absence from observation aggregation:
+
+```text
+D5B pulse aggregation phase_records=1150320 phase_multi_type_records=0 window_records=1710 window_multi_type_records=64 lifetime_identities=450 lifetime_multi_type_identities=16
+```
+
+Aggregating within an observation window recovers two-type flow in 64 of 1,710
+windows, while no individual phase contains both types. This means a future
+observation design could preserve more signal by aggregating complete phases,
+but aggregation alone cannot establish D5: the overwhelming majority of
+identities still lack recurring multi-type flow, and the fixed D5 reducer is
+correctly refusing to call this an apex. The next experiment should target the
+exchange/stock semantics—resource pooling or independent typed imports over
+time—not another production-share permutation. D6 remains blocked.

@@ -1037,6 +1037,15 @@ pub enum SubsistenceCompositionTreatment {
     /// whether temporal turnover, rather than a fixed specialization, unlocks
     /// typed adequacy.
     TemporalMix,
+    /// Deliberately alternate resource direction by community identity to
+    /// test whether geographic correlation is the remaining blocker.
+    CommunityMix,
+    /// Deliberately alternate resource direction by community identity and
+    /// phase to test independent spatial and temporal turnover.
+    CommunityTemporalMix,
+    /// Deliberately pulse one resource at a time by community identity and
+    /// phase to test whether the 80/20 split is buffered away by stock.
+    CommunityPulseMix,
 }
 
 impl SubsistenceCompositionTreatment {
@@ -1869,6 +1878,26 @@ fn partition_subsistence_production_at_site_and_phase(
     site: Vertex,
     phase: usize,
 ) -> SubsistenceInventory {
+    partition_subsistence_production_at_site_identity_and_phase(
+        total,
+        curve,
+        treatment,
+        river_proximity,
+        site,
+        0,
+        phase,
+    )
+}
+
+fn partition_subsistence_production_at_site_identity_and_phase(
+    total: f64,
+    curve: Curve,
+    treatment: SubsistenceCompositionTreatment,
+    river_proximity: f64,
+    site: Vertex,
+    identity: u64,
+    phase: usize,
+) -> SubsistenceInventory {
     debug_assert!(total.is_finite() && total >= 0.0);
     let total = if total == 0.0 { 0.0 } else { total };
     let a_share = match treatment {
@@ -1895,6 +1924,27 @@ fn partition_subsistence_production_at_site_and_phase(
                 0.8
             } else {
                 0.2
+            }
+        }
+        SubsistenceCompositionTreatment::CommunityMix => {
+            if identity.is_multiple_of(2) {
+                0.8
+            } else {
+                0.2
+            }
+        }
+        SubsistenceCompositionTreatment::CommunityTemporalMix => {
+            if identity.wrapping_add(phase as u64).is_multiple_of(2) {
+                0.8
+            } else {
+                0.2
+            }
+        }
+        SubsistenceCompositionTreatment::CommunityPulseMix => {
+            if identity.wrapping_add(phase as u64).is_multiple_of(2) {
+                1.0
+            } else {
+                0.0
             }
         }
     };
@@ -5492,12 +5542,13 @@ impl<'a> Bake<'a> {
             let total = self.eff_capacity(era, community.site, community.people_idx)
                 * PHASES_PER_YEAR as f64
                 * shares[idx][phase];
-            let production = partition_subsistence_production_at_site_and_phase(
+            let production = partition_subsistence_production_at_site_identity_and_phase(
                 total,
                 community.curve,
                 self.subsistence_composition,
                 *self.river_prox.get(community.site),
                 community.site,
+                community.id.0,
                 phase,
             );
             self.portfolio_diagnostics[idx].record_production(phase, production.quantities);
@@ -9121,6 +9172,61 @@ mod tests {
             temporal_mix_odd.quantities.map(f64::to_bits),
             [32.0_f64.to_bits(), 8.0_f64.to_bits()]
         );
+
+        let community_mix_even = partition_subsistence_production_at_site_identity_and_phase(
+            total,
+            curve,
+            SubsistenceCompositionTreatment::CommunityMix,
+            0.75,
+            Vertex(9),
+            2,
+            0,
+        );
+        let community_mix_odd = partition_subsistence_production_at_site_identity_and_phase(
+            total,
+            curve,
+            SubsistenceCompositionTreatment::CommunityMix,
+            0.75,
+            Vertex(9),
+            3,
+            0,
+        );
+        assert_eq!(
+            community_mix_even.quantities.map(f64::to_bits),
+            [32.0_f64.to_bits(), 8.0_f64.to_bits()]
+        );
+        assert_eq!(
+            community_mix_odd.quantities.map(f64::to_bits),
+            [8.0_f64.to_bits(), 32.0_f64.to_bits()]
+        );
+
+        let community_temporal_mix = partition_subsistence_production_at_site_identity_and_phase(
+            total,
+            curve,
+            SubsistenceCompositionTreatment::CommunityTemporalMix,
+            0.75,
+            Vertex(9),
+            2,
+            1,
+        );
+        assert_eq!(
+            community_temporal_mix.quantities.map(f64::to_bits),
+            [8.0_f64.to_bits(), 32.0_f64.to_bits()]
+        );
+
+        let community_pulse_mix = partition_subsistence_production_at_site_identity_and_phase(
+            total,
+            curve,
+            SubsistenceCompositionTreatment::CommunityPulseMix,
+            0.75,
+            Vertex(9),
+            2,
+            1,
+        );
+        assert_eq!(
+            community_pulse_mix.quantities.map(f64::to_bits),
+            [0.0_f64.to_bits(), 40.0_f64.to_bits()]
+        );
     }
 
     /// Mutation target: computing both components independently, or applying
@@ -9134,6 +9240,9 @@ mod tests {
             (SubsistenceCompositionTreatment::Midpoint, 0.25),
             (SubsistenceCompositionTreatment::TerrainOnly, 0.25),
             (SubsistenceCompositionTreatment::TemporalMix, 0.25),
+            (SubsistenceCompositionTreatment::CommunityMix, 0.25),
+            (SubsistenceCompositionTreatment::CommunityTemporalMix, 0.25),
+            (SubsistenceCompositionTreatment::CommunityPulseMix, 0.25),
         ] {
             let production =
                 partition_subsistence_production(total, curve, treatment, river_proximity);

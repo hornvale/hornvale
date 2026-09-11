@@ -1574,6 +1574,9 @@ fn staple_d5b_composition_intervention_readout() {
         SubsistenceCompositionTreatment::TerrainOnly,
         SubsistenceCompositionTreatment::SpatialMix,
         SubsistenceCompositionTreatment::TemporalMix,
+        SubsistenceCompositionTreatment::CommunityMix,
+        SubsistenceCompositionTreatment::CommunityTemporalMix,
+        SubsistenceCompositionTreatment::CommunityPulseMix,
     ] {
         let mut eligible_partners = 0usize;
         let mut positive_deliveries = 0usize;
@@ -1782,4 +1785,71 @@ fn staple_d5b_composition_intervention_readout() {
             lifetime_multi_type_identities,
         );
     }
+}
+
+#[test]
+/// claim: readout(off-gate, D5B pulse arm, fixed roster; compares phase,
+/// window, and lifetime type turnover without changing the D5 reducer)
+#[ignore = "probe: D5B pulse aggregation readout; run only at the sanctioned campaign boundary"]
+fn staple_d5b_pulse_aggregation_readout() {
+    let mut phase_records = 0usize;
+    let mut phase_multi_type_records = 0usize;
+    let mut window_records = 0usize;
+    let mut window_multi_type_records = 0usize;
+    let mut lifetime_identities = BTreeMap::<(u64, BakeId), BTreeSet<SubsistenceResource>>::new();
+
+    for seed in PROBE_SEEDS {
+        let built = build_live_span_with_genesis_scale_and_composition(
+            seed,
+            -2000.0,
+            0.0,
+            8.0,
+            SubsistenceCompositionTreatment::CommunityPulseMix,
+        );
+        for witness in &built.history.diagnostic_portfolio_windows {
+            window_records += 1;
+            let window_types = witness
+                .phases
+                .iter()
+                .flat_map(|phase| phase.exchange_attempts.iter())
+                .filter(|attempt| attempt.requester == witness.community && attempt.delivered > 0.0)
+                .map(|attempt| attempt.resource)
+                .collect::<BTreeSet<_>>();
+            if window_types.len() >= 2 {
+                window_multi_type_records += 1;
+            }
+            lifetime_identities
+                .entry((seed, witness.community))
+                .or_default()
+                .extend(window_types);
+            for phase in &witness.phases {
+                phase_records += 1;
+                let phase_types = phase
+                    .exchange_attempts
+                    .iter()
+                    .filter(|attempt| {
+                        attempt.requester == witness.community && attempt.delivered > 0.0
+                    })
+                    .map(|attempt| attempt.resource)
+                    .collect::<BTreeSet<_>>();
+                if phase_types.len() >= 2 {
+                    phase_multi_type_records += 1;
+                }
+            }
+        }
+    }
+
+    let lifetime_multi_type_identities = lifetime_identities
+        .values()
+        .filter(|types| types.len() >= 2)
+        .count();
+    println!(
+        "D5B pulse aggregation phase_records={} phase_multi_type_records={} window_records={} window_multi_type_records={} lifetime_identities={} lifetime_multi_type_identities={}",
+        phase_records,
+        phase_multi_type_records,
+        window_records,
+        window_multi_type_records,
+        lifetime_identities.len(),
+        lifetime_multi_type_identities,
+    );
 }
