@@ -675,6 +675,52 @@ fn live_window_report(seed: u64) -> LiveWindowReport {
     live_window_report_from_build(seed, build_live(seed))
 }
 
+fn complete_only_multi_window_report(built: &ExchangeTreatmentBuild) -> MultiWindowReport {
+    filtered_multi_window_report(built, false)
+}
+
+fn active_only_multi_window_report(built: &ExchangeTreatmentBuild) -> MultiWindowReport {
+    filtered_multi_window_report(built, true)
+}
+
+fn filtered_multi_window_report(
+    built: &ExchangeTreatmentBuild,
+    active_only: bool,
+) -> MultiWindowReport {
+    let observations: Vec<_> = built
+        .history
+        .diagnostic_portfolio_windows
+        .iter()
+        .map(|witness| {
+            let mut profile = profile_from_window_witness(witness);
+            profile.profile.phase_records.retain(|record| {
+                record.completeness == D5ObservationAvailability::Available
+                    && (!active_only
+                        || record
+                            .raw
+                            .inbound_magnitudes
+                            .iter()
+                            .chain(record.raw.outbound_magnitudes.iter())
+                            .sum::<f64>()
+                            > 0.0)
+            });
+            profile
+        })
+        .collect();
+    let regimes = observations
+        .iter()
+        .flat_map(|observation| {
+            observation
+                .profile
+                .phase_records
+                .iter()
+                .map(|record| record.phase)
+        })
+        .collect::<BTreeSet<_>>()
+        .len();
+    reduce_windows(observations, regimes)
+}
+
 fn live_window_report_from_build(seed: u64, built: ExchangeTreatmentBuild) -> LiveWindowReport {
     let mut observations = Vec::new();
     let mut summaries = Vec::new();
@@ -1535,6 +1581,10 @@ fn staple_d5b_composition_intervention_readout() {
         let mut recurring_identities = 0usize;
         let mut verdicts = BTreeMap::<String, usize>::new();
         let mut branch_counts = BTreeMap::<String, usize>::new();
+        let mut complete_only_branch_counts = BTreeMap::<String, usize>::new();
+        let mut complete_only_verdicts = BTreeMap::<String, usize>::new();
+        let mut active_only_branch_counts = BTreeMap::<String, usize>::new();
+        let mut active_only_verdicts = BTreeMap::<String, usize>::new();
         let mut attempts = 0u64;
         let mut selected = 0usize;
         let mut typed_neighbor_matches = 0u64;
@@ -1610,6 +1660,28 @@ fn staple_d5b_composition_intervention_readout() {
                     }
                 }
             }
+            let complete_only_report = complete_only_multi_window_report(&built);
+            *complete_only_verdicts
+                .entry(format!("{:?}", complete_only_report.verdict))
+                .or_default() += 1;
+            for evidence in &complete_only_report.evidence {
+                for branch in &evidence.branches {
+                    *complete_only_branch_counts
+                        .entry(format!("{branch:?}"))
+                        .or_default() += 1;
+                }
+            }
+            let active_only_report = active_only_multi_window_report(&built);
+            *active_only_verdicts
+                .entry(format!("{:?}", active_only_report.verdict))
+                .or_default() += 1;
+            for evidence in &active_only_report.evidence {
+                for branch in &evidence.branches {
+                    *active_only_branch_counts
+                        .entry(format!("{branch:?}"))
+                        .or_default() += 1;
+                }
+            }
             let report = live_window_report_from_build(seed, built);
             recurring_identities += report.across.recurrence.len();
             for evidence in &report.across.evidence {
@@ -1623,7 +1695,7 @@ fn staple_d5b_composition_intervention_readout() {
         }
 
         println!(
-            "D5B composition={:?} seeds=8 years=-2000..0 genesis_scale=8 attempts={} eligible_partner_opportunities={} typed_neighbor_matches={} positive_capacity_endpoints_with_any_neighbor={} positive_capacity_endpoints_with_same_direction_neighbor={} positive_capacity_endpoints_with_complementary_neighbor={} reciprocal_capacity_requests={} positive_surpluses={} positive_shortfalls={} raw_positive_capacities={} positive_capacities={} capacity_eliminated_by_reservation={} capacity_blocked_by_surplus={} capacity_blocked_by_shortfall={} capacity_blocked_by_both={} declared_proposals={} funded_proposals={} positive_delivery_records={} selected_counterparties={} positive_deliveries={} distinct_positive_pairs={} recurring_identities={} shortfall_sum_a={} shortfall_sum_b={} evidence_branches={:?} verdicts={:?}",
+            "D5B composition={:?} seeds=8 years=-2000..0 genesis_scale=8 attempts={} eligible_partner_opportunities={} typed_neighbor_matches={} positive_capacity_endpoints_with_any_neighbor={} positive_capacity_endpoints_with_same_direction_neighbor={} positive_capacity_endpoints_with_complementary_neighbor={} reciprocal_capacity_requests={} positive_surpluses={} positive_shortfalls={} raw_positive_capacities={} positive_capacities={} capacity_eliminated_by_reservation={} capacity_blocked_by_surplus={} capacity_blocked_by_shortfall={} capacity_blocked_by_both={} declared_proposals={} funded_proposals={} positive_delivery_records={} selected_counterparties={} positive_deliveries={} distinct_positive_pairs={} recurring_identities={} shortfall_sum_a={} shortfall_sum_b={} evidence_branches={:?} verdicts={:?} complete_only_evidence_branches={:?} complete_only_verdicts={:?} active_only_evidence_branches={:?} active_only_verdicts={:?}",
             treatment,
             attempts,
             eligible_partners,
@@ -1651,6 +1723,10 @@ fn staple_d5b_composition_intervention_readout() {
             shortfall[1],
             branch_counts,
             verdicts,
+            complete_only_branch_counts,
+            complete_only_verdicts,
+            active_only_branch_counts,
+            active_only_verdicts,
         );
     }
 }
