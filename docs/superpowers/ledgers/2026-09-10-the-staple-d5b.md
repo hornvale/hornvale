@@ -576,3 +576,23 @@ exchange, imports, and shortfall—to be available before it can label a phase
 quiescent, and the outbound D5 channel carries voluntary-exchange availability.
 The focused D4/D5 suite was rerun after that correction: 31 tests passed, with
 no failures.
+
+## 2026-09-11 — Post-review correction
+
+The comparison assertion now checks every one of the 12 seeds for each of the
+three full/ablated niche pairs, rather than checking only seed 1. The probe's
+readout reports `differing_seeds=12/12` for each CHEMOSYNTHATE weight.
+
+Verification after the correction:
+
+```text
+focused ignored probe: 1 passed, 0 failed, 698 skipped
+full local commit gate: 383 passed, 0 failed
+```
+
+This remains a capacity-only shadow. It does not establish placement,
+production, exchange, trade, authored-kind readiness, or D6 readiness.
+
+Across all 36 pairs, summaries were finite and deterministic; full profiles
+retained mixed winning-rung distributions, while the observed ablated profiles
+selected Undercroft exclusively. The readout continues to mark `d6_ready=false`.

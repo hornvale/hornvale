@@ -436,32 +436,40 @@ fn run_shadow_probe() -> String {
         readout.push_str(&format_summary(summary));
     }
     for chem_weight in FULL_CHEMOSYNTHATE_WEIGHTS {
-        let full = summaries
-            .iter()
-            .find(|summary| {
-                summary.pair_chem_weight == chem_weight
-                    && summary.kind == "full"
-                    && summary.seed == SEEDS[0]
+        let differing_seeds = SEEDS
+            .into_iter()
+            .filter(|seed| {
+                let full = summaries
+                    .iter()
+                    .find(|summary| {
+                        summary.pair_chem_weight == chem_weight
+                            && summary.kind == "full"
+                            && summary.seed == *seed
+                    })
+                    .expect("full summary exists");
+                let ablated = summaries
+                    .iter()
+                    .find(|summary| {
+                        summary.pair_chem_weight == chem_weight
+                            && summary.kind == "ablated"
+                            && summary.seed == *seed
+                    })
+                    .expect("ablated summary exists");
+                let differs = full.total_capacity.to_bits() != ablated.total_capacity.to_bits()
+                    || full.positive_vertices != ablated.positive_vertices
+                    || full.maximum_capacity.to_bits() != ablated.maximum_capacity.to_bits()
+                    || full.winning_rungs != ablated.winning_rungs;
+                assert!(
+                    differs,
+                    "niche ablation must change at least one capacity statistic for CHEMOSYNTHATE weight {chem_weight:.2} at seed {seed}"
+                );
+                differs
             })
-            .expect("full summary exists");
-        let ablated = summaries
-            .iter()
-            .find(|summary| {
-                summary.pair_chem_weight == chem_weight
-                    && summary.kind == "ablated"
-                    && summary.seed == SEEDS[0]
-            })
-            .expect("ablated summary exists");
-        let differs = full.total_capacity.to_bits() != ablated.total_capacity.to_bits()
-            || full.positive_vertices != ablated.positive_vertices
-            || full.maximum_capacity.to_bits() != ablated.maximum_capacity.to_bits()
-            || full.winning_rungs != ablated.winning_rungs;
-        assert!(
-            differs,
-            "niche ablation must change at least one capacity statistic for CHEMOSYNTHATE weight {chem_weight:.2}"
-        );
+            .count();
+        assert_eq!(differing_seeds, SEEDS.len());
         readout.push_str(&format!(
-            "comparison pair_chem={chem_weight:.2} full_vs_ablated_difference={differs}\n"
+            "comparison pair_chem={chem_weight:.2} differing_seeds={differing_seeds}/{}\n",
+            SEEDS.len()
         ));
     }
     print!("{readout}");
