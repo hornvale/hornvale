@@ -610,6 +610,30 @@ fn aggregate_identity_profile_filtered(
     })
 }
 
+/// Aggregate active episodes while retaining explicitly recorded observation
+/// debt. This is the recurrence-aware counterfactual: a quiescent phase is
+/// omitted, but a phase known to be missing production, exchange, or shortfall
+/// evidence remains incomplete.
+fn aggregate_identity_profile_recurrence_aware(
+    witnesses: &[&DiagnosticPortfolioWindowWitness],
+) -> Option<D5SettlementProfile> {
+    let mut profile = aggregate_identity_profile_filtered(witnesses, true)?;
+    profile
+        .phase_records
+        .extend(witnesses.iter().flat_map(|witness| {
+            witness
+                .incomplete_phases
+                .iter()
+                .map(move |debt| D5PhaseRecord {
+                    phase: debt.phase,
+                    window: u32::from(witness.window),
+                    raw: D5FlowVector::zero(),
+                    completeness: D5ObservationAvailability::Incomplete,
+                })
+        }));
+    Some(profile)
+}
+
 fn catchment_sites(
     graph: &hornvale_topology::ConnectionGraph,
     origin: Vertex,
@@ -2317,6 +2341,110 @@ fn staple_d5b_pooling_matrix_readout() {
             active_lifetime_adequate,
             active_verdict,
             catchment_failures,
+        );
+    }
+}
+
+#[test]
+/// claim: readout(off-gate, independent typed imports plus CommunityPulseMix;
+/// compares the current lifetime reducer with a recurrence-aware reducer that
+/// drops quiescent phases but retains explicit incomplete-phase debt; ignored
+/// because this is a campaign-scale diagnostic)
+#[ignore = "probe: D5B recurrence-aware observation semantics"]
+fn staple_d5b_recurrence_aware_observation_readout() {
+    for seed in PROBE_SEEDS {
+        let built = build_live_span_with_genesis_scale_and_exchange_and_composition(
+            seed,
+            -2000.0,
+            0.0,
+            8.0,
+            ExchangeTreatment::EnabledIndependentImports,
+            SubsistenceCompositionTreatment::CommunityPulseMix,
+        );
+        let mut by_community = BTreeMap::<BakeId, Vec<&DiagnosticPortfolioWindowWitness>>::new();
+        for witness in &built.history.diagnostic_portfolio_windows {
+            by_community
+                .entry(witness.community)
+                .or_default()
+                .push(witness);
+        }
+
+        let mut current_profiles = Vec::new();
+        let mut recurrence_profiles = Vec::new();
+        let mut current_branches = BTreeMap::<String, usize>::new();
+        let mut recurrence_branches = BTreeMap::<String, usize>::new();
+        let mut current_zero_records = 0usize;
+        let mut recurrence_debt_records = 0usize;
+        let mut current_adequate = 0usize;
+        let mut recurrence_adequate = 0usize;
+
+        for rows in by_community.values() {
+            if let Some(profile) = aggregate_identity_profile(rows) {
+                current_zero_records += profile
+                    .phase_records
+                    .iter()
+                    .filter(|record| {
+                        record.completeness == D5ObservationAvailability::Available
+                            && record
+                                .raw
+                                .inbound_magnitudes
+                                .iter()
+                                .chain(record.raw.outbound_magnitudes.iter())
+                                .sum::<f64>()
+                                == 0.0
+                    })
+                    .count();
+                let evidence = d5_convergence_evidence(&profile);
+                for branch in &evidence.branches {
+                    *current_branches.entry(format!("{branch:?}")).or_default() += 1;
+                }
+                current_adequate += usize::from(evidence.branches == [D5EvidenceBranch::Adequate]);
+                current_profiles.push(profile);
+            }
+            if let Some(profile) = aggregate_identity_profile_recurrence_aware(rows) {
+                recurrence_debt_records += profile
+                    .phase_records
+                    .iter()
+                    .filter(|record| record.completeness == D5ObservationAvailability::Incomplete)
+                    .count();
+                let evidence = d5_convergence_evidence(&profile);
+                for branch in &evidence.branches {
+                    *recurrence_branches
+                        .entry(format!("{branch:?}"))
+                        .or_default() += 1;
+                }
+                recurrence_adequate +=
+                    usize::from(evidence.branches == [D5EvidenceBranch::Adequate]);
+                recurrence_profiles.push(profile);
+            }
+        }
+
+        let recurrence_regimes = recurrence_profiles
+            .iter()
+            .flat_map(|profile| profile.phase_records.iter().map(|record| record.phase))
+            .collect::<BTreeSet<_>>()
+            .len();
+        let recurrence_evidence = d5_compare_peers(&recurrence_profiles);
+        let recurrence_verdict = d5_apex_verdict(
+            &recurrence_evidence,
+            D5RegimeEvidence {
+                distinct_regimes: recurrence_regimes,
+            },
+        );
+
+        println!(
+            "D5B recurrence_observation seed={} identities={} current_profiles={} recurrence_profiles={} current_zero_records={} recurrence_debt_records={} current_adequate={} recurrence_adequate={} recurrence_verdict={:?} current_branches={:?} recurrence_branches={:?}",
+            seed,
+            by_community.len(),
+            current_profiles.len(),
+            recurrence_profiles.len(),
+            current_zero_records,
+            recurrence_debt_records,
+            current_adequate,
+            recurrence_adequate,
+            recurrence_verdict,
+            current_branches,
+            recurrence_branches,
         );
     }
 }

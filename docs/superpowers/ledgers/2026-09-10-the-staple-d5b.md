@@ -443,3 +443,41 @@ existing authored crop/ore richness and pursue the recurrence-aware observation
 probe first. Ideonomy passes / overturns: 1 / 0; the terrain-resource census
 confirmed the materiality distinction but did not overturn the observation
 root cause. D6 remains blocked under the current zero-phase contract.
+
+## #18 [G5] — recurrence-aware observation semantics
+
+The recurrence-aware probe compared the current lifetime reducer with a
+readout-only counterfactual over the same independent-import,
+`CommunityPulseMix`, eight-seed span. The counterfactual omitted complete
+zero-flow phases as “no episode” while retaining every explicitly recorded
+incomplete phase debt. The current reducer included all pooled complete phases,
+so a zero-flow record made the whole lifetime profile incomplete.
+
+```text
+seed  identities  current_profiles  recurrence_profiles  zero_records  debt_records  current_adequate  recurrence_adequate
+1     45           45                 22                   120352        0              0                  13
+2     65           64                 42                   113752        0              0                  15
+3     192          173                147                  219706        0              0                  36
+4     71           70                 45                   147470        0              0                  35
+5     45           45                 5                    155768        0              0                  5
+6     49           49                 8                    163876        0              0                  6
+7     47           47                 15                   155737        0              0                  9
+8     55           55                 28                   127711        0              0                  7
+```
+
+Every recurrence-aware seed produced `TransientApex`, matching the active-only
+readout. The current reducer produced zero adequate profiles and an
+`Incomplete` branch for every current profile. The counterfactual therefore
+confirms that quiescent observation records are the immediate reducer-level
+blocker, while the probe also confirms that this particular run contains no
+explicit incomplete-phase debt to be hidden. It does not authorize weakening
+D5: a real missing-production, missing-exchange, or missing-shortfall debt would
+remain an `Incomplete` phase and still block the apex.
+
+Decision: the next implementation should separate “no episode occurred” from
+“an episode was observed incompletely” in the observation contract, then rerun
+D5’s canonical evidence and peer comparison. Do not add more terrain resources
+or population scale as a substitute. D6 remains blocked until that contract is
+implemented and the full gate/census evidence is green. Ideonomy passes /
+overturns: 1 / 0; the recurrence probe confirms the active-flow diagnosis and
+does not overturn the prior causal conclusions.
