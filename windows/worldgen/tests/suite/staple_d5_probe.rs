@@ -1573,6 +1573,7 @@ fn staple_d5b_composition_intervention_readout() {
         SubsistenceCompositionTreatment::Midpoint,
         SubsistenceCompositionTreatment::TerrainOnly,
         SubsistenceCompositionTreatment::SpatialMix,
+        SubsistenceCompositionTreatment::TemporalMix,
     ] {
         let mut eligible_partners = 0usize;
         let mut positive_deliveries = 0usize;
@@ -1585,6 +1586,11 @@ fn staple_d5b_composition_intervention_readout() {
         let mut complete_only_verdicts = BTreeMap::<String, usize>::new();
         let mut active_only_branch_counts = BTreeMap::<String, usize>::new();
         let mut active_only_verdicts = BTreeMap::<String, usize>::new();
+        let mut phase_records = 0usize;
+        let mut phase_multi_source_records = 0usize;
+        let mut phase_multi_type_records = 0usize;
+        let mut lifetime_multi_source_identities = 0usize;
+        let mut lifetime_multi_type_identities = 0usize;
         let mut attempts = 0u64;
         let mut selected = 0usize;
         let mut typed_neighbor_matches = 0u64;
@@ -1682,6 +1688,44 @@ fn staple_d5b_composition_intervention_readout() {
                         .or_default() += 1;
                 }
             }
+            let mut lifetime =
+                BTreeMap::<BakeId, (BTreeSet<BakeId>, BTreeSet<SubsistenceResource>)>::new();
+            for witness in &built.history.diagnostic_portfolio_windows {
+                let entry = lifetime
+                    .entry(witness.community)
+                    .or_insert_with(|| (BTreeSet::new(), BTreeSet::new()));
+                for phase in &witness.phases {
+                    phase_records += 1;
+                    let mut phase_sources = BTreeSet::new();
+                    let mut phase_types = BTreeSet::new();
+                    for attempt in &phase.exchange_attempts {
+                        if attempt.requester != witness.community || attempt.delivered <= 0.0 {
+                            continue;
+                        }
+                        let Some(counterparty) = attempt.counterparty else {
+                            continue;
+                        };
+                        phase_sources.insert(counterparty);
+                        phase_types.insert(attempt.resource);
+                        entry.0.insert(counterparty);
+                        entry.1.insert(attempt.resource);
+                    }
+                    if phase_sources.len() >= 2 {
+                        phase_multi_source_records += 1;
+                    }
+                    if phase_types.len() >= 2 {
+                        phase_multi_type_records += 1;
+                    }
+                }
+            }
+            lifetime_multi_source_identities += lifetime
+                .values()
+                .filter(|(sources, _)| sources.len() >= 2)
+                .count();
+            lifetime_multi_type_identities += lifetime
+                .values()
+                .filter(|(_, types)| types.len() >= 2)
+                .count();
             let report = live_window_report_from_build(seed, built);
             recurring_identities += report.across.recurrence.len();
             for evidence in &report.across.evidence {
@@ -1727,6 +1771,15 @@ fn staple_d5b_composition_intervention_readout() {
             complete_only_verdicts,
             active_only_branch_counts,
             active_only_verdicts,
+        );
+        println!(
+            "D5B diversity composition={:?} phase_records={} phase_multi_source_records={} phase_multi_type_records={} lifetime_multi_source_identities={} lifetime_multi_type_identities={}",
+            treatment,
+            phase_records,
+            phase_multi_source_records,
+            phase_multi_type_records,
+            lifetime_multi_source_identities,
+            lifetime_multi_type_identities,
         );
     }
 }

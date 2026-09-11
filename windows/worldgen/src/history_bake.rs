@@ -1033,6 +1033,10 @@ pub enum SubsistenceCompositionTreatment {
     /// Deliberately alternate resource direction by site identity to test
     /// whether local mixing, rather than transport, unlocks exchange.
     SpatialMix,
+    /// Deliberately alternate resource direction by site and phase to test
+    /// whether temporal turnover, rather than a fixed specialization, unlocks
+    /// typed adequacy.
+    TemporalMix,
 }
 
 impl SubsistenceCompositionTreatment {
@@ -1847,6 +1851,24 @@ fn partition_subsistence_production_at_site(
     river_proximity: f64,
     site: Vertex,
 ) -> SubsistenceInventory {
+    partition_subsistence_production_at_site_and_phase(
+        total,
+        curve,
+        treatment,
+        river_proximity,
+        site,
+        0,
+    )
+}
+
+fn partition_subsistence_production_at_site_and_phase(
+    total: f64,
+    curve: Curve,
+    treatment: SubsistenceCompositionTreatment,
+    river_proximity: f64,
+    site: Vertex,
+    phase: usize,
+) -> SubsistenceInventory {
     debug_assert!(total.is_finite() && total >= 0.0);
     let total = if total == 0.0 { 0.0 } else { total };
     let a_share = match treatment {
@@ -1863,6 +1885,13 @@ fn partition_subsistence_production_at_site(
         }
         SubsistenceCompositionTreatment::SpatialMix => {
             if site.0.is_multiple_of(2) {
+                0.8
+            } else {
+                0.2
+            }
+        }
+        SubsistenceCompositionTreatment::TemporalMix => {
+            if (site.0 + phase as u32).is_multiple_of(2) {
                 0.8
             } else {
                 0.2
@@ -5463,12 +5492,13 @@ impl<'a> Bake<'a> {
             let total = self.eff_capacity(era, community.site, community.people_idx)
                 * PHASES_PER_YEAR as f64
                 * shares[idx][phase];
-            let production = partition_subsistence_production_at_site(
+            let production = partition_subsistence_production_at_site_and_phase(
                 total,
                 community.curve,
                 self.subsistence_composition,
                 *self.river_prox.get(community.site),
                 community.site,
+                phase,
             );
             self.portfolio_diagnostics[idx].record_production(phase, production.quantities);
             self.communities[idx].subsistence =
@@ -9066,6 +9096,31 @@ mod tests {
             spatial_mix.quantities.map(f64::to_bits),
             [8.0_f64.to_bits(), 32.0_f64.to_bits()]
         );
+
+        let temporal_mix_even = partition_subsistence_production_at_site_and_phase(
+            total,
+            curve,
+            SubsistenceCompositionTreatment::TemporalMix,
+            0.75,
+            Vertex(1),
+            0,
+        );
+        let temporal_mix_odd = partition_subsistence_production_at_site_and_phase(
+            total,
+            curve,
+            SubsistenceCompositionTreatment::TemporalMix,
+            0.75,
+            Vertex(1),
+            1,
+        );
+        assert_eq!(
+            temporal_mix_even.quantities.map(f64::to_bits),
+            [8.0_f64.to_bits(), 32.0_f64.to_bits()]
+        );
+        assert_eq!(
+            temporal_mix_odd.quantities.map(f64::to_bits),
+            [32.0_f64.to_bits(), 8.0_f64.to_bits()]
+        );
     }
 
     /// Mutation target: computing both components independently, or applying
@@ -9078,6 +9133,7 @@ mod tests {
             (SubsistenceCompositionTreatment::Legacy, 0.25),
             (SubsistenceCompositionTreatment::Midpoint, 0.25),
             (SubsistenceCompositionTreatment::TerrainOnly, 0.25),
+            (SubsistenceCompositionTreatment::TemporalMix, 0.25),
         ] {
             let production =
                 partition_subsistence_production(total, curve, treatment, river_proximity);

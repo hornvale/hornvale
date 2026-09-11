@@ -253,3 +253,39 @@ realized sources, and all 354 still have fewer than two realized flow types.
 The next step is therefore to test source/type turnover—whether a community
 can receive both resources from multiple counterparties across phases—not to
 change the window schedule alone. D6 remains blocked.
+
+## #12 [G5] — source/type turnover and temporal-mix probe
+
+The turnover trace counted positive delivered resources per phase and across
+each identity's full observed lifetime. SpatialMix generated substantial
+source activity, but no phase ever delivered both resource types to one
+community, and no identity received both types across its lifetime.
+
+```text
+D5B diversity composition=SpatialMix phase_records=1100748 phase_multi_source_records=7862 phase_multi_type_records=0 lifetime_multi_source_identities=30 lifetime_multi_type_identities=0
+```
+
+This is a real model limitation, not just observation-boundary debt. The
+SpatialMix treatment fixes each site's 80/20 direction, so a community keeps
+one persistent deficit type. The exchange mechanism then settles a bundle as
+one A-forward/B-backward edge; a recipient can receive one typed resource per
+bundle, but the current production and stock rules do not make that recipient
+change deficit types with meaningful recurrence.
+
+As a controlled counterfactual, TemporalMix alternated the 80/20 direction by
+site and phase while leaving production totals, transport, and population
+unchanged:
+
+```text
+D5B composition=TemporalMix seeds=8 years=-2000..0 genesis_scale=8 attempts=62561 eligible_partner_opportunities=1900 typed_neighbor_matches=2250 positive_capacity_endpoints_with_any_neighbor=5606 positive_capacity_endpoints_with_same_direction_neighbor=2071 positive_capacity_endpoints_with_complementary_neighbor=2045 reciprocal_capacity_requests=2250 declared_proposals=1125 funded_proposals=1125 positive_delivery_records=2250 selected_counterparties=1966 positive_deliveries=1966 distinct_positive_pairs=26 recurring_identities=453 evidence_branches={"Incomplete":453,"InsufficientSourceDiversity":453,"InsufficientTypeDiversity":453,"Isolated":453,"Unavailable":422,"Zero":18} verdicts={"MixedOrUnderpowered":8} active_only_verdicts={"MixedOrUnderpowered":8} phase_multi_source_records=698 phase_multi_type_records=0 lifetime_multi_source_identities=4 lifetime_multi_type_identities=2
+```
+
+Temporal turnover improves typed-neighbor matching from 23,772 under the
+spatial counterfactual's static mix to 2,250 in this fixed roster, but it does
+not create the repeated two-type evidence D5 requires. The root cause is now
+narrowed to the production/stock/demand interaction that keeps communities
+effectively single-deficit, not to distance, proposal construction, funding,
+or the observation reducer. D6 remains blocked. The next intervention should
+test genuine within-community resource heterogeneity or a stock/demand rule
+that permits repeated type turnover; merely extending prehistory or toggling
+the fixed site direction is not sufficient.
