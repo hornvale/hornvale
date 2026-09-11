@@ -174,3 +174,22 @@ complementary local pairs. The next investigation should inspect how the
 composition function maps terrain to resource direction and whether a
 longer-range or mixed-composition neighborhood is the intended model. D6
 remains blocked.
+## #8 [G5] — same-direction neighborhood trace
+
+The composition probe classified positive capacity endpoints by whether any
+neighbor carried capacity in the same resource direction. This separates
+same-resource clustering from simple neighborhood sparsity.
+
+```text
+D5B composition=Legacy seeds=8 years=-2000..0 genesis_scale=8 attempts=76661 eligible_partner_opportunities=2318 typed_neighbor_matches=4 positive_capacity_endpoints_with_any_neighbor=5317 positive_capacity_endpoints_with_same_direction_neighbor=3414 positive_capacity_endpoints_with_complementary_neighbor=4 reciprocal_capacity_requests=4 positive_surpluses=662053 positive_shortfalls=76661 raw_positive_capacities=50231 positive_capacities=45077 capacity_eliminated_by_reservation=5154 capacity_blocked_by_surplus=31584 capacity_blocked_by_shortfall=616976 capacity_blocked_by_both=45083 declared_proposals=2 funded_proposals=2 positive_delivery_records=4 selected_counterparties=1 positive_deliveries=1 distinct_positive_pairs=1 recurring_identities=472 shortfall_sum_a=13914.75271289668 shortfall_sum_b=19679.112742104287 verdicts={"MixedOrUnderpowered": 8}
+D5B composition=Midpoint seeds=8 years=-2000..0 genesis_scale=8 attempts=138691 eligible_partner_opportunities=1188 typed_neighbor_matches=6 positive_capacity_endpoints_with_any_neighbor=16282 positive_capacity_endpoints_with_same_direction_neighbor=12517 positive_capacity_endpoints_with_complementary_neighbor=5 reciprocal_capacity_requests=6 positive_surpluses=544014 positive_shortfalls=138690 raw_positive_capacities=114533 positive_capacities=110886 capacity_eliminated_by_reservation=3647 capacity_blocked_by_surplus=27804 capacity_blocked_by_shortfall=433128 capacity_blocked_by_both=110886 declared_proposals=3 funded_proposals=3 positive_delivery_records=6 selected_counterparties=0 positive_deliveries=0 distinct_positive_pairs=0 recurring_identities=426 shortfall_sum_a=84448.71914909028 shortfall_sum_b=1155.9804319460811 verdicts={"MixedOrUnderpowered": 8}
+D5B composition=TerrainOnly seeds=8 years=-2000..0 genesis_scale=8 attempts=302151 eligible_partner_opportunities=660 typed_neighbor_matches=0 positive_capacity_endpoints_with_any_neighbor=43378 positive_capacity_endpoints_with_same_direction_neighbor=37426 positive_capacity_endpoints_with_complementary_neighbor=0 reciprocal_capacity_requests=0 positive_surpluses=354585 positive_shortfalls=302151 raw_positive_capacities=279200 positive_capacities=277271 capacity_eliminated_by_reservation=1929 capacity_blocked_by_surplus=24880 capacity_blocked_by_shortfall=77314 capacity_blocked_by_both=277271 declared_proposals=0 funded_proposals=0 positive_delivery_records=0 selected_counterparties=0 positive_deliveries=0 distinct_positive_pairs=0 recurring_identities=381 shortfall_sum_a=243642.3554288408 shortfall_sum_b=805.6470596189354 verdicts={"MixedOrUnderpowered": 8}
+```
+
+Same-direction clustering is substantial: 3,414 Legacy, 12,517 Midpoint,
+and 37,426 TerrainOnly positive-capacity endpoints have same-resource
+neighbors, while only 4, 5, and 0 have complementary neighbors. This confirms
+that the terrain-derived composition is spatially coherent but economically
+too homogeneous for local exchange. The next experiment should vary the
+composition mapping toward a balanced or locally mixed regime, with trade
+radius held fixed, before changing transport distance. D6 remains blocked.
