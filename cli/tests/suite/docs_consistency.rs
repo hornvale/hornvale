@@ -2255,7 +2255,9 @@ fn unmatched_plan_slugs() -> BTreeSet<String> {
 /// The population-layer follow-up plan (`2026-09-08-population-layers`) is
 /// intentionally recorded here as a plan without a new spec: it continues
 /// the active Murrain design rather than opening a separate campaign.
-const EXPECTED_UNMATCHED_PLAN_COUNT: usize = 55;
+/// The post-Ceiling shadow probe plan (`2026-09-11-the-staple-post-ceiling-
+/// shadow-probe`) is likewise a diagnostic task inside D5B, not a new design.
+const EXPECTED_UNMATCHED_PLAN_COUNT: usize = 56;
 
 #[test]
 fn the_unmatched_plan_count_has_not_moved() {

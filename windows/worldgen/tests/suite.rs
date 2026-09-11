@@ -219,6 +219,8 @@ mod staple_d3b_probe;
 mod staple_d4_probe;
 #[path = "suite/staple_d5_probe.rs"]
 mod staple_d5_probe;
+#[path = "suite/staple_post_ceiling_shadow.rs"]
+mod staple_post_ceiling_shadow;
 #[path = "suite/stope_variety_probe.rs"]
 mod stope_variety_probe;
 #[path = "suite/subterranean_energy_probe.rs"]
