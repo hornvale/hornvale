@@ -409,3 +409,37 @@ tree/lift/cross-domain expansion added the phase-versus-catchment matrix and
 the active-only branch; no earlier conclusion was overturned. Alternatives
 discarded: larger populations, broader static composition, and radius-only
 expansion.
+
+## #17 [G5] — authored terrain resources versus D2 exchange inputs
+
+To test whether “more crops, products, ores, and minerals” was simply missing
+physical variety, the independent-import pulse arm was joined against the
+already-authored terrain and climate readouts at settlement sites. The world
+already exposes crop and deposit variety without any new content:
+
+```text
+seed=1  active_adequate=13  adequate_with_crop=13  adequate_with_deposit=10  crop_kinds=5  deposit_kinds=3
+seed=2  active_adequate=15  adequate_with_crop=14  adequate_with_deposit=13  crop_kinds=5  deposit_kinds=2
+seed=3  active_adequate=36  adequate_with_crop=28  adequate_with_deposit=21  crop_kinds=4  deposit_kinds=1
+seed=4  active_adequate=35  adequate_with_crop=35  adequate_with_deposit=4   crop_kinds=3  deposit_kinds=2
+seed=5  active_adequate=5   adequate_with_crop=5   adequate_with_deposit=2   crop_kinds=2  deposit_kinds=1
+seed=6  active_adequate=6   adequate_with_crop=6   adequate_with_deposit=3   crop_kinds=1  deposit_kinds=1
+seed=7  active_adequate=9   adequate_with_crop=9   adequate_with_deposit=3   crop_kinds=2  deposit_kinds=1
+seed=8  active_adequate=7   adequate_with_crop=7   adequate_with_deposit=6   crop_kinds=3  deposit_kinds=3
+```
+
+These are physical terrain facts, not D2 trade goods. D2 currently collapses
+subsistence production into exactly two generic typed stocks, A and B; crop
+identity, commodity identity, and deposit richness do not enter its production,
+inventory, demand, or exchange clearing. Therefore adding more names to the
+crop/commodity catalog alone would not change the D5 evidence. The existing
+active-adequacy result already proves that the two-stock layer can generate
+the required flow shape once independent imports and active-flow pooling are
+allowed. More material categories become relevant only as a coupled model
+change that wires them through production, storage, demand, and exchange.
+
+Decision: do not widen the terrain commodity roster as a D5 fix. Preserve the
+existing authored crop/ore richness and pursue the recurrence-aware observation
+probe first. Ideonomy passes / overturns: 1 / 0; the terrain-resource census
+confirmed the materiality distinction but did not overturn the observation
+root cause. D6 remains blocked under the current zero-phase contract.

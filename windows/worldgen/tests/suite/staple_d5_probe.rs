@@ -2374,3 +2374,75 @@ fn staple_d5b_population_scale_active_readout() {
         );
     }
 }
+
+#[test]
+/// claim: readout(off-gate, independent typed imports plus CommunityPulseMix;
+/// joins active adequacy to the already-authored crop and deposit fields at
+/// settlement sites; ignored because this is a campaign-scale diagnostic)
+#[ignore = "probe: D5B terrain resource richness readout"]
+fn staple_d5b_terrain_resource_readout() {
+    for seed in PROBE_SEEDS {
+        let built = build_live_span_with_genesis_scale_and_exchange_and_composition(
+            seed,
+            -2000.0,
+            0.0,
+            8.0,
+            ExchangeTreatment::EnabledIndependentImports,
+            SubsistenceCompositionTreatment::CommunityPulseMix,
+        );
+        let terrain = hornvale_worldgen::terrain_of(&built.world).expect("terrain reconstructs");
+        let climate = hornvale_worldgen::climate_from(&built.world, &terrain)
+            .expect("climate reconstructs from terrain");
+        let mut by_community = BTreeMap::<BakeId, Vec<&DiagnosticPortfolioWindowWitness>>::new();
+        for witness in &built.history.diagnostic_portfolio_windows {
+            by_community
+                .entry(witness.community)
+                .or_default()
+                .push(witness);
+        }
+
+        let mut crop_sites = BTreeSet::new();
+        let mut deposit_sites = BTreeSet::new();
+        let mut active_identities = 0usize;
+        let mut active_adequate = 0usize;
+        let mut adequate_with_crop = 0usize;
+        let mut adequate_with_deposit = 0usize;
+        for rows in by_community.values() {
+            let Some(profile) = aggregate_identity_profile_filtered(rows, true) else {
+                continue;
+            };
+            let site = rows[0].site;
+            let has_crop = hornvale_climate::crop_at(
+                climate.biome_expr_at(site).formation,
+                climate.mean_temperature_at(site),
+                climate.moisture_at(site),
+            )
+            .inspect(|crop| {
+                crop_sites.insert(crop.concept_name());
+            })
+            .is_some();
+            let has_deposit =
+                hornvale_worldgen::deposit_of(&terrain, &climate, terrain.geosphere(), site)
+                    .inspect(|deposit| {
+                        deposit_sites.insert(deposit.commodity);
+                    })
+                    .is_some();
+            let adequate =
+                d5_convergence_evidence(&profile).branches == [D5EvidenceBranch::Adequate];
+            active_identities += 1;
+            active_adequate += usize::from(adequate);
+            adequate_with_crop += usize::from(adequate && has_crop);
+            adequate_with_deposit += usize::from(adequate && has_deposit);
+        }
+        println!(
+            "D5B terrain_resources seed={} active_identities={} active_adequate={} adequate_with_crop={} adequate_with_deposit={} crop_kinds={} deposit_kinds={}",
+            seed,
+            active_identities,
+            active_adequate,
+            adequate_with_crop,
+            adequate_with_deposit,
+            crop_sites.len(),
+            deposit_sites.len(),
+        );
+    }
+}
