@@ -1019,8 +1019,8 @@ pub enum ExchangeTreatment {
 /// Opt-in composition rule for D2's typed subsistence production.
 ///
 /// The legacy arm is the default and retains the pre-D5B amplitude partition
-/// exactly. The other two arms are diagnostic treatments derived from the
-/// existing river-proximity field; they add no persisted state or random draw.
+/// exactly. The other arms are diagnostic treatments; they add no persisted
+/// state or random draw.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum SubsistenceCompositionTreatment {
     /// Preserve the pre-D5B amplitude partition exactly (`lambda = 0`).
@@ -1030,10 +1030,13 @@ pub enum SubsistenceCompositionTreatment {
     Midpoint,
     /// Derive composition only from terrain (`lambda = 1`).
     TerrainOnly,
+    /// Deliberately alternate resource direction by site identity to test
+    /// whether local mixing, rather than transport, unlocks exchange.
+    SpatialMix,
 }
 
 impl SubsistenceCompositionTreatment {
-    /// Resolve one of the three preregistered treatment arms.
+    /// Resolve one of the preregistered lambda treatment arms.
     ///
     /// The rejected value is returned unchanged so a diagnostic caller can
     /// report the unsupported input without widening the accepted surface.
@@ -1827,11 +1830,22 @@ const SUBSISTENCE_A_BASKET_SHARE: f64 = 0.5;
 /// exact, and adding the two stored `f64` components reconstructs `total`
 /// bit-for-bit. Signed zero is canonicalized at the boundary so the finite
 /// non-negative domain has one zero representation.
+#[allow(dead_code)]
 fn partition_subsistence_production(
     total: f64,
     curve: Curve,
     treatment: SubsistenceCompositionTreatment,
     river_proximity: f64,
+) -> SubsistenceInventory {
+    partition_subsistence_production_at_site(total, curve, treatment, river_proximity, Vertex(0))
+}
+
+fn partition_subsistence_production_at_site(
+    total: f64,
+    curve: Curve,
+    treatment: SubsistenceCompositionTreatment,
+    river_proximity: f64,
+    site: Vertex,
 ) -> SubsistenceInventory {
     debug_assert!(total.is_finite() && total >= 0.0);
     let total = if total == 0.0 { 0.0 } else { total };
@@ -1846,6 +1860,13 @@ fn partition_subsistence_production(
         SubsistenceCompositionTreatment::TerrainOnly => {
             debug_assert!((0.0..=1.0).contains(&river_proximity));
             1.0 - river_proximity
+        }
+        SubsistenceCompositionTreatment::SpatialMix => {
+            if site.0.is_multiple_of(2) {
+                0.8
+            } else {
+                0.2
+            }
         }
     };
     let inventory = if a_share <= 0.5 {
@@ -5442,11 +5463,12 @@ impl<'a> Bake<'a> {
             let total = self.eff_capacity(era, community.site, community.people_idx)
                 * PHASES_PER_YEAR as f64
                 * shares[idx][phase];
-            let production = partition_subsistence_production(
+            let production = partition_subsistence_production_at_site(
                 total,
                 community.curve,
                 self.subsistence_composition,
                 *self.river_prox.get(community.site),
+                community.site,
             );
             self.portfolio_diagnostics[idx].record_production(phase, production.quantities);
             self.communities[idx].subsistence =
@@ -9024,6 +9046,13 @@ mod tests {
             SubsistenceCompositionTreatment::TerrainOnly,
             0.75,
         );
+        let spatial_mix = partition_subsistence_production_at_site(
+            total,
+            curve,
+            SubsistenceCompositionTreatment::SpatialMix,
+            0.75,
+            Vertex(1),
+        );
 
         assert_eq!(
             midpoint.quantities.map(f64::to_bits),
@@ -9032,6 +9061,10 @@ mod tests {
         assert_eq!(
             terrain_only.quantities.map(f64::to_bits),
             [10.0_f64.to_bits(), 30.0_f64.to_bits()]
+        );
+        assert_eq!(
+            spatial_mix.quantities.map(f64::to_bits),
+            [8.0_f64.to_bits(), 32.0_f64.to_bits()]
         );
     }
 

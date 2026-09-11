@@ -1526,6 +1526,7 @@ fn staple_d5b_composition_intervention_readout() {
         SubsistenceCompositionTreatment::Legacy,
         SubsistenceCompositionTreatment::Midpoint,
         SubsistenceCompositionTreatment::TerrainOnly,
+        SubsistenceCompositionTreatment::SpatialMix,
     ] {
         let mut eligible_partners = 0usize;
         let mut positive_deliveries = 0usize;

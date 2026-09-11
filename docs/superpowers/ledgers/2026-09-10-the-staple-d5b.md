@@ -193,3 +193,24 @@ that the terrain-derived composition is spatially coherent but economically
 too homogeneous for local exchange. The next experiment should vary the
 composition mapping toward a balanced or locally mixed regime, with trade
 radius held fixed, before changing transport distance. D6 remains blocked.
+
+## #9 [G5] — deterministic spatial-mix treatment
+
+The next intervention held terrain, population, production total, and trade
+radius fixed while assigning a deliberately mixed 80/20 resource split by
+site identity parity. It is a diagnostic counterfactual, not a proposed
+default: its purpose is to test whether local resource complementarity is
+causal.
+
+```text
+D5B composition=SpatialMix seeds=8 years=-2000..0 genesis_scale=8 attempts=191794 eligible_partner_opportunities=516 typed_neighbor_matches=23772 positive_capacity_endpoints_with_any_neighbor=32059 positive_capacity_endpoints_with_same_direction_neighbor=12637 positive_capacity_endpoints_with_complementary_neighbor=20811 reciprocal_capacity_requests=23772 positive_surpluses=457919 positive_shortfalls=188833 raw_positive_capacities=165221 positive_capacities=161995 capacity_eliminated_by_reservation=3226 capacity_blocked_by_surplus=26838 capacity_blocked_by_shortfall=295924 capacity_blocked_by_both=161995 declared_proposals=11886 funded_proposals=11886 positive_delivery_records=23772 selected_counterparties=22542 positive_deliveries=22542 distinct_positive_pairs=130 recurring_identities=354 shortfall_sum_a=49076.82352720769 shortfall_sum_b=62586.70760104856 verdicts={"MixedOrUnderpowered": 8}
+```
+
+SpatialMix increased typed-neighbor matches from 4–6 in the controls to
+23,772, and produced 11,886 funded proposals and 22,542 positive deliveries.
+That is strong causal evidence that local resource complementarity is the
+exchange bottleneck, not the exchange mechanism or transport radius. However,
+all eight seeds still remained `MixedOrUnderpowered`; the treatment improves
+exchange activity but does not yet satisfy D5’s adequacy criteria. The next
+step is to diagnose which adequacy clause remains false under SpatialMix
+before choosing a less artificial production mapping. D6 remains blocked.
