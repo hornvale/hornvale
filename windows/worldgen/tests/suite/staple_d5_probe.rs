@@ -8,13 +8,13 @@ use hornvale_kernel::{Seed, Vertex};
 use hornvale_terrain::TerrainPins;
 use hornvale_worldgen::{
     BakeId, D4Availability, D4MechanismAvailability, D5ApexVerdict, D5ControlValues,
-    D5EvidenceBranch, D5FlowProvenance, D5FlowVector, D5ObservationAvailability, D5PhaseRecord,
-    D5Recurrence, D5RegimeEvidence, D5SettlementProfile, DiagnosticPortfolioPhase,
-    DiagnosticPortfolioPhaseDebt, DiagnosticPortfolioValues, DiagnosticPortfolioWindowWitness,
-    DiagnosticPortfolioWitness, ExchangeAttempt, ExchangeStatus, ExchangeTreatment,
-    ExchangeTreatmentBuild, SettlementPins, SubsistenceCompositionTreatment, SubsistenceResource,
-    WorldComponents, build_world_with_exchange_treatment, d5_apex_verdict, d5_compare_peers,
-    d5_convergence_evidence,
+    D5EvidenceBranch, D5FlowProvenance, D5FlowVector, D5ObservationAvailability,
+    D5PhaseCompleteness, D5PhaseRecord, D5Recurrence, D5RegimeEvidence, D5SettlementProfile,
+    DiagnosticPortfolioPhase, DiagnosticPortfolioPhaseDebt, DiagnosticPortfolioValues,
+    DiagnosticPortfolioWindowWitness, DiagnosticPortfolioWitness, ExchangeAttempt, ExchangeStatus,
+    ExchangeTreatment, ExchangeTreatmentBuild, SettlementPins, SubsistenceCompositionTreatment,
+    SubsistenceResource, WorldComponents, build_world_with_exchange_treatment, d5_apex_verdict,
+    d5_compare_peers, d5_convergence_evidence,
 };
 
 const PROBE_SEEDS: std::ops::RangeInclusive<u64> = 1..=8;
@@ -99,19 +99,14 @@ fn profile_from_window_witness(witness: &DiagnosticPortfolioWindowWitness) -> Wi
         .iter()
         .map(|phase| {
             let (raw, _) = flow_from_phase(witness.community, phase);
-            D5PhaseRecord {
-                phase: phase.phase,
-                window: witness.window as u32,
-                raw,
-                completeness: D5ObservationAvailability::Available,
-            }
+            record_from_complete_phase(phase, u32::from(witness.window), raw)
         })
         .collect();
     phase_records.extend(witness.incomplete_phases.iter().map(|debt| D5PhaseRecord {
         phase: debt.phase,
         window: witness.window as u32,
         raw: D5FlowVector::zero(),
-        completeness: D5ObservationAvailability::Incomplete,
+        completeness: D5PhaseCompleteness::Incomplete,
     }));
     WindowProfile {
         window: witness.window,
@@ -325,7 +320,7 @@ fn profile(id: u64, raw: D5FlowVector, phases: &[(u16, D5FlowVector)]) -> D5Sett
                 phase: *phase,
                 window: window as u32,
                 raw: *raw,
-                completeness: D5ObservationAvailability::Available,
+                completeness: D5PhaseCompleteness::Complete,
             })
             .collect(),
         provenance: D5FlowProvenance {
@@ -386,6 +381,38 @@ fn resource_index(resource: hornvale_worldgen::SubsistenceResource) -> usize {
     match resource {
         hornvale_worldgen::SubsistenceResource::A => 0,
         hornvale_worldgen::SubsistenceResource::B => 1,
+    }
+}
+
+/// D4's phase accumulator emits this type only after observing production,
+/// exchange clearing, and shortfall. That proof, plus observed zero flow,
+/// licenses quiescence; a default vector alone never does. Debt is converted
+/// separately and is never passed through this complete-phase adapter.
+fn record_from_complete_phase(
+    phase: &DiagnosticPortfolioPhase,
+    window: u32,
+    raw: D5FlowVector,
+) -> D5PhaseRecord {
+    let core_mechanisms_available = [
+        phase.mechanism_availability.realized_output,
+        phase.mechanism_availability.voluntary_exchange,
+        phase.mechanism_availability.imports,
+        phase.mechanism_availability.shortfall,
+    ]
+    .into_iter()
+    .all(|availability| availability == D4Availability::Available);
+    let completeness = if !core_mechanisms_available {
+        D5PhaseCompleteness::Unavailable
+    } else if raw == D5FlowVector::zero() {
+        D5PhaseCompleteness::Quiescent
+    } else {
+        D5PhaseCompleteness::Complete
+    };
+    D5PhaseRecord {
+        phase: phase.phase,
+        window,
+        raw,
+        completeness,
     }
 }
 
@@ -484,13 +511,18 @@ fn aggregate_window_profile(
                 source_sets[resource_index(attempt.resource)].insert(counterparty);
             }
         }
-        phase_records.push(D5PhaseRecord {
-            phase: phase.phase,
-            window: witness.window as u32,
-            raw: phase_raw,
-            completeness: D5ObservationAvailability::Available,
-        });
+        phase_records.push(record_from_complete_phase(
+            phase,
+            u32::from(witness.window),
+            phase_raw,
+        ));
     }
+    phase_records.extend(witness.incomplete_phases.iter().map(|debt| D5PhaseRecord {
+        phase: debt.phase,
+        window: u32::from(witness.window),
+        raw: D5FlowVector::zero(),
+        completeness: D5PhaseCompleteness::Incomplete,
+    }));
     raw.inbound_source_counts = [source_sets[0].len(), source_sets[1].len()];
     raw.inbound_distinct_source_count = source_sets.iter().flatten().count();
     provenance.voluntary.inbound_source_counts = raw.inbound_source_counts;
@@ -560,21 +592,26 @@ fn aggregate_identity_profile_filtered(
                     source_sets[resource_index(attempt.resource)].insert(counterparty);
                 }
             }
-            if !active_only
-                || phase_raw
-                    .inbound_magnitudes
-                    .iter()
-                    .chain(phase_raw.outbound_magnitudes.iter())
-                    .sum::<f64>()
-                    > 0.0
-            {
-                phase_records.push(D5PhaseRecord {
-                    phase: phase.phase,
-                    window: u32::from(witness.window),
-                    raw: phase_raw,
-                    completeness: D5ObservationAvailability::Available,
-                });
+            let record = record_from_complete_phase(phase, u32::from(witness.window), phase_raw);
+            if !active_only || record.completeness != D5PhaseCompleteness::Quiescent {
+                phase_records.push(record);
             }
+        }
+        phase_records.extend(witness.incomplete_phases.iter().map(|debt| D5PhaseRecord {
+            phase: debt.phase,
+            window: u32::from(witness.window),
+            raw: D5FlowVector::zero(),
+            completeness: D5PhaseCompleteness::Incomplete,
+        }));
+        if witness.phases.is_empty() && witness.incomplete_phases.is_empty() {
+            // An empty capture is missing evidence, not a fully observed
+            // no-episode phase; later activity must not erase this window.
+            phase_records.push(D5PhaseRecord {
+                phase: 0,
+                window: u32::from(witness.window),
+                raw: D5FlowVector::zero(),
+                completeness: D5PhaseCompleteness::Incomplete,
+            });
         }
     }
     if phase_records.is_empty() {
@@ -608,30 +645,6 @@ fn aggregate_identity_profile_filtered(
         phase_records,
         provenance,
     })
-}
-
-/// Aggregate active episodes while retaining explicitly recorded observation
-/// debt. This is the recurrence-aware counterfactual: a quiescent phase is
-/// omitted, but a phase known to be missing production, exchange, or shortfall
-/// evidence remains incomplete.
-fn aggregate_identity_profile_recurrence_aware(
-    witnesses: &[&DiagnosticPortfolioWindowWitness],
-) -> Option<D5SettlementProfile> {
-    let mut profile = aggregate_identity_profile_filtered(witnesses, true)?;
-    profile
-        .phase_records
-        .extend(witnesses.iter().flat_map(|witness| {
-            witness
-                .incomplete_phases
-                .iter()
-                .map(move |debt| D5PhaseRecord {
-                    phase: debt.phase,
-                    window: u32::from(witness.window),
-                    raw: D5FlowVector::zero(),
-                    completeness: D5ObservationAvailability::Incomplete,
-                })
-        }));
-    Some(profile)
 }
 
 fn catchment_sites(
@@ -720,19 +733,20 @@ fn refused_selected_counterparty_does_not_count_as_a_realized_source() {
 fn profile_from_witness(witness: &DiagnosticPortfolioWitness) -> Option<D5SettlementProfile> {
     let last = witness.phases.last()?;
     let (raw, provenance) = flow_from_phase(witness.community, last);
-    let phase_records = witness
+    let mut phase_records: Vec<_> = witness
         .phases
         .iter()
         .map(|phase| {
             let (raw, _) = flow_from_phase(witness.community, phase);
-            D5PhaseRecord {
-                phase: phase.phase,
-                window: phase.phase as u32,
-                raw,
-                completeness: D5ObservationAvailability::Available,
-            }
+            record_from_complete_phase(phase, u32::from(phase.phase), raw)
         })
         .collect();
+    phase_records.extend(witness.incomplete_phases.iter().map(|debt| D5PhaseRecord {
+        phase: debt.phase,
+        window: u32::from(debt.phase),
+        raw: D5FlowVector::zero(),
+        completeness: D5PhaseCompleteness::Incomplete,
+    }));
     let throughput = raw
         .inbound_magnitudes
         .iter()
@@ -932,15 +946,17 @@ fn filtered_multi_window_report(
         .map(|witness| {
             let mut profile = profile_from_window_witness(witness);
             profile.profile.phase_records.retain(|record| {
-                record.completeness == D5ObservationAvailability::Available
-                    && (!active_only
-                        || record
-                            .raw
-                            .inbound_magnitudes
-                            .iter()
-                            .chain(record.raw.outbound_magnitudes.iter())
-                            .sum::<f64>()
-                            > 0.0)
+                matches!(
+                    record.completeness,
+                    D5PhaseCompleteness::Complete | D5PhaseCompleteness::Quiescent
+                ) && (!active_only
+                    || record
+                        .raw
+                        .inbound_magnitudes
+                        .iter()
+                        .chain(record.raw.outbound_magnitudes.iter())
+                        .sum::<f64>()
+                        > 0.0)
             });
             profile
         })
@@ -1118,6 +1134,136 @@ fn live_window_report_from_build(seed: u64, built: ExchangeTreatmentBuild) -> Li
 }
 
 #[test]
+fn complete_d4_quiescence_uses_production_recurrence_and_retains_refusals() {
+    // Break caught: the D4 adapter cannot distinguish fully observed quiet
+    // phases from debt, or the lifetime join silently drops refused windows.
+    let quiet = DiagnosticPortfolioPhase {
+        phase: 0,
+        portfolio: DiagnosticPortfolioValues::default(),
+        exchange_attempts: Vec::new(),
+        mechanism_availability: D4MechanismAvailability::all_available(),
+    };
+    let active = DiagnosticPortfolioPhase {
+        phase: 1,
+        portfolio: DiagnosticPortfolioValues {
+            imports: [6.0, 4.0],
+            ..DiagnosticPortfolioValues::default()
+        },
+        exchange_attempts: vec![
+            ExchangeAttempt {
+                requester: BakeId(1),
+                counterparty: Some(BakeId(2)),
+                resource: SubsistenceResource::A,
+                requested: 6.0,
+                delivered: 6.0,
+                statuses: vec![ExchangeStatus::Settled],
+            },
+            ExchangeAttempt {
+                requester: BakeId(1),
+                counterparty: Some(BakeId(3)),
+                resource: SubsistenceResource::B,
+                requested: 4.0,
+                delivered: 4.0,
+                statuses: vec![ExchangeStatus::Settled],
+            },
+        ],
+        ..quiet.clone()
+    };
+    let mut witness = DiagnosticPortfolioWindowWitness {
+        window: 0,
+        observation_time: 5.0,
+        community: BakeId(1),
+        site: Vertex(0),
+        settlement_age: 5.0,
+        opportunity: hornvale_worldgen::DiagnosticPortfolioOpportunity {
+            population: 12.0,
+            productive_capacity: 4.0,
+            prior_epoch_count: 1,
+            eligible_exchange_partners: 2,
+        },
+        phases: vec![quiet.clone(), active, quiet.clone()],
+        incomplete_phases: Vec::new(),
+    };
+    let aggregate = aggregate_identity_profile(&[&witness]).unwrap();
+    assert_eq!(aggregate.phase_records.len(), 3);
+    let evidence = d5_convergence_evidence(&aggregate);
+    assert_eq!(evidence.branches, vec![D5EvidenceBranch::Adequate]);
+    assert_eq!(evidence.recurrence, D5Recurrence::Transient);
+    let window_evidence = d5_convergence_evidence(&aggregate_window_profile(&witness).unwrap());
+    assert_eq!(window_evidence.branches, vec![D5EvidenceBranch::Adequate]);
+    assert_eq!(window_evidence.recurrence, D5Recurrence::Transient);
+    assert_eq!(
+        d5_convergence_evidence(&profile_from_window_witness(&witness).profile).recurrence,
+        D5Recurrence::Transient
+    );
+
+    for (production_observed, exchange_observed, shortfall_observed) in [
+        (false, true, true),
+        (true, false, true),
+        (true, true, false),
+    ] {
+        witness.incomplete_phases = vec![DiagnosticPortfolioPhaseDebt {
+            phase: 2,
+            production_observed,
+            exchange_observed,
+            shortfall_observed,
+        }];
+        for profile in [
+            aggregate_identity_profile(&[&witness]).unwrap(),
+            aggregate_window_profile(&witness).unwrap(),
+            profile_from_witness(&DiagnosticPortfolioWitness {
+                community: witness.community,
+                site: witness.site,
+                phases: witness.phases.clone(),
+                incomplete_phases: witness.incomplete_phases.clone(),
+            })
+            .unwrap(),
+        ] {
+            let evidence = d5_convergence_evidence(&profile);
+            assert!(evidence.branches.contains(&D5EvidenceBranch::Incomplete));
+            assert_eq!(evidence.recurrence, D5Recurrence::Incomplete);
+        }
+    }
+    witness.incomplete_phases.clear();
+    witness.phases[0].mechanism_availability.imports =
+        D4Availability::Debt(hornvale_worldgen::D4AxisDebt::Temporal);
+    let evidence = d5_convergence_evidence(&aggregate_identity_profile(&[&witness]).unwrap());
+    assert!(evidence.branches.contains(&D5EvidenceBranch::Unavailable));
+    assert_eq!(evidence.recurrence, D5Recurrence::Incomplete);
+
+    witness.phases[0].mechanism_availability.voluntary_exchange =
+        D4Availability::Debt(hornvale_worldgen::D4AxisDebt::Temporal);
+    let evidence = d5_convergence_evidence(&aggregate_identity_profile(&[&witness]).unwrap());
+    assert!(evidence.branches.contains(&D5EvidenceBranch::Unavailable));
+    assert_eq!(evidence.recurrence, D5Recurrence::Incomplete);
+
+    witness.phases[0] = quiet.clone();
+    let mut empty = witness.clone();
+    empty.window = 1;
+    empty.phases.clear();
+    let evidence =
+        d5_convergence_evidence(&aggregate_identity_profile(&[&witness, &empty]).unwrap());
+    assert!(evidence.branches.contains(&D5EvidenceBranch::Incomplete));
+    assert_eq!(evidence.recurrence, D5Recurrence::Incomplete);
+
+    witness.phases = vec![quiet];
+    let profile = aggregate_identity_profile(&[&witness]).unwrap();
+    let evidence = d5_convergence_evidence(&profile);
+    assert!(evidence.branches.contains(&D5EvidenceBranch::Zero));
+    assert!(!evidence.branches.contains(&D5EvidenceBranch::Incomplete));
+    assert!(!evidence.branches.contains(&D5EvidenceBranch::Adequate));
+    assert_eq!(
+        d5_apex_verdict(
+            &d5_compare_peers(&[profile]),
+            D5RegimeEvidence {
+                distinct_regimes: 0
+            }
+        ),
+        D5ApexVerdict::MixedOrUnderpowered
+    );
+}
+
+#[test]
 fn fixture_branches_keep_empty_zero_isolated_and_coercive_explicit() {
     let zero = profile(1, D5FlowVector::zero(), &[(0, D5FlowVector::zero())]);
     let coerced_raw = flow([6.0, 4.0], [3, 2], 5);
@@ -1165,25 +1311,25 @@ fn fixture_distinguishes_same_phase_and_cross_phase_recurrence() {
             phase: 0,
             window: 0,
             raw: apex,
-            completeness: D5ObservationAvailability::Available,
+            completeness: D5PhaseCompleteness::Complete,
         },
         D5PhaseRecord {
             phase: 1,
             window: 1,
             raw: peer,
-            completeness: D5ObservationAvailability::Available,
+            completeness: D5PhaseCompleteness::Complete,
         },
         D5PhaseRecord {
             phase: 0,
             window: 2,
             raw: apex,
-            completeness: D5ObservationAvailability::Available,
+            completeness: D5PhaseCompleteness::Complete,
         },
         D5PhaseRecord {
             phase: 1,
             window: 3,
             raw: peer,
-            completeness: D5ObservationAvailability::Available,
+            completeness: D5PhaseCompleteness::Complete,
         },
     ];
     same_phase[1].phase_records = same_phase[0].phase_records.clone();
@@ -1199,13 +1345,13 @@ fn fixture_distinguishes_same_phase_and_cross_phase_recurrence() {
                 phase: 0,
                 window: 0,
                 raw: item.raw,
-                completeness: D5ObservationAvailability::Available,
+                completeness: D5PhaseCompleteness::Complete,
             },
             D5PhaseRecord {
                 phase: 1,
                 window: 1,
                 raw: item.raw,
-                completeness: D5ObservationAvailability::Available,
+                completeness: D5PhaseCompleteness::Complete,
             },
         ];
     }
@@ -1349,7 +1495,7 @@ fn windowed_reduction_keeps_incomplete_early_window_out_of_later_adequacy() {
                 phase: 0,
                 window: 0,
                 raw,
-                completeness: D5ObservationAvailability::Incomplete,
+                completeness: D5PhaseCompleteness::Incomplete,
             }],
             ..profile(1, raw, &[])
         },
@@ -2347,9 +2493,9 @@ fn staple_d5b_pooling_matrix_readout() {
 
 #[test]
 /// claim: readout(off-gate, independent typed imports plus CommunityPulseMix;
-/// compares the current lifetime reducer with a recurrence-aware reducer that
-/// drops quiescent phases but retains explicit incomplete-phase debt; ignored
-/// because this is a campaign-scale diagnostic)
+/// reports production recurrence semantics over all complete phases, with
+/// quiescent records and incomplete debt retained; ignored because this is
+/// a campaign-scale diagnostic)
 #[ignore = "probe: D5B recurrence-aware observation semantics"]
 fn staple_d5b_recurrence_aware_observation_readout() {
     for seed in PROBE_SEEDS {
@@ -2368,83 +2514,54 @@ fn staple_d5b_recurrence_aware_observation_readout() {
                 .or_default()
                 .push(witness);
         }
-
-        let mut current_profiles = Vec::new();
-        let mut recurrence_profiles = Vec::new();
-        let mut current_branches = BTreeMap::<String, usize>::new();
-        let mut recurrence_branches = BTreeMap::<String, usize>::new();
-        let mut current_zero_records = 0usize;
-        let mut recurrence_debt_records = 0usize;
-        let mut current_adequate = 0usize;
-        let mut recurrence_adequate = 0usize;
-
-        for rows in by_community.values() {
-            if let Some(profile) = aggregate_identity_profile(rows) {
-                current_zero_records += profile
-                    .phase_records
-                    .iter()
-                    .filter(|record| {
-                        record.completeness == D5ObservationAvailability::Available
-                            && record
-                                .raw
-                                .inbound_magnitudes
-                                .iter()
-                                .chain(record.raw.outbound_magnitudes.iter())
-                                .sum::<f64>()
-                                == 0.0
-                    })
-                    .count();
-                let evidence = d5_convergence_evidence(&profile);
-                for branch in &evidence.branches {
-                    *current_branches.entry(format!("{branch:?}")).or_default() += 1;
-                }
-                current_adequate += usize::from(evidence.branches == [D5EvidenceBranch::Adequate]);
-                current_profiles.push(profile);
+        let profiles = by_community
+            .values()
+            .filter_map(|rows| aggregate_identity_profile(rows))
+            .collect::<Vec<_>>();
+        let mut branches = BTreeMap::<String, usize>::new();
+        let mut adequate = 0usize;
+        for profile in &profiles {
+            let evidence = d5_convergence_evidence(profile);
+            for branch in &evidence.branches {
+                *branches.entry(format!("{branch:?}")).or_default() += 1;
             }
-            if let Some(profile) = aggregate_identity_profile_recurrence_aware(rows) {
-                recurrence_debt_records += profile
-                    .phase_records
-                    .iter()
-                    .filter(|record| record.completeness == D5ObservationAvailability::Incomplete)
-                    .count();
-                let evidence = d5_convergence_evidence(&profile);
-                for branch in &evidence.branches {
-                    *recurrence_branches
-                        .entry(format!("{branch:?}"))
-                        .or_default() += 1;
-                }
-                recurrence_adequate +=
-                    usize::from(evidence.branches == [D5EvidenceBranch::Adequate]);
-                recurrence_profiles.push(profile);
-            }
+            adequate += usize::from(evidence.branches == [D5EvidenceBranch::Adequate]);
         }
-
-        let recurrence_regimes = recurrence_profiles
+        let records = profiles
             .iter()
-            .flat_map(|profile| profile.phase_records.iter().map(|record| record.phase))
+            .flat_map(|profile| &profile.phase_records)
+            .collect::<Vec<_>>();
+        let quiescent_records = records
+            .iter()
+            .filter(|record| record.completeness == D5PhaseCompleteness::Quiescent)
+            .count();
+        let incomplete_records = records
+            .iter()
+            .filter(|record| record.completeness == D5PhaseCompleteness::Incomplete)
+            .count();
+        let regimes = records
+            .iter()
+            .filter(|record| record.completeness == D5PhaseCompleteness::Complete)
+            .map(|record| record.phase)
             .collect::<BTreeSet<_>>()
             .len();
-        let recurrence_evidence = d5_compare_peers(&recurrence_profiles);
-        let recurrence_verdict = d5_apex_verdict(
-            &recurrence_evidence,
+        let evidence = d5_compare_peers(&profiles);
+        let verdict = d5_apex_verdict(
+            &evidence,
             D5RegimeEvidence {
-                distinct_regimes: recurrence_regimes,
+                distinct_regimes: regimes,
             },
         );
-
         println!(
-            "D5B recurrence_observation seed={} identities={} current_profiles={} recurrence_profiles={} current_zero_records={} recurrence_debt_records={} current_adequate={} recurrence_adequate={} recurrence_verdict={:?} current_branches={:?} recurrence_branches={:?}",
+            "D5B recurrence_observation seed={} identities={} profiles={} quiescent_records={} incomplete_records={} adequate={} verdict={:?} branches={:?}",
             seed,
             by_community.len(),
-            current_profiles.len(),
-            recurrence_profiles.len(),
-            current_zero_records,
-            recurrence_debt_records,
-            current_adequate,
-            recurrence_adequate,
-            recurrence_verdict,
-            current_branches,
-            recurrence_branches,
+            profiles.len(),
+            quiescent_records,
+            incomplete_records,
+            adequate,
+            verdict,
+            branches,
         );
     }
 }

@@ -56,6 +56,13 @@ impl D5FlowVector {
         self.magnitudes().iter().sum()
     }
 
+    fn has_no_flow_or_counterparties(self) -> bool {
+        self.magnitudes() == [0.0; 4]
+            && self.inbound_source_counts == [0; 2]
+            && self.inbound_distinct_source_count == 0
+            && self.outbound_destination_counts == [0; 2]
+    }
+
     fn is_well_formed(self) -> bool {
         self.magnitudes()
             .iter()
@@ -152,14 +159,33 @@ impl D5FlowProvenance {
     }
 }
 
-/// Whether a caller observed a required channel or complete window.
+/// Whether a caller observed a required channel.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum D5ObservationAvailability {
-    /// The channel or window was observed completely.
+    /// The channel was observed completely.
     Available,
     /// A required part of the observation window is incomplete.
     Incomplete,
     /// The current trace cannot provide the required channel.
+    Unavailable,
+}
+
+/// Completeness of a phase, separate from availability of its flow channels.
+///
+/// A channel's observed zero cannot prove that production, exchange clearing,
+/// and shortfall were all observed. Only a producer with that full-phase
+/// evidence may label a no-flow phase `Quiescent` (D4 captures such phases
+/// separately from `DiagnosticPortfolioPhaseDebt`). Keeping this state out of
+/// channel availability prevents numeric zero from silently forgiving debt.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum D5PhaseCompleteness {
+    /// An observed phase offered as flow evidence; zero is still underpowered.
+    Complete,
+    /// Fully observed phase with no realized flow or counterparties.
+    Quiescent,
+    /// A required part of the phase was not observed.
+    Incomplete,
+    /// The trace cannot supply the required window.
     Unavailable,
 }
 
@@ -174,7 +200,21 @@ pub struct D5PhaseRecord {
     /// Unmodified typed flow observation for this window.
     pub raw: D5FlowVector,
     /// Whether this complete-window record can contribute evidence.
-    pub completeness: D5ObservationAvailability,
+    pub completeness: D5PhaseCompleteness,
+}
+
+impl D5PhaseRecord {
+    fn is_quiescent(self) -> bool {
+        self.completeness == D5PhaseCompleteness::Quiescent
+            && self.raw.has_no_flow_or_counterparties()
+            && self.raw.all_channels_available()
+    }
+
+    fn is_well_formed(self) -> bool {
+        self.raw.is_well_formed()
+            && (self.completeness != D5PhaseCompleteness::Quiescent
+                || self.raw.has_no_flow_or_counterparties())
+    }
 }
 
 /// One prepared settlement observation; never a city or specialization label.
@@ -292,11 +332,19 @@ pub enum D5ApexVerdict {
 }
 
 fn recurrence_of(records: &[D5PhaseRecord]) -> D5Recurrence {
+    // Retain the records alongside their signatures: filtering signatures
+    // alone would compare them against the wrong phase identities. A quiet
+    // interval is not an episode and cannot manufacture recurrence. Invalid
+    // quiescent claims and unavailable channels stay in the refusal path.
+    let records: Vec<_> = records
+        .iter()
+        .filter(|record| !record.is_quiescent())
+        .collect();
     let signatures: Option<Vec<_>> = records
         .iter()
         .map(|record| {
-            (record.completeness == D5ObservationAvailability::Available
-                && record.raw.is_well_formed()
+            (record.completeness == D5PhaseCompleteness::Complete
+                && record.is_well_formed()
                 && record.raw.all_channels_available())
             .then(|| record.raw.normalized())
             .flatten()
@@ -369,7 +417,7 @@ pub fn d5_convergence_evidence(profile: &D5SettlementProfile) -> D5ConvergenceEv
         && profile
             .phase_records
             .iter()
-            .all(|record| record.raw.is_well_formed());
+            .all(|record| record.is_well_formed());
     let normalized = well_formed.then(|| profile.raw.normalized()).flatten();
     let recurrence = recurrence_of(&profile.phase_records);
     let mut branches = Vec::new();
@@ -397,14 +445,17 @@ pub fn d5_convergence_evidence(profile: &D5SettlementProfile) -> D5ConvergenceEv
     let has_unavailable_window = profile
         .phase_records
         .iter()
-        .any(|record| record.completeness == D5ObservationAvailability::Unavailable);
+        .any(|record| record.completeness == D5PhaseCompleteness::Unavailable);
     let has_incomplete_window = profile.phase_records.is_empty()
         || profile
             .phase_records
             .iter()
-            .any(|record| record.completeness == D5ObservationAvailability::Incomplete);
+            .any(|record| record.completeness == D5PhaseCompleteness::Incomplete)
+        // A positive snapshot still needs a realized episode in its history.
+        // A wholly quiescent profile instead retains the explicit Zero branch.
+        || (normalized.is_some() && profile.phase_records.iter().all(|record| record.is_quiescent()));
     let has_zero_window = profile.phase_records.iter().any(|record| {
-        record.completeness == D5ObservationAvailability::Available
+        record.completeness == D5PhaseCompleteness::Complete
             && record.raw.all_channels_available()
             && record.raw.magnitude_total() == 0.0
     });
@@ -722,7 +773,7 @@ mod tests {
                 phase: 0,
                 window: 0,
                 raw,
-                completeness: D5ObservationAvailability::Available,
+                completeness: D5PhaseCompleteness::Complete,
             }],
             provenance,
         }
@@ -736,6 +787,141 @@ mod tests {
         D5FlowProvenance {
             voluntary: raw,
             ..D5FlowProvenance::default()
+        }
+    }
+
+    #[test]
+    fn quiescent_phases_do_not_poison_or_manufacture_recurrence() {
+        // Break caught: no-episode phases poison adequacy, count as episodes,
+        // or shift phase identities when recurrence signatures are filtered.
+        let raw = flow([6.0, 4.0], [3.0, 2.0], [3, 2]);
+        let mut observed = profile(1, raw, voluntary(raw), controls(10.0));
+        let quiet = D5PhaseRecord {
+            phase: 9,
+            window: 1,
+            raw: D5FlowVector::zero(),
+            completeness: D5PhaseCompleteness::Quiescent,
+        };
+        observed.phase_records.insert(0, quiet);
+        observed.phase_records.push(quiet);
+        let evidence = d5_convergence_evidence(&observed);
+        assert_eq!(evidence.branches, vec![D5EvidenceBranch::Adequate]);
+        assert_eq!(evidence.recurrence, D5Recurrence::Transient);
+
+        observed.phase_records.push(D5PhaseRecord {
+            phase: 0,
+            window: 2,
+            raw,
+            completeness: D5PhaseCompleteness::Complete,
+        });
+        assert_eq!(
+            d5_convergence_evidence(&observed).recurrence,
+            D5Recurrence::Seasonal
+        );
+        observed.phase_records.last_mut().unwrap().phase = 1;
+        assert_eq!(
+            d5_convergence_evidence(&observed).recurrence,
+            D5Recurrence::PersistentCandidate
+        );
+    }
+
+    #[test]
+    fn only_quiescent_phases_remain_zero_and_underpowered() {
+        // Break caught: skipping every phase fabricates an adequate profile.
+        let mut quiet = profile(
+            1,
+            D5FlowVector::zero(),
+            D5FlowProvenance::default(),
+            controls(0.0),
+        );
+        quiet.phase_records[0].completeness = D5PhaseCompleteness::Quiescent;
+        let evidence = d5_convergence_evidence(&quiet);
+        assert!(evidence.branches.contains(&D5EvidenceBranch::Zero));
+        assert!(!evidence.branches.contains(&D5EvidenceBranch::Incomplete));
+        assert!(!evidence.branches.contains(&D5EvidenceBranch::Adequate));
+        assert_eq!(evidence.recurrence, D5Recurrence::Incomplete);
+        assert_eq!(
+            d5_apex_verdict(&d5_compare_peers(&[quiet.clone()]), regimes(0)),
+            D5ApexVerdict::MixedOrUnderpowered
+        );
+        // A positive snapshot cannot borrow evidentiary windows from a
+        // wholly quiet history either.
+        let raw = flow([6.0, 4.0], [3.0, 2.0], [3, 2]);
+        quiet.raw = raw;
+        quiet.provenance = voluntary(raw);
+        let evidence = d5_convergence_evidence(&quiet);
+        assert!(evidence.branches.contains(&D5EvidenceBranch::Incomplete));
+        assert!(!evidence.branches.contains(&D5EvidenceBranch::Adequate));
+    }
+
+    #[test]
+    fn quiescent_label_cannot_hide_debt_unavailable_or_malformed_evidence() {
+        // Break caught: blindly skipping a quiescent label hides channel
+        // refusal, nonzero or malformed data, or a separately recorded debt.
+        let raw = flow([6.0, 4.0], [3.0, 2.0], [3, 2]);
+        let quiet = D5PhaseRecord {
+            phase: 1,
+            window: 1,
+            raw: D5FlowVector::zero(),
+            completeness: D5PhaseCompleteness::Quiescent,
+        };
+        let mut cases = Vec::new();
+        for (availability, branch) in [
+            (
+                D5ObservationAvailability::Incomplete,
+                D5EvidenceBranch::Incomplete,
+            ),
+            (
+                D5ObservationAvailability::Unavailable,
+                D5EvidenceBranch::Unavailable,
+            ),
+        ] {
+            let mut record = quiet;
+            record.raw.inbound_availability[0] = availability;
+            cases.push((record, branch));
+        }
+        for (completeness, branch) in [
+            (
+                D5PhaseCompleteness::Incomplete,
+                D5EvidenceBranch::Incomplete,
+            ),
+            (
+                D5PhaseCompleteness::Unavailable,
+                D5EvidenceBranch::Unavailable,
+            ),
+            (D5PhaseCompleteness::Complete, D5EvidenceBranch::Incomplete),
+        ] {
+            cases.push((
+                D5PhaseRecord {
+                    completeness,
+                    ..quiet
+                },
+                branch,
+            ));
+        }
+        for invalid in [
+            raw,
+            flow([f64::NAN, 0.0], [0.0; 2], [0, 0]),
+            flow([0.0; 2], [0.0; 2], [1, 0]),
+        ] {
+            cases.push((
+                D5PhaseRecord {
+                    raw: invalid,
+                    ..quiet
+                },
+                D5EvidenceBranch::Malformed,
+            ));
+        }
+        for (record, branch) in cases {
+            let mut observed = profile(1, raw, voluntary(raw), controls(10.0));
+            observed.phase_records.extend([quiet, record]);
+            let evidence = d5_convergence_evidence(&observed);
+            assert!(
+                evidence.branches.contains(&branch),
+                "{record:?}: {evidence:?}"
+            );
+            assert!(!evidence.branches.contains(&D5EvidenceBranch::Adequate));
+            assert_eq!(evidence.recurrence, D5Recurrence::Incomplete);
         }
     }
 
@@ -830,7 +1016,7 @@ mod tests {
         assert!(!channel_evidence.branches.contains(&D5EvidenceBranch::Zero));
 
         let mut unavailable_window = profile(2, raw, voluntary(raw), controls(10.0));
-        unavailable_window.phase_records[0].completeness = D5ObservationAvailability::Unavailable;
+        unavailable_window.phase_records[0].completeness = D5PhaseCompleteness::Unavailable;
 
         let window_evidence = d5_convergence_evidence(&unavailable_window);
         assert!(
@@ -1082,38 +1268,38 @@ mod tests {
             phase: 1,
             window: 1,
             raw: peer_raw,
-            completeness: D5ObservationAvailability::Available,
+            completeness: D5PhaseCompleteness::Complete,
         });
         seasonal_apex.phase_records.push(D5PhaseRecord {
             phase: 0,
             window: 2,
             raw: apex_raw,
-            completeness: D5ObservationAvailability::Available,
+            completeness: D5PhaseCompleteness::Complete,
         });
         seasonal_apex.phase_records.push(D5PhaseRecord {
             phase: 1,
             window: 3,
             raw: peer_raw,
-            completeness: D5ObservationAvailability::Available,
+            completeness: D5PhaseCompleteness::Complete,
         });
         let mut seasonal_peer = profile(2, peer_raw, voluntary(peer_raw), controls(10.0));
         seasonal_peer.phase_records.push(D5PhaseRecord {
             phase: 1,
             window: 1,
             raw: apex_raw,
-            completeness: D5ObservationAvailability::Available,
+            completeness: D5PhaseCompleteness::Complete,
         });
         seasonal_peer.phase_records.push(D5PhaseRecord {
             phase: 0,
             window: 2,
             raw: peer_raw,
-            completeness: D5ObservationAvailability::Available,
+            completeness: D5PhaseCompleteness::Complete,
         });
         seasonal_peer.phase_records.push(D5PhaseRecord {
             phase: 1,
             window: 3,
             raw: apex_raw,
-            completeness: D5ObservationAvailability::Available,
+            completeness: D5PhaseCompleteness::Complete,
         });
         assert_eq!(
             d5_apex_verdict(
@@ -1128,14 +1314,14 @@ mod tests {
             phase: 1,
             window: 1,
             raw: apex_raw,
-            completeness: D5ObservationAvailability::Available,
+            completeness: D5PhaseCompleteness::Complete,
         });
         let mut persistent_peer = profile(2, peer_raw, voluntary(peer_raw), controls(10.0));
         persistent_peer.phase_records.push(D5PhaseRecord {
             phase: 1,
             window: 1,
             raw: peer_raw,
-            completeness: D5ObservationAvailability::Available,
+            completeness: D5PhaseCompleteness::Complete,
         });
         assert_eq!(
             d5_apex_verdict(

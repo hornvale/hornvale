@@ -481,3 +481,98 @@ or population scale as a substitute. D6 remains blocked until that contract is
 implemented and the full gate/census evidence is green. Ideonomy passes /
 overturns: 1 / 0; the recurrence probe confirms the active-flow diagnosis and
 does not overturn the prior causal conclusions.
+
+## #19 [G5] — production quiescence ruling and retained empty-window debt
+
+Implemented on 2026-09-11 against the defect demonstrated by `977a73755`.
+Phase completeness now has its own `D5PhaseCompleteness` vocabulary:
+`Complete`, `Quiescent`, `Incomplete`, and `Unavailable`. Channel availability
+retains its existing three states. A shared enum would allow a zero channel
+to stand in for proof that a whole phase was observed. D4 supplies that proof
+only through `DiagnosticPortfolioPhase`: its accumulator emits a phase after
+production, exchange clearing, and shortfall have all been observed, and emits
+`DiagnosticPortfolioPhaseDebt` separately otherwise.
+
+The D4-to-D5 adapter marks only a complete phase with an entirely observed
+zero flow vector and no counterparties as quiescent. The pure reducer skips
+that record for recurrence without discarding the raw observation or adding
+`Incomplete`. Phase identities remain paired with their filtered signatures.
+A quiescent label on nonzero, non-finite, or counterparty-bearing data is
+malformed; missing channels remain unavailable/incomplete. An ordinary zero
+record without the quiescence proof keeps its old incomplete-window behavior.
+A wholly quiet profile remains `Zero`, with no evidentiary recurrence and no
+adequacy. A positive snapshot cannot borrow evidence from a wholly quiet
+history. Coercive-only, isolated, malformed, and peer refusal branches remain
+covered by the original fixtures.
+
+The lifetime, window, and last-phase joins retain explicit phase debt. The
+lifetime join also retains an empty captured window as `Incomplete`: no
+captured phase is not proof that a complete no-flow phase happened. This was
+another omission in the diagnostic counterfactual, which kept named phase
+debt but silently skipped empty captures. The separate recurrence-aware
+helper is removed; the readout feeds the complete lifetime observations to
+`d5_convergence_evidence`, `d5_compare_peers`, and `d5_apex_verdict` directly.
+
+Fresh readout, same fixed seeds, years `-2000..0`, genesis scale `8`,
+`EnabledIndependentImports`, and `CommunityPulseMix` as #18:
+
+```text
+seed  profiles  quiescent_records  incomplete_records  adequate  verdict
+1     45        120352             2                   13        MixedOrUnderpowered
+2     65        113752             2                   15        MixedOrUnderpowered
+3     192       219706             42                  36        MixedOrUnderpowered
+4     71        147470             7                   29        MixedOrUnderpowered
+5     45        155768             0                   5         TransientApex
+6     49        163876             0                   6         TransientApex
+7     47        155737             0                   9         TransientApex
+8     55        127711             3                   7         MixedOrUnderpowered
+```
+
+All identities now receive a profile, including quiet-only and empty captures.
+The quiescent counts exactly match #18's zero records. The new incomplete
+records expose empty captures, distinct from #18's zero named-phase debt.
+Seven seeds recover the same local adequate counts as #18; seed 4 recovers
+29 instead of 35 because empty-window debt blocks six previously admitted
+identities. The five mixed seed verdicts are retained refusals, not a reason
+to restore filtering. Quiescence was a reducer defect; the all-eight transient
+claim was conditional on the diagnostic population and does not survive the
+full observation contract. D6 remains blocked pending the controller's
+campaign evidence and close; no census was run here.
+
+Verification commands and observed output:
+
+```text
+timeout 3600 cargo nextest run -p hornvale-worldgen -E 'test(d5::) | test(d4::) | test(staple_d5_probe) | test(staple_d4_probe) | test(d4_portfolio)'
+Summary [   7.062s] 60 tests run: 60 passed, 1236 skipped
+
+timeout 3600 cargo test -p hornvale-worldgen --test suite staple_d5b_recurrence_aware_observation_readout -- --ignored --nocapture
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 687 filtered out; finished in 21.69s
+
+cargo fmt --check
+(exit 0)
+```
+
+The regressions were observed red before the reducer fixes: quiet recurrence
+returned `Incomplete` instead of `Transient`, an invalid quiescent label
+escaped the malformed branch, and a positive snapshot with wholly quiet
+history escaped incompleteness. The final focused run includes all existing
+D5/D4 fixtures and the live D4 determinism/save-inertness check. The approved
+plan needs no change: this corrects the existing observation contract without
+changing the bake, stream labels, save fields, or census references.
+
+```text
+timeout 3600 make gate-commit
+subfloor-run-chunked: all 4 chunk(s) passed.
+timed.sh: 'gate-commit' wall=76.618s user=296.117s sys=52.273s cpu_ratio=4.55 (recorded) rc=0
+```
+
+All commands completed in the foreground with a one-hour limit for test/gate
+runs. The generated `docs/timings.md` changes are left outside this commit.
+
+Controller review found one additional boundary case in the staged adapter:
+voluntary-exchange availability debt was not part of its quiescence guard.
+The adapter now requires all four core mechanisms—production, voluntary
+exchange, imports, and shortfall—to be available before it can label a phase
+quiescent, and the outbound D5 channel carries voluntary-exchange availability.
+The focused D4/D5 suite was rerun after that correction: 31 tests passed, with
+no failures.
