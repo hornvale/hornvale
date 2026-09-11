@@ -1534,6 +1534,7 @@ fn staple_d5b_composition_intervention_readout() {
         let mut shortfall = [0.0; 2];
         let mut recurring_identities = 0usize;
         let mut verdicts = BTreeMap::<String, usize>::new();
+        let mut branch_counts = BTreeMap::<String, usize>::new();
         let mut attempts = 0u64;
         let mut selected = 0usize;
         let mut typed_neighbor_matches = 0u64;
@@ -1611,13 +1612,18 @@ fn staple_d5b_composition_intervention_readout() {
             }
             let report = live_window_report_from_build(seed, built);
             recurring_identities += report.across.recurrence.len();
+            for evidence in &report.across.evidence {
+                for branch in &evidence.branches {
+                    *branch_counts.entry(format!("{branch:?}")).or_default() += 1;
+                }
+            }
             *verdicts
                 .entry(format!("{:?}", report.across.verdict))
                 .or_default() += 1;
         }
 
         println!(
-            "D5B composition={:?} seeds=8 years=-2000..0 genesis_scale=8 attempts={} eligible_partner_opportunities={} typed_neighbor_matches={} positive_capacity_endpoints_with_any_neighbor={} positive_capacity_endpoints_with_same_direction_neighbor={} positive_capacity_endpoints_with_complementary_neighbor={} reciprocal_capacity_requests={} positive_surpluses={} positive_shortfalls={} raw_positive_capacities={} positive_capacities={} capacity_eliminated_by_reservation={} capacity_blocked_by_surplus={} capacity_blocked_by_shortfall={} capacity_blocked_by_both={} declared_proposals={} funded_proposals={} positive_delivery_records={} selected_counterparties={} positive_deliveries={} distinct_positive_pairs={} recurring_identities={} shortfall_sum_a={} shortfall_sum_b={} verdicts={:?}",
+            "D5B composition={:?} seeds=8 years=-2000..0 genesis_scale=8 attempts={} eligible_partner_opportunities={} typed_neighbor_matches={} positive_capacity_endpoints_with_any_neighbor={} positive_capacity_endpoints_with_same_direction_neighbor={} positive_capacity_endpoints_with_complementary_neighbor={} reciprocal_capacity_requests={} positive_surpluses={} positive_shortfalls={} raw_positive_capacities={} positive_capacities={} capacity_eliminated_by_reservation={} capacity_blocked_by_surplus={} capacity_blocked_by_shortfall={} capacity_blocked_by_both={} declared_proposals={} funded_proposals={} positive_delivery_records={} selected_counterparties={} positive_deliveries={} distinct_positive_pairs={} recurring_identities={} shortfall_sum_a={} shortfall_sum_b={} evidence_branches={:?} verdicts={:?}",
             treatment,
             attempts,
             eligible_partners,
@@ -1643,6 +1649,7 @@ fn staple_d5b_composition_intervention_readout() {
             recurring_identities,
             shortfall[0],
             shortfall[1],
+            branch_counts,
             verdicts,
         );
     }

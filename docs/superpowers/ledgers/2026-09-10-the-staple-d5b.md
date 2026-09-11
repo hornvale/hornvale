@@ -214,3 +214,23 @@ all eight seeds still remained `MixedOrUnderpowered`; the treatment improves
 exchange activity but does not yet satisfy D5’s adequacy criteria. The next
 step is to diagnose which adequacy clause remains false under SpatialMix
 before choosing a less artificial production mapping. D6 remains blocked.
+
+## #10 [G5] — SpatialMix adequacy breakdown
+
+The SpatialMix readout was extended to count the actual D5 evidence branches,
+not just the final verdict. This distinguishes exchange throughput from the
+adequacy conditions used by the D5 reducer.
+
+```text
+D5B composition=SpatialMix seeds=8 years=-2000..0 genesis_scale=8 attempts=191794 eligible_partner_opportunities=516 typed_neighbor_matches=23772 positive_capacity_endpoints_with_any_neighbor=32059 positive_capacity_endpoints_with_same_direction_neighbor=12637 positive_capacity_endpoints_with_complementary_neighbor=20811 reciprocal_capacity_requests=23772 positive_surpluses=457919 positive_shortfalls=188833 raw_positive_capacities=165221 positive_capacities=161995 capacity_eliminated_by_reservation=3226 capacity_blocked_by_surplus=26838 capacity_blocked_by_shortfall=295924 capacity_blocked_by_both=161995 declared_proposals=11886 funded_proposals=11886 positive_delivery_records=23772 selected_counterparties=22542 positive_deliveries=22542 distinct_positive_pairs=130 recurring_identities=354 shortfall_sum_a=49076.82352720769 shortfall_sum_b=62586.70760104856 evidence_branches={"Incomplete": 354, "InsufficientSourceDiversity": 353, "InsufficientTypeDiversity": 354, "Isolated": 332, "Unavailable": 350, "Zero": 4} verdicts={"MixedOrUnderpowered": 8}
+```
+
+SpatialMix does not fail because it lacks exchange volume. It fails because
+the D5 observation evidence remains structurally thin: every observed
+identity has an incomplete/zero-window branch, every identity lacks the
+required two typed channels, 353 of 354 lack two realized sources, and 332
+are still isolated under the settlement-level evidence rules. The next step
+is therefore not more production or a larger trade radius; it is to determine
+whether the observation windows are too sparse for the new exchange activity
+or whether the model needs repeated source/type turnover across phases.
+D6 remains blocked.
