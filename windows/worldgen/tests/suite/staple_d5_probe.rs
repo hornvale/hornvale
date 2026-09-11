@@ -520,6 +520,135 @@ fn aggregate_window_profile(
     })
 }
 
+/// Aggregate every complete phase observed for one identity across all of its
+/// windows. This is a readout-only counterfactual: it asks whether the
+/// schedule is splitting a genuinely recurring flow into too many one-phase
+/// observations.
+fn aggregate_identity_profile(
+    witnesses: &[&DiagnosticPortfolioWindowWitness],
+) -> Option<D5SettlementProfile> {
+    aggregate_identity_profile_filtered(witnesses, false)
+}
+
+fn aggregate_identity_profile_filtered(
+    witnesses: &[&DiagnosticPortfolioWindowWitness],
+    active_only: bool,
+) -> Option<D5SettlementProfile> {
+    let first = witnesses.first()?;
+    let mut raw = D5FlowVector::zero();
+    let mut provenance = D5FlowProvenance::default();
+    let mut source_sets = [BTreeSet::new(), BTreeSet::new()];
+    let mut phase_records = Vec::new();
+    for witness in witnesses {
+        for phase in &witness.phases {
+            let (phase_raw, phase_provenance) = flow_from_phase(witness.community, phase);
+            for index in 0..2 {
+                raw.inbound_magnitudes[index] += phase_raw.inbound_magnitudes[index];
+                raw.outbound_magnitudes[index] += phase_raw.outbound_magnitudes[index];
+                provenance.voluntary.inbound_magnitudes[index] +=
+                    phase_provenance.voluntary.inbound_magnitudes[index];
+                provenance.coercive.inbound_magnitudes[index] +=
+                    phase_provenance.coercive.inbound_magnitudes[index];
+                provenance.protection.inbound_magnitudes[index] +=
+                    phase_provenance.protection.inbound_magnitudes[index];
+            }
+            for attempt in &phase.exchange_attempts {
+                if attempt.requester == witness.community
+                    && attempt.delivered > 0.0
+                    && let Some(counterparty) = attempt.counterparty
+                {
+                    source_sets[resource_index(attempt.resource)].insert(counterparty);
+                }
+            }
+            if !active_only
+                || phase_raw
+                    .inbound_magnitudes
+                    .iter()
+                    .chain(phase_raw.outbound_magnitudes.iter())
+                    .sum::<f64>()
+                    > 0.0
+            {
+                phase_records.push(D5PhaseRecord {
+                    phase: phase.phase,
+                    window: u32::from(witness.window),
+                    raw: phase_raw,
+                    completeness: D5ObservationAvailability::Available,
+                });
+            }
+        }
+    }
+    if phase_records.is_empty() {
+        return None;
+    }
+    raw.inbound_source_counts = [source_sets[0].len(), source_sets[1].len()];
+    raw.inbound_distinct_source_count = source_sets.iter().flatten().count();
+    raw.inbound_availability = [D5ObservationAvailability::Available; 2];
+    raw.outbound_availability = [D5ObservationAvailability::Available; 2];
+    provenance.voluntary.inbound_source_counts = raw.inbound_source_counts;
+    provenance.voluntary.inbound_distinct_source_count = raw.inbound_distinct_source_count;
+    provenance.voluntary.inbound_availability = raw.inbound_availability;
+    provenance.coercive.inbound_availability = raw.inbound_availability;
+    provenance.protection.inbound_availability = raw.inbound_availability;
+    Some(D5SettlementProfile {
+        settlement_id: first.community.0,
+        raw,
+        controls: D5ControlValues {
+            throughput: raw
+                .inbound_magnitudes
+                .iter()
+                .chain(raw.outbound_magnitudes.iter())
+                .sum(),
+            relation_count: raw.inbound_distinct_source_count,
+            settlement_age: witnesses
+                .iter()
+                .map(|witness| witness.settlement_age)
+                .fold(0.0, f64::max),
+            ..D5ControlValues::default()
+        },
+        phase_records,
+        provenance,
+    })
+}
+
+fn catchment_sites(
+    graph: &hornvale_topology::ConnectionGraph,
+    origin: Vertex,
+    radius: usize,
+) -> BTreeSet<Vertex> {
+    let mut sites = BTreeSet::from([origin]);
+    let mut frontier = vec![origin];
+    for _ in 0..radius {
+        let mut next = Vec::new();
+        for site in frontier {
+            for edge in graph.edges(site) {
+                if edge.conductance > 0.0 && sites.insert(edge.to) {
+                    next.push(edge.to);
+                }
+            }
+        }
+        frontier = next;
+    }
+    sites
+}
+
+/// Pool the observed flow from communities in a one- or two-hop catchment.
+/// This is deliberately an upper-bound probe, not D5 evidence: it measures
+/// whether nearby communities collectively see the missing channels.
+fn aggregate_catchment_profile(
+    target: &DiagnosticPortfolioWindowWitness,
+    witnesses: &[DiagnosticPortfolioWindowWitness],
+    graph: &hornvale_topology::ConnectionGraph,
+    radius: usize,
+    active_only: bool,
+) -> Option<D5SettlementProfile> {
+    let sites = catchment_sites(graph, target.site, radius);
+    let selected = witnesses
+        .iter()
+        .filter(|witness| sites.contains(&witness.site))
+        .collect::<Vec<_>>();
+    aggregate_identity_profile_filtered(&selected, active_only)
+}
+
 /// Mutation target: admitting a selected counterparty without a positive
 /// delivery inflates realized source diversity with refused opportunities.
 #[test]
@@ -2075,4 +2204,173 @@ fn staple_d5b_independent_window_aggregation_readout() {
         current_window_evidence,
         aggregate_evidence,
     );
+}
+
+#[test]
+/// claim: readout(off-gate, independent typed imports plus CommunityPulseMix;
+/// compares identity lifetime pooling with one- and two-hop catchment pooling;
+/// ignored because catchment pooling is an upper-bound diagnostic)
+#[ignore = "probe: D5B lifetime and catchment pooling matrix"]
+fn staple_d5b_pooling_matrix_readout() {
+    for seed in PROBE_SEEDS {
+        let built = build_live_span_with_genesis_scale_and_exchange_and_composition(
+            seed,
+            -2000.0,
+            0.0,
+            8.0,
+            ExchangeTreatment::EnabledIndependentImports,
+            SubsistenceCompositionTreatment::CommunityPulseMix,
+        );
+        let witnesses = &built.history.diagnostic_portfolio_windows;
+        let mut by_community = BTreeMap::<BakeId, Vec<&DiagnosticPortfolioWindowWitness>>::new();
+        for witness in witnesses {
+            by_community
+                .entry(witness.community)
+                .or_default()
+                .push(witness);
+        }
+
+        let mut lifetime_type_failures = 0usize;
+        let mut lifetime_source_failures = 0usize;
+        let mut lifetime_adequate = 0usize;
+        let mut active_lifetime_adequate = 0usize;
+        let mut active_profiles = Vec::new();
+        for rows in by_community.values() {
+            let Some(profile) = aggregate_identity_profile(rows) else {
+                continue;
+            };
+            let evidence = d5_convergence_evidence(&profile);
+            lifetime_type_failures += usize::from(
+                evidence
+                    .branches
+                    .contains(&D5EvidenceBranch::InsufficientTypeDiversity),
+            );
+            lifetime_source_failures += usize::from(
+                evidence
+                    .branches
+                    .contains(&D5EvidenceBranch::InsufficientSourceDiversity),
+            );
+            lifetime_adequate += usize::from(evidence.branches == [D5EvidenceBranch::Adequate]);
+            if let Some(active_profile) = aggregate_identity_profile_filtered(rows, true) {
+                active_lifetime_adequate += usize::from(
+                    d5_convergence_evidence(&active_profile).branches
+                        == [D5EvidenceBranch::Adequate],
+                );
+                active_profiles.push(active_profile);
+            }
+        }
+        let active_regimes = active_profiles
+            .iter()
+            .flat_map(|profile| profile.phase_records.iter().map(|record| record.phase))
+            .collect::<BTreeSet<_>>()
+            .len();
+        let active_evidence = d5_compare_peers(&active_profiles);
+        let active_verdict = d5_apex_verdict(
+            &active_evidence,
+            D5RegimeEvidence {
+                distinct_regimes: active_regimes,
+            },
+        );
+
+        let graph = hornvale_worldgen::connection_graph_of(
+            &built.world,
+            &hornvale_worldgen::GraphConfig::default(),
+        );
+        let mut targets = BTreeMap::<BakeId, &DiagnosticPortfolioWindowWitness>::new();
+        for witness in witnesses {
+            targets.entry(witness.community).or_insert(witness);
+        }
+        let mut catchment_failures = BTreeMap::<usize, (usize, usize, usize)>::new();
+        for radius in [1usize, 2usize, 3usize, 4usize, 8usize, 32usize] {
+            let mut type_failures = 0usize;
+            let mut source_failures = 0usize;
+            let mut adequate = 0usize;
+            for target in targets.values() {
+                let Some(profile) =
+                    aggregate_catchment_profile(target, witnesses, &graph, radius, true)
+                else {
+                    continue;
+                };
+                let evidence = d5_convergence_evidence(&profile);
+                type_failures += usize::from(
+                    evidence
+                        .branches
+                        .contains(&D5EvidenceBranch::InsufficientTypeDiversity),
+                );
+                source_failures += usize::from(
+                    evidence
+                        .branches
+                        .contains(&D5EvidenceBranch::InsufficientSourceDiversity),
+                );
+                adequate += usize::from(evidence.branches == [D5EvidenceBranch::Adequate]);
+            }
+            catchment_failures.insert(radius, (type_failures, source_failures, adequate));
+        }
+
+        println!(
+            "D5B pooling seed={} identities={} lifetime_type_failures={} lifetime_source_failures={} lifetime_adequate={} active_lifetime_adequate={} active_verdict={:?} active_catchment_failures={:?}",
+            seed,
+            by_community.len(),
+            lifetime_type_failures,
+            lifetime_source_failures,
+            lifetime_adequate,
+            active_lifetime_adequate,
+            active_verdict,
+            catchment_failures,
+        );
+    }
+}
+
+#[test]
+/// claim: readout(off-gate, independent typed imports plus CommunityPulseMix;
+/// compares genesis population scales 1x/4x/8x/16x using active lifetime
+/// pooling; ignored because this is a campaign-scale diagnostic)
+#[ignore = "probe: D5B population-capacity scale matrix"]
+fn staple_d5b_population_scale_active_readout() {
+    for scale in [1.0, 4.0, 8.0, 16.0] {
+        let mut identities = 0usize;
+        let mut type_failures = 0usize;
+        let mut source_failures = 0usize;
+        let mut adequate = 0usize;
+        for seed in PROBE_SEEDS {
+            let built = build_live_span_with_genesis_scale_and_exchange_and_composition(
+                seed,
+                -2000.0,
+                0.0,
+                scale,
+                ExchangeTreatment::EnabledIndependentImports,
+                SubsistenceCompositionTreatment::CommunityPulseMix,
+            );
+            let mut by_community =
+                BTreeMap::<BakeId, Vec<&DiagnosticPortfolioWindowWitness>>::new();
+            for witness in &built.history.diagnostic_portfolio_windows {
+                by_community
+                    .entry(witness.community)
+                    .or_default()
+                    .push(witness);
+            }
+            identities += by_community.len();
+            for rows in by_community.values() {
+                let Some(profile) = aggregate_identity_profile_filtered(rows, true) else {
+                    continue;
+                };
+                let evidence = d5_convergence_evidence(&profile);
+                type_failures += usize::from(
+                    evidence
+                        .branches
+                        .contains(&D5EvidenceBranch::InsufficientTypeDiversity),
+                );
+                source_failures += usize::from(
+                    evidence
+                        .branches
+                        .contains(&D5EvidenceBranch::InsufficientSourceDiversity),
+                );
+                adequate += usize::from(evidence.branches == [D5EvidenceBranch::Adequate]);
+            }
+        }
+        println!(
+            "D5B population_scale_active scale={} identities={} type_failures={} source_failures={} adequate={}",
+            scale, identities, type_failures, source_failures, adequate,
+        );
+    }
 }

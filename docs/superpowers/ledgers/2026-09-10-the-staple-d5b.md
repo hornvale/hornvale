@@ -360,3 +360,52 @@ complete-window typed flow removes 476 type-diversity failures, but 1,579 of
 next model probe should combine independent typed imports with explicit source
 pooling or catchment-level aggregation; changing production composition alone
 is now ruled out as the primary path. D6 remains blocked.
+
+## #16 [G5] — lifetime activity, catchment scale, and population-capacity matrix
+
+The next matrix used the independent typed-import treatment and
+`CommunityPulseMix`, then separated three questions: whether a settlement's
+own evidence becomes adequate when pooled over its lifetime, whether nearby
+communities collectively contain the missing channels, and whether larger
+genesis populations improve the result. Catchment profiles are explicitly an
+upper-bound readout, not D5 evidence: they pool other communities' realized
+flows into the target's spatial neighborhood.
+
+The first full-lifetime aggregation produced zero `Adequate` profiles on all
+seeds because the aggregated profile retained zero-flow phases, and D5
+correctly marks any zero-flow phase as incomplete. Filtering only those
+quiescent phase records while preserving all positive deliveries changed the
+answer materially: every seed's active lifetime profile set reduced to
+`TransientApex`, with 5–36 active-adequate identities per seed. Active
+catchment pooling then produced many more adequate profiles, even at small
+radii; at radius 32 the per-seed adequate counts were 38, 59, 182, 61, 27,
+38, 40, and 47.
+
+The population-scale arm did not support “make communities larger” as the
+solution. Across eight seeds, active lifetime pooling measured:
+
+```text
+scale=1  identities=2567  type_failures=1307  source_failures=272  adequate=906
+scale=4  identities=1022  type_failures=491   source_failures=110  adequate=213
+scale=8  identities=569   type_failures=186   source_failures=49   adequate=126
+scale=16 identities=395   type_failures=76    source_failures=30    adequate=51
+```
+
+Absolute source failures fall with scale, but the adequate fraction declines
+from about 35% at 1x to about 13% at 16x; larger population is not the missing
+lever. The evidence now points primarily at the observation contract: the
+model can generate the required type/source diversity during active flow, but
+the current D5 reducer refuses a profile that also contains a quiescent phase.
+Independent imports remain necessary to create the flow; production-share
+permutations, more distance, and larger population are not sufficient.
+
+Decision: stop adding production “sugars” and stop widening trade radius for
+now. The next step is a focused observation-semantics probe: compare the
+preregistered zero-phase refusal with a recurrence-aware reducer that treats
+quiescent phases as absence of an episode rather than incomplete evidence,
+without weakening missing-production or missing-exchange debt. D6 remains
+blocked under the current contract. Ideonomy passes / overturns: 1 / 0;
+tree/lift/cross-domain expansion added the phase-versus-catchment matrix and
+the active-only branch; no earlier conclusion was overturned. Alternatives
+discarded: larger populations, broader static composition, and radius-only
+expansion.
