@@ -1053,7 +1053,7 @@ impl SubsistenceCompositionTreatment {
 
 /// Derived whole-bake D2 study counts. Attempts are the denominator; status
 /// counts may overlap because a settled attempt is also proposed and accepted.
-/// type-audit: bare-ok(count: attempts), bare-ok(count: proposed), bare-ok(count: accepted), bare-ok(count: settled), bare-ok(count: partial), bare-ok(count: refused), bare-ok(count: impossible), bare-ok(count: typed_neighbor_matches), bare-ok(count: reciprocal_capacity_requests), bare-ok(count: declared_proposals), bare-ok(count: funded_proposals), bare-ok(count: positive_deliveries), bare-ok(count: positive_surpluses), bare-ok(count: positive_shortfalls), bare-ok(count: positive_capacities), bare-ok(count: raw_positive_capacities), bare-ok(count: capacity_eliminated_by_reservation), bare-ok(count: capacity_blocked_by_surplus), bare-ok(count: capacity_blocked_by_shortfall), bare-ok(count: capacity_blocked_by_both), bare-ok(ratio: conservation_residuals)
+/// type-audit: bare-ok(count: attempts), bare-ok(count: proposed), bare-ok(count: accepted), bare-ok(count: settled), bare-ok(count: partial), bare-ok(count: refused), bare-ok(count: impossible), bare-ok(count: typed_neighbor_matches), bare-ok(count: positive_capacity_endpoints_with_any_neighbor), bare-ok(count: positive_capacity_endpoints_with_complementary_neighbor), bare-ok(count: reciprocal_capacity_requests), bare-ok(count: declared_proposals), bare-ok(count: funded_proposals), bare-ok(count: positive_deliveries), bare-ok(count: positive_surpluses), bare-ok(count: positive_shortfalls), bare-ok(count: positive_capacities), bare-ok(count: raw_positive_capacities), bare-ok(count: capacity_eliminated_by_reservation), bare-ok(count: capacity_blocked_by_surplus), bare-ok(count: capacity_blocked_by_shortfall), bare-ok(count: capacity_blocked_by_both), bare-ok(ratio: conservation_residuals)
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct ExchangeCensus {
     /// Typed request attempts across every treatment phase.
@@ -1072,6 +1072,10 @@ pub struct ExchangeCensus {
     pub impossible: u64,
     /// Directional requests admitted by a positive complementary capacity.
     pub typed_neighbor_matches: u64,
+    /// Positive capacity endpoints with at least one alive neighbor.
+    pub positive_capacity_endpoints_with_any_neighbor: u64,
+    /// Positive capacity endpoints with at least one complementary neighbor.
+    pub positive_capacity_endpoints_with_complementary_neighbor: u64,
     /// Directional requests admitted by a positive complementary capacity.
     pub reciprocal_capacity_requests: u64,
     /// Requests mutually declared by both endpoints.
@@ -2018,6 +2022,8 @@ struct ExchangeClearing {
     conservation_residuals: [f64; 2],
     reciprocal_capacity_requests: usize,
     typed_neighbor_matches: usize,
+    positive_capacity_endpoints_with_any_neighbor: usize,
+    positive_capacity_endpoints_with_complementary_neighbor: usize,
     declared_proposals: usize,
     funded_proposals: usize,
     positive_surpluses: usize,
@@ -2501,6 +2507,8 @@ fn clear_declared_local_exchange(
         conservation_residuals,
         reciprocal_capacity_requests: 0,
         typed_neighbor_matches: 0,
+        positive_capacity_endpoints_with_any_neighbor: 0,
+        positive_capacity_endpoints_with_complementary_neighbor: 0,
         declared_proposals,
         funded_proposals: settled.iter().filter(|quantity| **quantity > 0.0).count(),
         positive_surpluses: 0,
@@ -2569,6 +2577,23 @@ fn clear_local_exchange(
                 .count()
         })
         .sum();
+    for (index, neighbors) in adjacency.iter().enumerate() {
+        for resource_index in 0..2 {
+            if capacities[index][resource_index] <= 0.0 {
+                continue;
+            }
+            if !neighbors.is_empty() {
+                clearing.positive_capacity_endpoints_with_any_neighbor += 1;
+            }
+            let opposite_index = 1 - resource_index;
+            if neighbors
+                .iter()
+                .any(|&neighbor| capacities[neighbor][opposite_index] > 0.0)
+            {
+                clearing.positive_capacity_endpoints_with_complementary_neighbor += 1;
+            }
+        }
+    }
     for snapshot in &snapshots {
         for resource in [SubsistenceResource::A, SubsistenceResource::B] {
             let components = exchange_capacity_components(snapshot, resource);
@@ -5556,6 +5581,11 @@ impl<'a> Bake<'a> {
         }
         self.exchange.reciprocal_capacity_requests += clearing.reciprocal_capacity_requests as u64;
         self.exchange.typed_neighbor_matches += clearing.typed_neighbor_matches as u64;
+        self.exchange.positive_capacity_endpoints_with_any_neighbor +=
+            clearing.positive_capacity_endpoints_with_any_neighbor as u64;
+        self.exchange
+            .positive_capacity_endpoints_with_complementary_neighbor +=
+            clearing.positive_capacity_endpoints_with_complementary_neighbor as u64;
         self.exchange.declared_proposals += clearing.declared_proposals as u64;
         self.exchange.funded_proposals += clearing.funded_proposals as u64;
         self.exchange.positive_deliveries += clearing.deliveries.len() as u64;
@@ -10321,6 +10351,11 @@ mod tests {
         let clearing = clear_local_exchange(&graph, &snapshots);
 
         assert_eq!(clearing.typed_neighbor_matches, 2);
+        assert_eq!(clearing.positive_capacity_endpoints_with_any_neighbor, 2);
+        assert_eq!(
+            clearing.positive_capacity_endpoints_with_complementary_neighbor,
+            2
+        );
         assert_eq!(clearing.reciprocal_capacity_requests, 2);
         assert_eq!(clearing.declared_proposals, 1);
         assert_eq!(clearing.funded_proposals, 1);
