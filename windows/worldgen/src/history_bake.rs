@@ -1006,7 +1006,7 @@ impl BakeConfig {
 
 /// Explicit switch for the D2 local-exchange treatment. Keeping `Disabled`
 /// as a named value (and the default) makes the unchanged control path visible
-/// at every low-level bake call.
+/// at every low-level bake call; the independent-import arm remains diagnostic.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ExchangeTreatment {
     /// Preserve the pre-D2 history path exactly.
@@ -1014,6 +1014,18 @@ pub enum ExchangeTreatment {
     Disabled,
     /// Run typed production, direct exchange, consumption, and pressure adaptation.
     Enabled,
+    /// Run typed production and allow independent one-way typed imports.
+    EnabledIndependentImports,
+}
+
+impl ExchangeTreatment {
+    fn is_enabled(self) -> bool {
+        matches!(self, Self::Enabled | Self::EnabledIndependentImports)
+    }
+
+    fn uses_independent_imports(self) -> bool {
+        matches!(self, Self::EnabledIndependentImports)
+    }
 }
 
 /// Opt-in composition rule for D2's typed subsistence production.
@@ -2626,6 +2638,152 @@ fn clear_declared_local_exchange(
     }
 }
 
+/// Clear typed imports without requiring the requester to offer the opposite
+/// resource in return. This is a diagnostic counterfactual: suppliers still
+/// export only stock above their own basket, and requesters still receive only
+/// same-typed stock, but each typed edge is funded independently.
+fn clear_independent_typed_imports(
+    snapshots: &[ExchangeCommunitySnapshot],
+    adjacency: &[Vec<usize>],
+) -> ExchangeClearing {
+    let demands: Vec<_> = snapshots
+        .iter()
+        .map(|snapshot| subsistence_basket_demand(snapshot.projected_population))
+        .collect();
+    let surpluses: Vec<[f64; 2]> = snapshots
+        .iter()
+        .zip(&demands)
+        .map(|(snapshot, demand)| {
+            [
+                (snapshot.opening_stock.amount(SubsistenceResource::A)
+                    - demand.amount(SubsistenceResource::A))
+                .max(0.0),
+                (snapshot.opening_stock.amount(SubsistenceResource::B)
+                    - demand.amount(SubsistenceResource::B))
+                .max(0.0),
+            ]
+        })
+        .collect();
+
+    let mut requests = BTreeMap::<(usize, usize, SubsistenceResource), f64>::new();
+    for (requester, neighbors) in adjacency.iter().enumerate() {
+        for resource in [SubsistenceResource::A, SubsistenceResource::B] {
+            let resource_index = subsistence_resource_index(resource);
+            let shortfall = (demands[requester].amount(resource)
+                - snapshots[requester].opening_stock.amount(resource))
+            .max(0.0);
+            if shortfall == 0.0 {
+                continue;
+            }
+            let counterparties: Vec<_> = neighbors
+                .iter()
+                .copied()
+                .filter_map(|supplier| {
+                    (surpluses[supplier][resource_index] > 0.0)
+                        .then_some((supplier, surpluses[supplier][resource_index]))
+                })
+                .collect();
+            for (supplier, requested) in pro_rata_direct_requests(shortfall, &counterparties) {
+                requests.insert((supplier, requester, resource), requested);
+            }
+        }
+    }
+
+    let mut deliveries = Vec::new();
+    let mut attempts = Vec::new();
+    for resource in [SubsistenceResource::A, SubsistenceResource::B] {
+        let resource_index = subsistence_resource_index(resource);
+        for supplier in 0..snapshots.len() {
+            let supplier_requests: Vec<_> = requests
+                .iter()
+                .filter_map(
+                    |(&(candidate, requester, candidate_resource), &requested)| {
+                        (candidate == supplier && candidate_resource == resource)
+                            .then_some((requester, requested))
+                    },
+                )
+                .collect();
+            if supplier_requests.is_empty() {
+                continue;
+            }
+            let requested_total = supplier_requests
+                .iter()
+                .map(|(_, requested)| *requested)
+                .sum::<f64>();
+            let allocations = pro_rata_direct_requests(
+                surpluses[supplier][resource_index].min(requested_total),
+                &supplier_requests,
+            );
+            for ((requester, requested), (_, delivered)) in
+                supplier_requests.iter().zip(allocations)
+            {
+                attempts.push(ExchangeAttempt {
+                    requester: snapshots[*requester].id,
+                    counterparty: Some(snapshots[supplier].id),
+                    resource,
+                    requested: *requested,
+                    delivered,
+                    statuses: exchange_statuses(*requested, delivered, true),
+                });
+                if delivered > 0.0 {
+                    deliveries.push(SubsistenceDelivery {
+                        from: snapshots[supplier].id,
+                        to: snapshots[*requester].id,
+                        resource,
+                        quantity: delivered,
+                    });
+                }
+            }
+        }
+    }
+
+    for (requester, neighbors) in adjacency.iter().enumerate() {
+        for resource in [SubsistenceResource::A, SubsistenceResource::B] {
+            let requested = (demands[requester].amount(resource)
+                - snapshots[requester].opening_stock.amount(resource))
+            .max(0.0);
+            if requested == 0.0
+                || attempts.iter().any(|attempt| {
+                    attempt.requester == snapshots[requester].id && attempt.resource == resource
+                })
+            {
+                continue;
+            }
+            attempts.push(ExchangeAttempt {
+                requester: snapshots[requester].id,
+                counterparty: None,
+                resource,
+                requested,
+                delivered: 0.0,
+                statuses: exchange_statuses(requested, 0.0, !neighbors.is_empty()),
+            });
+        }
+    }
+    deliveries.sort_by_key(|delivery| (delivery.from, delivery.to, delivery.resource));
+    attempts.sort_by_key(|attempt| (attempt.requester, attempt.counterparty, attempt.resource));
+
+    ExchangeClearing {
+        conservation_residuals: exchange_conservation_residuals(snapshots, &deliveries),
+        reciprocal_capacity_requests: 0,
+        typed_neighbor_matches: 0,
+        positive_capacity_endpoints_with_any_neighbor: 0,
+        positive_capacity_endpoints_with_same_direction_neighbor: 0,
+        positive_capacity_endpoints_with_complementary_neighbor: 0,
+        declared_proposals: requests.len(),
+        funded_proposals: deliveries.len(),
+        positive_surpluses: 0,
+        positive_shortfalls: 0,
+        positive_capacities: 0,
+        raw_positive_capacities: 0,
+        capacity_eliminated_by_reservation: 0,
+        capacity_blocked_by_surplus: 0,
+        capacity_blocked_by_shortfall: 0,
+        capacity_blocked_by_both: 0,
+        deliveries,
+        attempts,
+    }
+}
+
 /// Clear one immutable current-phase snapshot without touching stores,
 /// populations, inventories, or random streams.
 ///
@@ -2639,6 +2797,14 @@ fn clear_declared_local_exchange(
 fn clear_local_exchange(
     graph: &ConnectionGraph,
     snapshots: &[ExchangeCommunitySnapshot],
+) -> ExchangeClearing {
+    clear_local_exchange_with_treatment(graph, snapshots, ExchangeTreatment::Enabled)
+}
+
+fn clear_local_exchange_with_treatment(
+    graph: &ConnectionGraph,
+    snapshots: &[ExchangeCommunitySnapshot],
+    treatment: ExchangeTreatment,
 ) -> ExchangeClearing {
     let mut snapshots = snapshots.to_vec();
     snapshots.sort_by_key(|snapshot| snapshot.id);
@@ -2655,10 +2821,15 @@ fn clear_local_exchange(
     }));
 
     let adjacency = local_exchange_adjacency(graph, &snapshots);
-    let (proposals, reciprocal_capacity_requests) =
-        generated_direct_exchange_proposals(&snapshots, &adjacency);
-    let mut clearing = clear_declared_local_exchange(graph, &snapshots, &proposals);
-    clearing.reciprocal_capacity_requests = reciprocal_capacity_requests;
+    let mut clearing = if treatment.uses_independent_imports() {
+        clear_independent_typed_imports(&snapshots, &adjacency)
+    } else {
+        let (proposals, reciprocal_capacity_requests) =
+            generated_direct_exchange_proposals(&snapshots, &adjacency);
+        let mut clearing = clear_declared_local_exchange(graph, &snapshots, &proposals);
+        clearing.reciprocal_capacity_requests = reciprocal_capacity_requests;
+        clearing
+    };
     let capacities: Vec<[f64; 2]> = snapshots
         .iter()
         .map(|snapshot| {
@@ -4638,7 +4809,7 @@ impl<'a> Bake<'a> {
         let snapshot: Vec<usize> = (0..self.communities.len())
             .filter(|&i| self.communities[i].alive)
             .collect();
-        if self.exchange_treatment == ExchangeTreatment::Enabled {
+        if self.exchange_treatment.is_enabled() {
             let shortfall_ratios = self.exchange_phases(&snapshot, era);
             for &idx in &snapshot {
                 #[cfg(test)]
@@ -5002,7 +5173,7 @@ impl<'a> Bake<'a> {
     /// incomplete witnesses; disabled treatment has no sidecar at all.
     fn diagnostic_subsistence_at_now(&self) -> Vec<DiagnosticSubsistenceWitness> {
         debug_assert_eq!(self.communities.len(), self.subsistence_diagnostics.len());
-        if self.exchange_treatment != ExchangeTreatment::Enabled {
+        if !self.exchange_treatment.is_enabled() {
             return Vec::new();
         }
         let mut witnesses: Vec<_> = self
@@ -5018,7 +5189,7 @@ impl<'a> Bake<'a> {
 
     fn diagnostic_portfolios_at_now(&self) -> Vec<DiagnosticPortfolioWitness> {
         debug_assert_eq!(self.communities.len(), self.portfolio_diagnostics.len());
-        if self.exchange_treatment != ExchangeTreatment::Enabled {
+        if !self.exchange_treatment.is_enabled() {
             return Vec::new();
         }
         let mut witnesses: Vec<_> = self
@@ -5041,7 +5212,7 @@ impl<'a> Bake<'a> {
         observation_time: f64,
         era: &EraClimate,
     ) {
-        if self.exchange_treatment != ExchangeTreatment::Enabled {
+        if !self.exchange_treatment.is_enabled() {
             return;
         }
         for idx in 0..self.communities.len() {
@@ -5087,7 +5258,7 @@ impl<'a> Bake<'a> {
     /// Read-only windowed portfolio observations in stable window/community
     /// order. Captures are retained by the diagnostic sidecar, not History.
     fn diagnostic_portfolio_windows(&self) -> Vec<DiagnosticPortfolioWindowWitness> {
-        if self.exchange_treatment != ExchangeTreatment::Enabled {
+        if !self.exchange_treatment.is_enabled() {
             return Vec::new();
         }
         let mut windows: Vec<_> = self
@@ -5581,7 +5752,11 @@ impl<'a> Bake<'a> {
                 }
             })
             .collect();
-        let clearing = clear_local_exchange(&self.graphs[self.cur_graph], &exchange_snapshot);
+        let clearing = clear_local_exchange_with_treatment(
+            &self.graphs[self.cur_graph],
+            &exchange_snapshot,
+            self.exchange_treatment,
+        );
         for &idx in snapshot {
             if self.communities[idx].alive {
                 self.portfolio_diagnostics[idx].record_exchange_phase(phase);
@@ -9511,6 +9686,52 @@ mod tests {
         assert_eq!(witnesses[1].proposed, [1, 0]);
         assert_eq!(witnesses[1].accepted, [1, 0]);
         assert_eq!(witnesses[1].settled, [1, 0]);
+    }
+
+    #[test]
+    fn independent_imports_can_fund_a_one_way_typed_request() {
+        let geo = Geosphere::new(1);
+        let graph = full_land_graph(&geo);
+        let left_site = Vertex(0);
+        let right_site = traversable_neighbors(&graph, left_site)[0];
+        let snapshots = vec![
+            ExchangeCommunitySnapshot {
+                id: BakeId(1),
+                site: left_site,
+                projected_population: 2.0,
+                opening_stock: SubsistenceInventory::new(4.0, 0.0),
+            },
+            ExchangeCommunitySnapshot {
+                id: BakeId(2),
+                site: right_site,
+                projected_population: 2.0,
+                opening_stock: SubsistenceInventory::new(0.0, 0.0),
+            },
+        ];
+
+        let clearing = clear_local_exchange_with_treatment(
+            &graph,
+            &snapshots,
+            ExchangeTreatment::EnabledIndependentImports,
+        );
+
+        assert_eq!(clearing.conservation_residuals, [0.0, 0.0]);
+        assert_eq!(clearing.deliveries.len(), 1);
+        assert_eq!(
+            clearing.deliveries[0],
+            SubsistenceDelivery {
+                from: BakeId(1),
+                to: BakeId(2),
+                resource: SubsistenceResource::A,
+                quantity: 1.0,
+            }
+        );
+        assert!(clearing.attempts.iter().any(|attempt| {
+            attempt.requester == BakeId(2)
+                && attempt.counterparty == Some(BakeId(1))
+                && attempt.resource == SubsistenceResource::A
+                && attempt.delivered == 1.0
+        }));
     }
 
     /// Mutation target: routing any terminal status to another counter, or

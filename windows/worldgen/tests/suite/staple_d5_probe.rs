@@ -14,6 +14,7 @@ use hornvale_worldgen::{
     DiagnosticPortfolioWitness, ExchangeAttempt, ExchangeStatus, ExchangeTreatment,
     ExchangeTreatmentBuild, SettlementPins, SubsistenceCompositionTreatment, SubsistenceResource,
     WorldComponents, build_world_with_exchange_treatment, d5_apex_verdict, d5_compare_peers,
+    d5_convergence_evidence,
 };
 
 const PROBE_SEEDS: std::ops::RangeInclusive<u64> = 1..=8;
@@ -453,6 +454,72 @@ fn flow_from_phase(
     (flow, provenance)
 }
 
+fn aggregate_window_profile(
+    witness: &DiagnosticPortfolioWindowWitness,
+) -> Option<D5SettlementProfile> {
+    if witness.phases.is_empty() {
+        return None;
+    }
+    let mut raw = D5FlowVector::zero();
+    let mut provenance = D5FlowProvenance::default();
+    let mut source_sets = [BTreeSet::new(), BTreeSet::new()];
+    let mut phase_records = Vec::with_capacity(witness.phases.len());
+    for phase in &witness.phases {
+        let (phase_raw, phase_provenance) = flow_from_phase(witness.community, phase);
+        for index in 0..2 {
+            raw.inbound_magnitudes[index] += phase_raw.inbound_magnitudes[index];
+            raw.outbound_magnitudes[index] += phase_raw.outbound_magnitudes[index];
+            provenance.voluntary.inbound_magnitudes[index] +=
+                phase_provenance.voluntary.inbound_magnitudes[index];
+            provenance.coercive.inbound_magnitudes[index] +=
+                phase_provenance.coercive.inbound_magnitudes[index];
+            provenance.protection.inbound_magnitudes[index] +=
+                phase_provenance.protection.inbound_magnitudes[index];
+        }
+        for attempt in &phase.exchange_attempts {
+            if attempt.requester == witness.community
+                && attempt.delivered > 0.0
+                && let Some(counterparty) = attempt.counterparty
+            {
+                source_sets[resource_index(attempt.resource)].insert(counterparty);
+            }
+        }
+        phase_records.push(D5PhaseRecord {
+            phase: phase.phase,
+            window: witness.window as u32,
+            raw: phase_raw,
+            completeness: D5ObservationAvailability::Available,
+        });
+    }
+    raw.inbound_source_counts = [source_sets[0].len(), source_sets[1].len()];
+    raw.inbound_distinct_source_count = source_sets.iter().flatten().count();
+    provenance.voluntary.inbound_source_counts = raw.inbound_source_counts;
+    provenance.voluntary.inbound_distinct_source_count = raw.inbound_distinct_source_count;
+    raw.inbound_availability = [D5ObservationAvailability::Available; 2];
+    raw.outbound_availability = [D5ObservationAvailability::Available; 2];
+    provenance.voluntary.inbound_availability = raw.inbound_availability;
+    provenance.coercive.inbound_availability = raw.inbound_availability;
+    provenance.protection.inbound_availability = raw.inbound_availability;
+    Some(D5SettlementProfile {
+        settlement_id: witness.community.0,
+        raw,
+        controls: D5ControlValues {
+            throughput: raw
+                .inbound_magnitudes
+                .iter()
+                .chain(raw.outbound_magnitudes.iter())
+                .sum(),
+            catchment_size: 0.0,
+            density: 0.0,
+            population: 0.0,
+            relation_count: raw.inbound_distinct_source_count,
+            settlement_age: witness.settlement_age,
+        },
+        phase_records,
+        provenance,
+    })
+}
+
 /// Mutation target: admitting a selected counterparty without a positive
 /// delivery inflates realized source diversity with refused opportunities.
 #[test]
@@ -590,6 +657,24 @@ fn build_live_span_with_genesis_scale_and_composition(
     genesis_scale: f64,
     composition: SubsistenceCompositionTreatment,
 ) -> ExchangeTreatmentBuild {
+    build_live_span_with_genesis_scale_and_exchange_and_composition(
+        seed,
+        start_year,
+        end_year,
+        genesis_scale,
+        ExchangeTreatment::Enabled,
+        composition,
+    )
+}
+
+fn build_live_span_with_genesis_scale_and_exchange_and_composition(
+    seed: u64,
+    start_year: f64,
+    end_year: f64,
+    genesis_scale: f64,
+    exchange_treatment: ExchangeTreatment,
+    composition: SubsistenceCompositionTreatment,
+) -> ExchangeTreatmentBuild {
     let components = WorldComponents::assemble().expect("canonical components assemble");
     hornvale_worldgen::build_world_with_exchange_treatment_and_years_and_genesis_scale_and_composition(
         Seed(seed),
@@ -597,7 +682,7 @@ fn build_live_span_with_genesis_scale_and_composition(
         &TerrainPins::default(),
         &SettlementPins::default(),
         &components,
-        ExchangeTreatment::Enabled,
+        exchange_treatment,
         start_year,
         end_year,
         genesis_scale,
@@ -1851,5 +1936,143 @@ fn staple_d5b_pulse_aggregation_readout() {
         window_multi_type_records,
         lifetime_identities.len(),
         lifetime_multi_type_identities,
+    );
+}
+
+#[test]
+/// claim: readout(off-gate, D5B independent-import arm, fixed roster; tests
+/// whether removing reciprocal bundles creates multi-type settlement flows)
+#[ignore = "probe: D5B independent-import readout; run only at the sanctioned campaign boundary"]
+fn staple_d5b_independent_imports_readout() {
+    for composition in [
+        SubsistenceCompositionTreatment::SpatialMix,
+        SubsistenceCompositionTreatment::CommunityPulseMix,
+    ] {
+        let mut attempts = 0u64;
+        let mut typed_neighbor_matches = 0u64;
+        let mut declared_proposals = 0u64;
+        let mut funded_proposals = 0u64;
+        let mut positive_deliveries = 0u64;
+        let mut phase_multi_type_records = 0usize;
+        let mut lifetime_multi_type_identities = 0usize;
+        let mut verdicts = BTreeMap::<String, usize>::new();
+        let mut branch_counts = BTreeMap::<String, usize>::new();
+
+        for seed in PROBE_SEEDS {
+            let built = build_live_span_with_genesis_scale_and_exchange_and_composition(
+                seed,
+                -2000.0,
+                0.0,
+                8.0,
+                ExchangeTreatment::EnabledIndependentImports,
+                composition,
+            );
+            attempts += built.exchange.attempts;
+            typed_neighbor_matches += built.exchange.typed_neighbor_matches;
+            declared_proposals += built.exchange.declared_proposals;
+            funded_proposals += built.exchange.funded_proposals;
+            positive_deliveries += built.exchange.positive_deliveries;
+            let mut lifetime = BTreeMap::<BakeId, BTreeSet<SubsistenceResource>>::new();
+            for witness in &built.history.diagnostic_portfolio_windows {
+                let entry = lifetime.entry(witness.community).or_default();
+                for phase in &witness.phases {
+                    let phase_types = phase
+                        .exchange_attempts
+                        .iter()
+                        .filter(|attempt| {
+                            attempt.requester == witness.community && attempt.delivered > 0.0
+                        })
+                        .map(|attempt| attempt.resource)
+                        .collect::<BTreeSet<_>>();
+                    if phase_types.len() >= 2 {
+                        phase_multi_type_records += 1;
+                    }
+                    entry.extend(phase_types);
+                }
+            }
+            lifetime_multi_type_identities +=
+                lifetime.values().filter(|types| types.len() >= 2).count();
+            let report = live_window_report_from_build(seed, built);
+            *verdicts
+                .entry(format!("{:?}", report.across.verdict))
+                .or_default() += 1;
+            for evidence in &report.across.evidence {
+                for branch in &evidence.branches {
+                    *branch_counts.entry(format!("{branch:?}")).or_default() += 1;
+                }
+            }
+        }
+
+        println!(
+            "D5B independent_imports composition={:?} attempts={} typed_neighbor_matches={} declared_proposals={} funded_proposals={} positive_deliveries={} phase_multi_type_records={} lifetime_multi_type_identities={} evidence_branches={:?} verdicts={:?}",
+            composition,
+            attempts,
+            typed_neighbor_matches,
+            declared_proposals,
+            funded_proposals,
+            positive_deliveries,
+            phase_multi_type_records,
+            lifetime_multi_type_identities,
+            branch_counts,
+            verdicts,
+        );
+    }
+}
+
+#[test]
+/// claim: readout(off-gate, D5B independent-import arm, fixed roster; compares
+/// the current last-phase profile with an aggregate complete-window profile)
+#[ignore = "probe: D5B aggregate profile readout; run only at the sanctioned campaign boundary"]
+fn staple_d5b_independent_window_aggregation_readout() {
+    let mut current_window_type_failures = 0usize;
+    let mut aggregate_type_failures = 0usize;
+    let mut aggregate_source_failures = 0usize;
+    let mut current_window_evidence = 0usize;
+    let mut aggregate_evidence = 0usize;
+
+    for seed in PROBE_SEEDS {
+        let built = build_live_span_with_genesis_scale_and_exchange_and_composition(
+            seed,
+            -2000.0,
+            0.0,
+            8.0,
+            ExchangeTreatment::EnabledIndependentImports,
+            SubsistenceCompositionTreatment::CommunityPulseMix,
+        );
+        for witness in &built.history.diagnostic_portfolio_windows {
+            let Some(aggregate) = aggregate_window_profile(witness) else {
+                continue;
+            };
+            current_window_evidence += 1;
+            let current = profile_from_window_witness(witness);
+            if d5_convergence_evidence(&current.profile)
+                .branches
+                .contains(&D5EvidenceBranch::InsufficientTypeDiversity)
+            {
+                current_window_type_failures += 1;
+            }
+            aggregate_evidence += 1;
+            if d5_convergence_evidence(&aggregate)
+                .branches
+                .contains(&D5EvidenceBranch::InsufficientTypeDiversity)
+            {
+                aggregate_type_failures += 1;
+            }
+            if d5_convergence_evidence(&aggregate)
+                .branches
+                .contains(&D5EvidenceBranch::InsufficientSourceDiversity)
+            {
+                aggregate_source_failures += 1;
+            }
+        }
+    }
+
+    println!(
+        "D5B independent window aggregation current_type_failures={} aggregate_type_failures={} aggregate_source_failures={} current_evidence={} aggregate_evidence={}",
+        current_window_type_failures,
+        aggregate_type_failures,
+        aggregate_source_failures,
+        current_window_evidence,
+        aggregate_evidence,
     );
 }

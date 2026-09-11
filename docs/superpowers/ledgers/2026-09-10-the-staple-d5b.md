@@ -327,3 +327,36 @@ identities still lack recurring multi-type flow, and the fixed D5 reducer is
 correctly refusing to call this an apex. The next experiment should target the
 exchange/stock semantics—resource pooling or independent typed imports over
 time—not another production-share permutation. D6 remains blocked.
+
+## #15 [G5] — independent typed-import exchange probe
+
+The exchange-side counterfactual removed only the reciprocal A-for-B bundle
+requirement. A supplier could export stock above its own basket to a neighbor's
+same-typed shortfall; production, population, transport, and observation
+windows were unchanged. A focused fixture confirmed that a one-way A import
+settles and conserves stock even when the requester offers no B in return.
+
+```text
+D5B independent_imports composition=SpatialMix attempts=219231 typed_neighbor_matches=34762 declared_proposals=54288 funded_proposals=54288 positive_deliveries=54288 phase_multi_type_records=1877 lifetime_multi_type_identities=87 evidence_branches={"Incomplete":470,"InsufficientSourceDiversity":441,"InsufficientTypeDiversity":470,"Isolated":415,"Unavailable":430,"Zero":22} verdicts={"MixedOrUnderpowered":8}
+D5B independent_imports composition=CommunityPulseMix attempts=93673 typed_neighbor_matches=8574 declared_proposals=20746 funded_proposals=20746 positive_deliveries=20746 phase_multi_type_records=1344 lifetime_multi_type_identities=126 evidence_branches={"Incomplete":569,"InsufficientSourceDiversity":548,"InsufficientTypeDiversity":569,"Isolated":520,"Unavailable":513,"Zero":35} verdicts={"MixedOrUnderpowered":8}
+```
+
+Independent typed imports are therefore necessary to create more multi-flow
+settlement evidence: the pulse arm moves from 16 to 126 lifetime multi-type
+identities. They are not sufficient; all eight seeds remain
+`MixedOrUnderpowered`, and source diversity, incomplete evidence, and isolation
+still block an adequate D5 apex.
+
+The same pulse arm was compared at the current last-phase profile and an
+aggregate complete-window profile:
+
+```text
+D5B independent window aggregation current_type_failures=2055 aggregate_type_failures=1579 aggregate_source_failures=1131 current_evidence=2055 aggregate_evidence=2055
+```
+
+This confirms a second useful change in the evidence surface: preserving
+complete-window typed flow removes 476 type-diversity failures, but 1,579 of
+2,055 windows still lack it and source diversity remains thin in 1,131. The
+next model probe should combine independent typed imports with explicit source
+pooling or catchment-level aggregation; changing production composition alone
+is now ruled out as the primary path. D6 remains blocked.
