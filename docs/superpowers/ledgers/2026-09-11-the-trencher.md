@@ -4591,3 +4591,71 @@ why the guard was worth writing first rather than after.
 integrity check; when the original moves, the copy does not fail, it stops
 matching — and the distance between those two is however long the cheapest
 thing that notices takes to run.*
+
+## #55 [G5] — The census delivered, and paying for it cost 60 literal edits
+
+`census/4411b6dc04f6-20260915T195906Z`, **412 golden paths moved**, all eight
+gnomon arms re-authored including the `aquifer` arm whose voided target failed
+the previous attempt (#54). The fix worked end to end.
+
+### A number read in the wrong frame, again, caught before it was acted on
+
+The queue reported **2340 s** and I was about to call the run unmergeable
+against the 2040 s refusal ceiling. 2340 is the whole JOB — census plus 505 s
+of gnomon arms plus delivery. The census itself recorded **1782.113 s**: over
+the 1630 s alarm, comfortably under the refusal. Third instance this campaign
+of a true number carried into a frame where it means something else (#31a,
+#45, now this), and the only reason it did not become a false report is that I
+read `docs/timings.md`'s recorded row instead of the status line.
+
+**Also worth recording: both constants had moved under me.** The alarm is 1630
+(was 1320) and the refusal 2040 (was 1650) — raised on main while this campaign
+ran. The projection I published to the board (`1581.8 x 1.101 = 1742`, "92 s
+over the ceiling") was measured against a ceiling that no longer existed.
+
+### The three deferred obligations, paid with measurement
+
+- **Column-count witness**: evaluable `181 -> 179`, excluded `51 -> 53` — which
+  re-instates the pair this branch's *previous* census had. The note explains
+  why that is not churn: `181/51` was the-tidemark's census, correct at merge
+  time; `179/53` is this campaign's own, now committed in its place. The
+  292-column metric surface is unchanged, **counted** from the delivered header
+  (295 CSV less `seed`/`pin_set`/`refusal`), so neither the test name nor its
+  roster entry moves.
+- **Yellow row**: attributed by a per-study A/B between two of this campaign's
+  own runs on adjacent trees, which isolates the question better than a
+  flamegraph would. `the-census` study is **+3,840.4 CPU-s = 94.8%** of the
+  increase; `the-meeting` +559.9; **chorus went the other way at −50.0 (5%
+  faster)**. And the claim that it is not this campaign's work is checkable
+  rather than asserted: 292 metric columns unchanged means The Trencher
+  registered no census metric at all.
+- **Golden pins**: 34 Rust literals across 15 test functions plus 26 in
+  `golden-pins.sql`. Every one **re-derived independently from the committed
+  CSV and confirmed to reproduce the failing test's own reported value to the
+  digit before the literal was edited** — a re-measurement, not a transcription
+  of the error message. No pin changed shape.
+
+### What was NOT re-pinned, which is the more important half
+
+33 failures remain and every one was left alone: none reads the census fixture;
+all build or read the committed seed-42 world and trace to the absorbed merge's
+genesis changes. Two sign flips were flagged rather than quietly moved, and
+both are null controls whose own doc says they are *"a path-dependent
+residual... not an invariant with a preferred sign"*. **Re-pinning a regression
+is the one way this task does real damage**, and the instruction to stop and
+report rather than re-pin is what kept 30 live-world failures out of the diff.
+
+The margin-ratio finding moved a third time (`1.7849x -> 1.6977x`) and survives
+intact: this file claimed "better than 2x" eleven times and it is still well
+under 2x. The number is census-dependent; the finding is not.
+
+### The cost, recorded as evidence rather than as a complaint
+
+**60 literal edits for one census delivery**, on top of 106 conflicted hunks
+across 24 files for the preceding absorb. Nathan's reaction to watching this —
+*"these tests with hardcoded magic values, fml"* — is the correct one, and both
+figures are now in `TOOL-repin-from-the-committed-census` so the proposal
+argues from measurement.
+
+**Ideonomy passes / overturns:** none — the taxonomy was filed in #55's
+registry rows; this entry only supplies its second measurement.
