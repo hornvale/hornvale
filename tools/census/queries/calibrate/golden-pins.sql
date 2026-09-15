@@ -514,7 +514,9 @@ checks AS (
   -- The Underworld resync, 0063/0079: 151 -> 152.
   -- The Winze resync (2026-08-29, canonical census on lefford at
   -- bba2be3efc83, goldens cherry-picked as 71202ac19): 149 -> 150.
-         CAST(locked_eternal AS DOUBLE) AS computed, 147.0 AS pinned, locked_eternal = 147 AS ok FROM agg
+  -- The Trencher's delivery census resync (2026-09-15, census ref
+  -- 4411b6dc04f6): 147 -> 145.
+         CAST(locked_eternal AS DOUBLE) AS computed, 145.0 AS pinned, locked_eternal = 145 AS ok FROM agg
   UNION ALL
   -- The Sundering (moving-sea epoch, 0063): 41 -> 40.
   -- The Contour epoch v2 resync, 0063: 39 -> 40.
@@ -525,7 +527,9 @@ checks AS (
   -- The Underworld resync, 0063/0079: 41 -> 40.
   -- The Winze resync (2026-08-29, canonical census on lefford at
   -- bba2be3efc83, goldens cherry-picked as 71202ac19): 43 -> 42.
-         CAST(locked_ambient AS DOUBLE), 45.0, locked_ambient = 45 FROM agg
+  -- The Trencher's delivery census resync (2026-09-15, census ref
+  -- 4411b6dc04f6): 45 -> 47.
+         CAST(locked_ambient AS DOUBLE), 47.0, locked_ambient = 47 FROM agg
   UNION ALL
   -- The Generalist resync, 0063/0079: 11 -> 9.
   -- The Tolerance's and the Delvers' resyncs together, 0063/0079: 9 -> 10.
@@ -534,7 +538,9 @@ checks AS (
   -- The Underworld resync, 0063/0079: 12 -> 10.
   -- The Winze resync (2026-08-29, canonical census on lefford at
   -- bba2be3efc83, goldens cherry-picked as 71202ac19): 12 -> 10.
-         CAST(spinning_eternal_exceptions AS DOUBLE), 18.0, spinning_eternal_exceptions = 18 FROM agg
+  -- The Trencher's delivery census resync (2026-09-15, census ref
+  -- 4411b6dc04f6): 18 -> 20.
+         CAST(spinning_eternal_exceptions AS DOUBLE), 20.0, spinning_eternal_exceptions = 20 FROM agg
   UNION ALL
   -- The Sundering (moving-sea epoch, 0063): 536 -> 535.
   -- The Tumult (predation) re-pin, 0063: 535 -> 531.
@@ -557,7 +563,9 @@ checks AS (
   -- to the prior regen's figure.
   -- The Winze resync (2026-08-29, canonical census on lefford at
   -- bba2be3efc83, goldens cherry-picked as 71202ac19): 190 -> 183.
-         CAST(flagship_coastal AS DOUBLE), 189.0, flagship_coastal = 189 FROM agg
+  -- The Trencher's delivery census resync (2026-09-15, census ref
+  -- 4411b6dc04f6): 189 -> 166.
+         CAST(flagship_coastal AS DOUBLE), 166.0, flagship_coastal = 166 FROM agg
   UNION ALL
   -- The Sundering (moving-sea epoch, 0063): 235 -> 234.
   -- The Tumult (predation) re-pin, 0063: 234 -> 238.
@@ -577,7 +585,9 @@ checks AS (
   -- The Winze resync (2026-08-29, canonical census on lefford at
   -- bba2be3efc83, goldens cherry-picked as 71202ac19): 809 -> 817; coastal+inland
   -- sums to 1000 again, the absent world having recovered.
-         CAST(flagship_inland AS DOUBLE), 810.0, flagship_inland = 810 FROM agg
+  -- The Trencher's delivery census resync (2026-09-15, census ref
+  -- 4411b6dc04f6): 810 -> 833.
+         CAST(flagship_inland AS DOUBLE), 833.0, flagship_inland = 833 FROM agg
   UNION ALL
   -- The Tithe (tribute) re-pin, 0063: 33 -> 34.
   -- The Contour epoch v2 resync, 0063: 34 -> 33.
@@ -588,8 +598,10 @@ checks AS (
   -- is not re-derived; the Delvers resync itself left solar unmoved (see
   -- the moonless-lunar row below).
   -- The Range resync, 0063/0079: 55 -> 56.
+  -- The Trencher's delivery census resync (2026-09-15, census ref
+  -- 4411b6dc04f6): 73 -> 75.
   SELECT 'moonless-solar kobold head count (calibration.rs::goblin_heads_are_always_solar_and_mooned_kobold_heads_always_lunar)',
-         CAST(moonless_solar AS DOUBLE), 73.0, moonless_solar = 73 FROM agg
+         CAST(moonless_solar AS DOUBLE), 75.0, moonless_solar = 75 FROM agg
   UNION ALL
   -- The Tithe (tribute) re-pin, 0063: 61 -> 59.
   -- The Contour epoch v2 resync, 0063: 60 -> 62.
@@ -597,8 +609,10 @@ checks AS (
   -- The Tolerance resync, 0063/0079: 61 -> 64.
   -- The Delvers resync (C2c), 0063/0079: 85 -> 83; solar unmoved at 55.
   -- The Range resync, 0063/0079: unmoved at 83; solar moves 55 -> 56.
+  -- The Trencher's delivery census resync (2026-09-15, census ref
+  -- 4411b6dc04f6): 71 -> 69.
   SELECT 'moonless-lunar kobold head count (calibration.rs::goblin_heads_are_always_solar_and_mooned_kobold_heads_always_lunar)',
-         CAST(moonless_lunar AS DOUBLE), 71.0, moonless_lunar = 71 FROM agg
+         CAST(moonless_lunar AS DOUBLE), 69.0, moonless_lunar = 69 FROM agg
   UNION ALL
   -- The Sundering (moving-sea epoch, 0063): 703 -> 700.
   -- The Tumult (predation) re-pin, 0063: 700 -> 702 (the 768-row pool is
@@ -617,7 +631,9 @@ checks AS (
   -- The Underworld resync, 0063/0079: 890 -> 888 (total unmoved at 982).
   -- The Winze resync (2026-08-29, canonical census on lefford at
   -- bba2be3efc83, goldens cherry-picked as 71202ac19): 889 -> 888.
-         CAST(blind_correct AS DOUBLE), 872.0, blind_correct = 872 FROM agg
+  -- The Trencher's delivery census resync (2026-09-15, census ref
+  -- 4411b6dc04f6): 872 -> 873 (total 982 -> 984).
+         CAST(blind_correct AS DOUBLE), 873.0, blind_correct = 873 FROM agg
   UNION ALL
   -- The Sundering (moving-sea epoch, 0063): 771 -> 768.
   -- The Tithe (tribute) re-pin, 0063: 759 -> 758.
@@ -627,7 +643,7 @@ checks AS (
   -- The Delvers resync (C2c), 0063/0079: 972 -> 968.
   -- The Range resync, 0063/0079: 968 -> 969.
   SELECT 'blind-attribution total count (calibration.rs::blind_attribution_beats_chance_decisively)',
-         CAST(blind_total AS DOUBLE), 982.0, blind_total = 982 FROM agg
+         CAST(blind_total AS DOUBLE), 984.0, blind_total = 984 FROM agg
   UNION ALL
   SELECT 'mooned+spinning blind-attribution mismatches (calibration.rs::blind_attribution_beats_chance_decisively, correct_mooned == total_mooned)',
          CAST(mooned_spinning_mismatches AS DOUBLE), 0.0, mooned_spinning_mismatches = 0 FROM agg
@@ -735,7 +751,10 @@ checks AS (
   -- The Winze resync (2026-08-29, canonical census on lefford at
   -- bba2be3efc83, goldens cherry-picked as 71202ac19): 0.5190307067169994 ->
   -- 0.5181628625670006.
-         collision_mean, 0.5212664459200005, abs(collision_mean - 0.5212664459200005) < 1e-6 FROM agg
+  -- The Trencher's delivery census resync (2026-09-15, census ref
+  -- 4411b6dc04f6): 0.5212664459200005 -> 0.5289878727599993. Resynced FROM
+  -- calibration.rs, which stays primary.
+         collision_mean, 0.5289878727599993, abs(collision_mean - 0.5289878727599993) < 1e-6 FROM agg
   UNION ALL
   -- The Sundering (moving-sea epoch, 0063): 771 -> 769.
   -- The Tithe (tribute) re-pin, 0063: 766 -> 767.
@@ -792,7 +811,10 @@ checks AS (
   -- The Winze resync (2026-08-29, canonical census on lefford at
   -- bba2be3efc83, goldens cherry-picked as 71202ac19): 8.522193159259256 ->
   -- 8.545224123300008.
-         goblin_len_mean, 8.487414956156156, abs(goblin_len_mean - 8.487414956156156) < 1e-6 FROM agg
+  -- The Trencher's delivery census resync (2026-09-15, census ref
+  -- 4411b6dc04f6): 8.487414956156156 -> 8.506549823023025. Present unmoved
+  -- at 999.
+         goblin_len_mean, 8.506549823023025, abs(goblin_len_mean - 8.506549823023025) < 1e-6 FROM agg
   UNION ALL
   -- The Sundering (moving-sea epoch, 0063): 772 -> 769.
   -- The Tithe (tribute) re-pin, 0063: 762 -> 760.
@@ -809,7 +831,9 @@ checks AS (
   -- it correctly compared against 980 (matching calibration.rs) — the
   -- comparison was never wrong, only the printed "pinned" value was. Both
   -- now read 980, which is unmoved by this regen.
-         CAST(kobold_len_present AS DOUBLE), 982.0, kobold_len_present = 982 FROM agg
+  -- The Trencher's delivery census resync (2026-09-15, census ref
+  -- 4411b6dc04f6): 982 -> 984.
+         CAST(kobold_len_present AS DOUBLE), 984.0, kobold_len_present = 984 FROM agg
   UNION ALL
   -- The Sundering (moving-sea epoch, 0063): 12.748_786_009_455_962 ->
   -- 12.690_321_674_122_243.
@@ -855,7 +879,10 @@ checks AS (
   -- The Winze resync (2026-08-29, canonical census on lefford at
   -- bba2be3efc83, goldens cherry-picked as 71202ac19): 6.864892034999999 ->
   -- 6.88983727642857.
-         kobold_len_mean, 6.902671292464358, abs(kobold_len_mean - 6.902671292464358) < 1e-6 FROM agg
+  -- The Trencher's delivery census resync (2026-09-15, census ref
+  -- 4411b6dc04f6): 6.902671292464358 -> 6.913807049999993. Present 982 ->
+  -- 984.
+         kobold_len_mean, 6.913807049999993, abs(kobold_len_mean - 6.913807049999993) < 1e-6 FROM agg
   UNION ALL
   SELECT 'mean goblin hue-depth (calibration.rs::goblin_hue_depth_exceeds_kobold_hue_depth)',
          goblin_hue_mean, 4.0, abs(goblin_hue_mean - 4.0) < 1e-6 FROM agg
@@ -940,8 +967,10 @@ checks AS (
   -- The Tolerance resync, 0063/0079: 762 -> 769.
   -- The Delvers resync (C2c), 0063/0079: 972 -> 968.
   -- The Range resync, 0063/0079: 968 -> 969.
+  -- The Trencher's delivery census resync (2026-09-15, census ref
+  -- 4411b6dc04f6): 982 -> 984.
   SELECT 'kobold epithet-honorific false count (calibration.rs::epithet_honorific_is_true_for_goblin_and_false_for_kobold)',
-         CAST(epithet_kobold_false AS DOUBLE), 982.0, epithet_kobold_false = 982 FROM agg
+         CAST(epithet_kobold_false AS DOUBLE), 984.0, epithet_kobold_false = 984 FROM agg
   UNION ALL
   SELECT 'kobold epithet-honorific TRUE count — structurally impossible for a non-Rank people (calibration.rs::epithet_honorific_is_true_for_goblin_and_false_for_kobold)',
          CAST(epithet_kobold_true AS DOUBLE), 0.0, epithet_kobold_true = 0 FROM agg
@@ -951,8 +980,10 @@ checks AS (
   -- The Tolerance resync, 0063/0079: 238 -> 231.
   -- The Delvers resync (C2c), 0063/0079: 28 -> 32.
   -- The Range resync, 0063/0079: 32 -> 31.
+  -- The Trencher's delivery census resync (2026-09-15, census ref
+  -- 4411b6dc04f6): 18 -> 16.
   SELECT 'kobold epithet-honorific absent count (calibration.rs::epithet_honorific_is_true_for_goblin_and_false_for_kobold)',
-         CAST(epithet_kobold_absent AS DOUBLE), 18.0, epithet_kobold_absent = 18 FROM agg
+         CAST(epithet_kobold_absent AS DOUBLE), 16.0, epithet_kobold_absent = 16 FROM agg
   UNION ALL
   -- The eight naming aggregates restored at the top of `agg` need their
   -- assertions here, or they compute values nothing reads. Re-derived through
@@ -1002,7 +1033,10 @@ checks AS (
   -- The Winze resync (2026-08-29, canonical census on lefford at
   -- bba2be3efc83, goldens cherry-picked as 71202ac19): 2.716477110510509 ->
   -- 2.720362562599999. Still inside 2-3.
-         goblin_syl_mean, 2.7086215189189176, abs(goblin_syl_mean - 2.7086215189189176) < 1e-6 FROM agg
+  -- The Trencher's delivery census resync (2026-09-15, census ref
+  -- 4411b6dc04f6): 2.7086215189189176 -> 2.7100140557557566. Still inside
+  -- 2-3. Present unmoved at 999.
+         goblin_syl_mean, 2.7100140557557566, abs(goblin_syl_mean - 2.7100140557557566) < 1e-6 FROM agg
   UNION ALL
   -- The Contour epoch v2 resync, 0063: 763 -> 765.
   -- The Generalist resync, 0063/0079: 765 -> 762.
@@ -1017,7 +1051,9 @@ checks AS (
   -- display-literal bug as the kobold name-length present-row pin above —
   -- the boolean check already compared against 980 (matching
   -- calibration.rs); only the printed "pinned" value had drifted to 982.
-         CAST(kobold_syl_present AS DOUBLE), 982.0, kobold_syl_present = 982 FROM agg
+  -- The Trencher's delivery census resync (2026-09-15, census ref
+  -- 4411b6dc04f6): 982 -> 984, agreeing with the name-length row above.
+         CAST(kobold_syl_present AS DOUBLE), 984.0, kobold_syl_present = 984 FROM agg
   UNION ALL
   -- The Witness (cascade/v2 epoch), 0063: 2.316_698_345_263_158 ->
   -- 2.318_080_226_315_786_7. Still inside 2-3.
@@ -1048,7 +1084,10 @@ checks AS (
   -- The Winze resync (2026-08-29, canonical census on lefford at
   -- bba2be3efc83, goldens cherry-picked as 71202ac19): 2.2007268159183666 ->
   -- 2.2097614432653043. Still inside 2-3.
-         kobold_syl_mean, 2.21398836466395, abs(kobold_syl_mean - 2.21398836466395) < 1e-6 FROM agg
+  -- The Trencher's delivery census resync (2026-09-15, census ref
+  -- 4411b6dc04f6): 2.21398836466395 -> 2.216397289126016. Still inside 2-3.
+  -- Present 982 -> 984, agreeing with the name-length row above.
+         kobold_syl_mean, 2.216397289126016, abs(kobold_syl_mean - 2.216397289126016) < 1e-6 FROM agg
   UNION ALL
   SELECT 'name-transparency present-row count (calibration.rs::name_transparency_is_measured_and_pinned)',
          CAST(transparency_present AS DOUBLE), 1000.0, transparency_present = 1000 FROM agg
@@ -1099,7 +1138,10 @@ checks AS (
   -- 0.7156340701599997. A RISE, and this row's Rust sibling explains why that
   -- direction is stated rather than absorbed; still far from the degenerate
   -- 1.0.
-         transparency_mean, 0.6937108467900004, abs(transparency_mean - 0.6937108467900004) < 1e-6 FROM agg
+  -- The Trencher's delivery census resync (2026-09-15, census ref
+  -- 4411b6dc04f6): 0.6937108467900004 -> 0.6880855490099993. Present/absent
+  -- unmoved at 1000/0.
+         transparency_mean, 0.6880855490099993, abs(transparency_mean - 0.6880855490099993) < 1e-6 FROM agg
   UNION ALL
   -- The min and max are the SPREAD pins the deferred note asked for. A floor
   -- of 0.154 against a ceiling of 1.0 is what proves the 0.816 mean describes
@@ -1126,14 +1168,20 @@ checks AS (
   -- The Winze resync (2026-08-29, canonical census on lefford at
   -- bba2be3efc83, goldens cherry-picked as 71202ac19): the floor RISES
   -- 0.28464419 -> 0.29818182; the ceiling (below) does not move.
-         transparency_min, 0.27403846, abs(transparency_min - 0.27403846) < 1e-6 FROM agg
+  -- The Trencher's delivery census resync (2026-09-15, census ref
+  -- 4411b6dc04f6): the floor RISES 0.27403846 -> 0.34980989; the ceiling
+  -- (below) FALLS in the same regen.
+         transparency_min, 0.34980989, abs(transparency_min - 0.34980989) < 1e-6 FROM agg
   UNION ALL
   SELECT 'max name-transparency — the spread ceiling (calibration.rs::name_transparency_is_measured_and_pinned)',
   -- The Underworld resync, 0063/0079: 0.97790055 -> 0.98360656. Walks back
   -- up but does not reach 1.0; see the min row above and calibration.rs.
   -- The Burr resync (ROOT_EPOCH v4, census committed as 635d116d): the
   -- ceiling falls FURTHER off 1.0, 0.98360656 -> 0.97120419.
-         transparency_max, 0.96666667, abs(transparency_max - 0.96666667) < 1e-6 FROM agg
+  -- The Trencher's delivery census resync (2026-09-15, census ref
+  -- 4411b6dc04f6): the ceiling falls FURTHER off 1.0, 0.96666667 ->
+  -- 0.92473118; the floor (above) rose in the same regen.
+         transparency_max, 0.92473118, abs(transparency_max - 0.92473118) < 1e-6 FROM agg
   UNION ALL
   -- The Wearing Task 11d re-pin, 0063: 252 -> 1000 true, 748 -> 0 false on
   -- both species, the stale second opinion repaired.
@@ -1185,7 +1233,9 @@ checks AS (
   SELECT 'indistinguishable solo-pair count (calibration.rs::null_control_blind_attribution_is_at_chance)',
   -- The Winze resync (2026-08-29, canonical census on lefford at
   -- bba2be3efc83, goldens cherry-picked as 71202ac19): 459 -> 457.
-         CAST(indistinguishable AS DOUBLE), 454.0, indistinguishable = 454 FROM meeting_agg
+  -- The Trencher's delivery census resync (2026-09-15, census ref
+  -- 4411b6dc04f6): 454 -> 451.
+         CAST(indistinguishable AS DOUBLE), 451.0, indistinguishable = 451 FROM meeting_agg
   UNION ALL
   -- The Sundering (moving-sea epoch, 0063): 64 -> 63.
   -- The Tumult (predation) re-pin, 0063: 63 -> 64.
@@ -1195,7 +1245,9 @@ checks AS (
   SELECT 'decided solo-pair count (calibration.rs::null_control_blind_attribution_is_at_chance)',
   -- The Winze resync (2026-08-29, canonical census on lefford at
   -- bba2be3efc83, goldens cherry-picked as 71202ac19): 41 -> 43.
-         CAST(total_pairs - indistinguishable AS DOUBLE), 46.0, total_pairs - indistinguishable = 46 FROM meeting_agg
+  -- The Trencher's delivery census resync (2026-09-15, census ref
+  -- 4411b6dc04f6): 46 -> 49.
+         CAST(total_pairs - indistinguishable AS DOUBLE), 49.0, total_pairs - indistinguishable = 49 FROM meeting_agg
   UNION ALL
   SELECT 'head-domain distribution diff (calibration.rs::null_control_distributions_are_within_the_sampling_bound, head TVD == 1)',
          CAST(diff AS DOUBLE), 0.0, diff = 0 FROM head_domain_diff
@@ -1217,7 +1269,10 @@ checks AS (
   -- difference falls to ZERO, 4 -> 0. The Rust sibling pins the same movement
   -- as a TVD (0.004 -> 0.0); this row counts categories, so the two literals
   -- differ in scale by construction and both move together.
-         CAST(diff AS DOUBLE), 8.0, diff = 8 FROM cult_form_diff
+  -- The Trencher's delivery census resync (2026-09-15, census ref
+  -- 4411b6dc04f6): 8 -> 6. The Rust sibling's TVD falls the same way,
+  -- 0.008_000_000_000_000_004 -> 0.006_000_000_000_000_002.
+         CAST(diff AS DOUBLE), 6.0, diff = 6 FROM cult_form_diff
   UNION ALL
   -- Same movement as cult-form above: pantheon-size mean-diff, formerly an
   -- exact-zero structural pin, is now a tiny measured nonzero value. NOTE:
@@ -1240,7 +1295,12 @@ checks AS (
   -- -0.014000000000001123 (a RAW mean difference; the Rust sibling pins the
   -- standardized form, -0.004020397467157860 -> -0.003519541289031220, so the
   -- two literals differ by construction and move together).
-         mean_a - mean_b, -0.006000000000000227, abs(mean_a - mean_b - -0.006_000_000_000_000_227) < 1e-6 FROM pantheon_size_stats
+  -- The Trencher's delivery census resync (2026-09-15, census ref
+  -- 4411b6dc04f6): -0.006000000000000227 -> 0.014000000000000234 (a RAW
+  -- mean difference; SIGN FLIPS, same as the Rust sibling's standardized
+  -- form, -0.001_544_491_751_049_839 -> 0.003_621_256_597_369_336_5 — the
+  -- two literals differ by construction and move together).
+         mean_a - mean_b, 0.014000000000000234, abs(mean_a - mean_b - 0.014_000_000_000_000_234) < 1e-6 FROM pantheon_size_stats
   UNION ALL
   -- The Sundering (moving-sea epoch, 0063): -0.057_530_513_798_514_59 ->
   -- -0.065_161_843_432_313_42.
@@ -1290,8 +1350,15 @@ checks AS (
   -- -0.026539960262133278 (no sign flip; still ~7.5x inside the +/-0.2
   -- sampling-theory bound. DuckDB's summation lands a few ULP from the Rust
   -- row's -0.026539960262133250, which is what the 1e-6 tolerance is for).
-         (mean_a - mean_b) / sqrt((var_a + var_b) / 2.0), -0.03319668221124499,
-         abs((mean_a - mean_b) / sqrt((var_a + var_b) / 2.0) - -0.033_196_682_211_244_99) < 1e-6
+  -- The Trencher's delivery census resync (2026-09-15, census ref
+  -- 4411b6dc04f6): -0.033196682211244985 -> 0.013122020814800421 — SIGN
+  -- FLIPS and the magnitude shrinks sharply, matching the Rust sibling's
+  -- own re-pin (-0.033_196_682_211_244_985 -> 0.013_122_020_814_800_84);
+  -- still comfortably inside the +/-0.2 sampling-theory bound. DuckDB's
+  -- summation lands a few ULP from the Rust row's value, which is what the
+  -- 1e-6 tolerance is for.
+         (mean_a - mean_b) / sqrt((var_a + var_b) / 2.0), 0.013122020814800421,
+         abs((mean_a - mean_b) / sqrt((var_a + var_b) / 2.0) - 0.013_122_020_814_800_421) < 1e-6
     FROM namelen_stats
 )
 SELECT pin, computed, pinned, ok FROM checks ORDER BY pin;

@@ -229,9 +229,18 @@ fn capacity_by_abs_latitude_gradient_clears_the_preregistered_floor() {
     // widen. Decision 0106's circularity rule still applies on top of that —
     // this is a drift tripwire, never evidence for the Earth-contingent
     // gradient claim.
+    // The Trencher's delivery census (2026-09-15, lefford, census ref
+    // 4411b6dc04f6, 412 golden paths moved): 18.0950 -> 18.0286, a fall of
+    // 0.37%. Re-derived independently off the committed `rows.csv`
+    // (sum/1000) and reproduces the failing run's own reported value to the
+    // digit (18.0286). The preregistered floor of 3 still clears
+    // decisively, 6.01x rather than 6.03x — re-checked, not assumed: the
+    // `mean >= 3.0` assertion above sits ahead of this line and the run
+    // reached here. Still a drift tripwire and still not evidence for the
+    // Earth-contingent gradient claim (decision 0106's circularity rule).
     assert!(
-        (mean - 18.0950).abs() < 1e-3,
-        "capacity-by-abs-latitude mean drifted: {mean:.4} (expected ~18.0950)"
+        (mean - 18.0286).abs() < 1e-3,
+        "capacity-by-abs-latitude mean drifted: {mean:.4} (expected ~18.0286)"
     );
 }
 
@@ -315,8 +324,18 @@ fn pop_weighted_abs_latitude_reads_below_the_uniform_sphere_baseline() {
         // further and remains well under the 2x this file's history
         // claimed eleven times; the directional claim asserted above --
         // below the uniform-sphere baseline of 32.7 -- still holds.
-        (margin_ratio - 1.7849).abs() < 5e-4,
-        "the margin ratio moved: {margin_ratio:.4}x (pinned 1.7849x, mean          {mean:.4} against baseline {UNIFORM_SPHERE_BASELINE}). This is a          re-pin with a stated cause, not a failure — but do not restate a          margin in prose without moving this number, which is the mistake          eleven entries below made."
+        //
+        // The Trencher's delivery census (2026-09-15, lefford, census ref
+        // 4411b6dc04f6, 412 golden paths moved): 1.7849x -> 1.6977x, moving
+        // WITH the mean below (18.3200 -> 19.2613, this delivery's
+        // committed census value). Re-derived independently off the
+        // committed `rows.csv` (sum/1000) and reproduces the failing run's
+        // own reported margin ratio to the digit (1.6977x). The margin
+        // narrows further and remains under the 2x this file's history
+        // claimed eleven times; the directional claim asserted above --
+        // below the uniform-sphere baseline of 32.7 -- still holds.
+        (margin_ratio - 1.6977).abs() < 5e-4,
+        "the margin ratio moved: {margin_ratio:.4}x (pinned 1.6977x, mean          {mean:.4} against baseline {UNIFORM_SPHERE_BASELINE}). This is a          re-pin with a stated cause, not a failure — but do not restate a          margin in prose without moving this number, which is the mistake          eleven entries below made."
     );
     // Pinned calibration row (measured 2026-07-13, same 200-seed
     // census-of-the-gathering fixture the gradient calibration above uses).
@@ -590,8 +609,20 @@ fn pop_weighted_abs_latitude_reads_below_the_uniform_sphere_baseline() {
         // merge lands). The margin-ratio pin above MOVES WITH this row in
         // the same resolution (1.8056x -> ~1.7849x), since it is computed
         // from this same `mean` -- see that assertion's own merge note.
-        (mean - 18.3200).abs() < 1e-3,
-        "pop-weighted-abs-latitude mean drifted: {mean:.4} (expected ~18.3200)"
+        //
+        // The Trencher's delivery census (2026-09-15, lefford, census ref
+        // 4411b6dc04f6, 412 golden paths moved): 18.3200 -> 19.2613, a rise
+        // of 5.14%. Re-derived independently off the committed `rows.csv`
+        // (sum/1000) and reproduces the failing run's own reported value to
+        // the digit (19.2613). Still comfortably below the uniform-sphere
+        // baseline of 32.7 — by 13.44 degrees, 1.70x — re-checked rather
+        // than assumed: the directional assertion above sits ahead of this
+        // line and the run reached here. The margin-ratio pin above MOVES
+        // WITH this row in the same resolution (1.7849x -> 1.6977x), since
+        // it is computed from this same `mean` — see that assertion's own
+        // note.
+        (mean - 19.2613).abs() < 1e-3,
+        "pop-weighted-abs-latitude mean drifted: {mean:.4} (expected ~19.2613)"
     );
 }
 

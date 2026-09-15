@@ -484,9 +484,18 @@ fn a_frozen_sky_never_heads_a_cyclic_pantheon() {
     // above panics loudly on a cyclic head in a locked world, and the run
     // reached this assertion, so it never fired on any of the 1000 seeds.
     // Only the eternal/ambient magnitudes moved.
+    // The Trencher's delivery census (2026-09-15, lefford, census ref
+    // 4411b6dc04f6, 412 golden paths moved): (147, 45) -> (145, 47),
+    // re-derived independently from the committed CSV (counting
+    // `belief-kind-{bugbear,goblin,hobgoblin,kobold}` against
+    // `tidally-locked` over all 1000 rows) and reproducing the failing run's
+    // own reported value to the digit. The categorical invariant this test
+    // exists to guard is re-checked rather than assumed: no locked-world
+    // head reads `cyclic` anywhere in the fixture (checked directly, not
+    // only via the panicking `other` arm below).
     assert_eq!(
         (locked_eternal, locked_ambient),
-        (147, 45),
+        (145, 47),
         "locked-world per-people head split (eternal, ambient) drifted"
     );
     // The Demesne (BIO-35 Stage 1) local regen, lefford 2026-07-20: 1 -> 2.
@@ -575,8 +584,15 @@ fn a_frozen_sky_never_heads_a_cyclic_pantheon() {
     // the chain has recorded, consistent with the largest roster addition and
     // a settlement-count change that lands on every world rather than only
     // where a new people settles.
+    // The Trencher's delivery census (2026-09-15, lefford, census ref
+    // 4411b6dc04f6, 412 golden paths moved): 18 -> 20. WITNESS, not claim, as
+    // every paragraph above says: the guarded property is the conjunction
+    // asserted at the head of this function, unmoved and re-checked (the
+    // `other` arm never fired on any of the 1000 seeds). Re-derived
+    // independently from the committed CSV and reproduces the failing run's
+    // own reported value to the digit.
     assert_eq!(
-        spinning_eternal, 18,
+        spinning_eternal, 20,
         "spinning-yet-eternal per-people head count drifted"
     );
 }
@@ -934,8 +950,18 @@ fn goblin_flagship_coastal_split_is_pinned() {
     // `flagship-coastal`/`goblin-flagship-coastal` persists and is not
     // sitting on the bar — 1.0 percentage point of margin, against the 1.9
     // The Underworld recorded and the 0.4 The Radiation flagged as an edge.
-    assert_eq!(coastal, 189, "coastal flagship count drifted");
-    assert_eq!(inland, 810, "inland flagship count drifted");
+    // The Trencher's delivery census (2026-09-15, lefford, census ref
+    // 4411b6dc04f6, 412 golden paths moved): 189 -> 166 coastal, 810 -> 833
+    // inland; the one-world absent pair is unchanged (166 + 833 = 999).
+    // Counted straight off the committed `rows.csv` (independently, then
+    // reproduced by the failing run to the digit: 166). WITNESS, not claim
+    // — nothing here asserts a direction, so nothing directional needs
+    // re-checking. The D1 margin, restated on this row's own denominator:
+    // inland is now 833/1000 = 83.3% against the detector's frozen 80.0%
+    // bar, 3.3 points of margin (was 1.0) — widening, not a property being
+    // established.
+    assert_eq!(coastal, 166, "coastal flagship count drifted");
+    assert_eq!(inland, 833, "inland flagship count drifted");
 }
 
 #[test]
@@ -1184,12 +1210,22 @@ fn goblin_heads_are_always_solar_and_mooned_kobold_heads_always_lunar() {
     // with the same three filters this loop applies (no refusal, not locked,
     // `moons-admitted` in {"", "0"}): 73 solar, 71 lunar, which reproduces
     // what the test reads.
+    // The Trencher's delivery census (2026-09-15, lefford, census ref
+    // 4411b6dc04f6, 412 golden paths moved): 73 -> 75 solar, 71 -> 69 lunar —
+    // solar's lead widens. Counted independently off the committed
+    // `rows.csv` with the same three filters this loop applies (no refusal,
+    // not locked, `moons-admitted` in {"", "0"}), and reproduces the failing
+    // run's own reported value to the digit (75). All three structural
+    // invariants above this pool (a mooned kobold head is always lunar;
+    // goblin's head is always solar; a locked-world kobold head is always
+    // solar) are re-checked rather than assumed — verified directly against
+    // the CSV as well as by the run reaching these recorded rows.
     assert_eq!(
-        moonless_solar, 73,
+        moonless_solar, 75,
         "moonless-solar kobold head count drifted"
     );
     assert_eq!(
-        moonless_lunar, 71,
+        moonless_lunar, 69,
         "moonless-lunar kobold head count drifted"
     );
 }
@@ -1433,8 +1469,17 @@ fn blind_attribution_beats_chance_decisively() {
     // against the ~0.5 binary chance the claim is really about it is near
     // double. A one-pair move on a roster change this size is the reassuring
     // direction — the attribution rule is not roster-sensitive.
-    assert_eq!(correct, 872, "blind-attribution count drifted");
-    assert_eq!(total, 982, "attributable-pair count drifted");
+    // The Trencher's delivery census (2026-09-15, lefford, census ref
+    // 4411b6dc04f6, 412 golden paths moved): 872 -> 873 correct, 982 -> 984
+    // total; accuracy 0.8879837... -> 0.8871951219512195, still decisively
+    // above the 0.75 floor asserted above (0.137 of margin, against the
+    // ~0.5 binary chance the claim is really about). Counted independently
+    // off the committed `rows.csv` and reproduces the failing run's own
+    // reported value to the digit (873). The mooned-pair invariant below
+    // (perfect attribution among spinning, mooned pairs) never fired either
+    // — 792/792, re-derived the same way.
+    assert_eq!(correct, 873, "blind-attribution count drifted");
+    assert_eq!(total, 984, "attributable-pair count drifted");
     // Pinned calibration row — the anti-reskin claim at the head-domain
     // calibration's own scope: restricted to SPINNING pairs on worlds with
     // at least one moon (a tidally-locked pair's domains no longer separate
@@ -1781,7 +1826,17 @@ fn epithet_honorific_is_true_for_goblin_and_false_for_kobold() {
         // pin-resolution principle: a calibration pin asserts against the
         // committed census, and this branch's own census no longer exists
         // once this merge lands). (983, 17) -> (982, 18).
-        (982, 18),
+        //
+        // The Trencher's delivery census (2026-09-15, lefford, census ref
+        // 4411b6dc04f6, 412 golden paths moved): (982, 18) -> (984, 16).
+        // Counted independently off the committed `rows.csv` and reproduces
+        // the failing run's own reported value to the digit ((984, 16)).
+        // The goblin split above did NOT move ((998, 1), `g_false_seeds`
+        // still exactly [935]) — verified against the same CSV, not only by
+        // the assertion above staying unfired — and the inner
+        // `assert!(!*v)` in the loop confirms every kobold world still
+        // reads FALSE.
+        (984, 16),
         "kobold epithet-honorific false/absent split drifted"
     );
 }
@@ -2470,7 +2525,18 @@ fn name_collision_rate_is_measured_and_pinned() {
         // no directional claim (H4 already failed and is recorded as such
         // above); the tolerance is unchanged at 1e-6 and the rate stays
         // inside the range decision 0024 sanctions.
-        (mean - 0.521_266_445_920_000_5).abs() < 1e-6,
+        // The Trencher's delivery census (2026-09-15, lefford, census ref
+        // 4411b6dc04f6, 412 golden paths moved): mean
+        // 0.521_266_445_920_000_5 -> 0.528_987_872_759_999_3, a rise of
+        // ~7.7e-3. Re-derived independently off the committed `rows.csv`
+        // (sum/present over all 1000 rows) and reproduces the failing run's
+        // own reported value to the digit (0.528987872759999). Zero/
+        // nonzero/absent unmoved at 0/1000/0, checked against this fixture
+        // directly, not only via the assertions above staying unfired.
+        // Nothing here was tuned, no template weight touched; this row
+        // still carries no directional claim (H4 already failed and is
+        // recorded as such above); the tolerance is unchanged at 1e-6.
+        (mean - 0.528_987_872_759_999_3).abs() < 1e-6,
         "mean name-collision-rate drifted: {mean:.15}"
     );
 }
@@ -2752,7 +2818,15 @@ fn name_length_distributions_are_measured_and_pinned() {
         // <10-character claim, and the reason both species were read in one
         // pass are written once, at the kobold entry below, rather than
         // duplicated here.
-        ("goblin", 999u32, 8.487_414_956_156_156),
+        // The Trencher's delivery census (2026-09-15, lefford, census ref
+        // 4411b6dc04f6, 412 golden paths moved): 8.487_414_956_156_156 ->
+        // 8.506_549_823_023_025, present unmoved at 999. Re-derived
+        // independently off the committed `rows.csv` (sum/present over all
+        // 1000 rows) and reproduces the failing run's own reported value to
+        // the digit (8.506549823023025). Still comfortably below the
+        // campaign's own <10-character claim (spec 7) — 1.49 characters of
+        // margin — re-checked rather than assumed.
+        ("goblin", 999u32, 8.506_549_823_023_025),
         // Census regen (2026-07-18, the-chorus close, regen commit
         // fe2332c): kobold re-measured (was 9.857_451_023_312_882) —
         // accumulated lexeme-space drift (the person concept (C2), the
@@ -2949,7 +3023,12 @@ fn name_length_distributions_are_measured_and_pinned() {
         // re-pin, which is how the duplicate was found. Traced by commit, not
         // inferred: `ef6a8ae0a` and `c15f86bdd` carry one goblin entry here,
         // `938adae2e` carries two.
-        ("kobold", 982u32, 6.902_671_292_464_358),
+        // The Trencher's delivery census (2026-09-15, lefford, census ref
+        // 4411b6dc04f6, 412 golden paths moved): present 982 -> 984, mean
+        // 6.902_671_292_464_358 -> 6.913_807_049_999_993. Re-derived
+        // independently off the committed `rows.csv` and matches this
+        // pair's own computed mean to the digit.
+        ("kobold", 984u32, 6.913_807_049_999_993),
     ] {
         let (len_i,) = (idx(&format!("name-length-{species}")),);
         let (mut present, mut absent) = (0u32, 0u32);
@@ -3212,8 +3291,19 @@ fn name_syllable_distributions_are_measured_and_pinned() {
         // a hair toward the floor (-5.1e-3); neither approaches either end.
         // Both means read in one pass off the regenerated `rows.csv`, for the
         // masking reason the name-length row records.
-        ("goblin", 999u32, 2.708_621_518_918_918),
-        ("kobold", 982u32, 2.213_988_364_663_95),
+        // The Trencher's delivery census (2026-09-15, lefford, census ref
+        // 4411b6dc04f6, 412 golden paths moved): goblin present unmoved at
+        // 999, mean 2.708_621_518_918_918 -> 2.710_014_055_755_757;
+        // kobold present 982 -> 984 (matching the name-length row's move),
+        // mean 2.213_988_364_663_95 -> 2.216_397_289_126_016. Re-derived
+        // independently off the committed `rows.csv`, matching the
+        // Absent-pattern agreement checked row by row in the loop below,
+        // and goblin's mean reproduces the failing run's own reported
+        // value to the digit (2.710014055755757). Both means still sit
+        // inside spec 8's [2, 3] mean-syllable range: goblin 0.29 below
+        // the ceiling, kobold 0.22 above the floor.
+        ("goblin", 999u32, 2.710_014_055_755_757),
+        ("kobold", 984u32, 2.216_397_289_126_016),
     ] {
         let syl_i = idx(&format!("name-syllables-{species}"));
         let len_i = idx(&format!("name-length-{species}"));
@@ -3552,7 +3642,16 @@ fn name_transparency_is_measured_and_pinned() {
         // 196 of 1000 worlds still read below 0.60 (198 at the previous
         // census), so the low tail carries essentially the same mass and the
         // mean is not being held up by the tail thinning.
-        (mean - 0.693_710_846_790_000_4).abs() < 1e-9,
+        // The Trencher's delivery census (2026-09-15, lefford, census ref
+        // 4411b6dc04f6, 412 golden paths moved): 0.693_710_846_790_000_4 ->
+        // 0.688_085_549_009_999_3. Present/absent unmoved at 1000/0.
+        // Re-derived independently off the committed `rows.csv` (sum/1000)
+        // and reproduces the failing run's own reported value to the digit
+        // (0.688085549009999). 204 of 1000 worlds now read below 0.60
+        // (counted the same way, off the same CSV) — the low tail still
+        // carries real mass, so the mean is not being held up by the tail
+        // thinning.
+        (mean - 0.688_085_549_009_999_3).abs() < 1e-9,
         "mean name-transparency drifted: {mean:.15}"
     );
     // The SPREAD is the point of the row, not just the mean: a mean of 0.827
@@ -3673,7 +3772,18 @@ fn name_transparency_is_measured_and_pinned() {
         // is not one world's worth of uniformity in a new costume; the
         // single most-worn world simply got less extreme. Counted off the
         // committed `rows.csv`, not assumed.
-        (min - 0.274_038_46).abs() < 1e-8,
+        // The Trencher's delivery census (2026-09-15, lefford, census ref
+        // 4411b6dc04f6, 412 golden paths moved): the world holding the
+        // most-worn name set changes again with the roster: 0.274_038_46 ->
+        // 0.349_809_89, a further rise (the standing warning noted above —
+        // a climbing floor is the shape the uniformity defect would come
+        // back in — is answered the same way: low-tail MASS, not the
+        // extreme, still discriminates. Counted off the committed
+        // `rows.csv`: 204 of 1000 worlds read below 0.60, against 196 at
+        // the previous census — the mass is intact, if anything slightly
+        // larger, so a single world's floor moving is not the distribution
+        // narrowing).
+        (min - 0.349_809_89).abs() < 1e-8,
         "name-transparency minimum drifted: {min:.15}"
     );
     assert!(
@@ -3726,7 +3836,18 @@ fn name_transparency_is_measured_and_pinned() {
         // 0.90, so nothing is bunching at the top. Re-checked rather than
         // assumed; the discriminating evidence is at the minimum assertion
         // above, which counts the low tail's mass.
-        (max - 0.966_666_67).abs() < 1e-8,
+        // The Trencher's delivery census (2026-09-15, lefford, census ref
+        // 4411b6dc04f6, 412 golden paths moved): the ceiling FALLS
+        // 0.966_666_67 -> 0.924_731_18, moving further from 1.0 — read
+        // against the same failure mode the notes above name (a ceiling
+        // pinned AT 1.0 with a floor climbing to meet it), this is the
+        // opposite: the ceiling receded even as the floor rose (asserted
+        // above), so the span narrowed from the top only. It stays well
+        // clear of 1.0, and 11 of 1000 worlds now read above 0.90 (counted
+        // off the same CSV), so nothing is bunching at the top. Re-checked
+        // rather than assumed; the discriminating evidence remains the
+        // minimum assertion above.
+        (max - 0.924_731_18).abs() < 1e-8,
         "name-transparency maximum drifted: {max:.15}"
     );
 }
@@ -3849,8 +3970,18 @@ fn null_control_blind_attribution_is_at_chance() {
     // hit in the same refresh (889 -> 888, accuracy 0.907 -> 0.906): the
     // real effect and its control moved independently and in unrelated
     // magnitudes, which is what the pair exists to show.
-    assert_eq!(indistinguishable, 454, "indistinguishable count drifted");
-    assert_eq!(decided, 46, "decided count drifted");
+    // The Trencher's delivery census (2026-09-15, lefford, census ref
+    // 4411b6dc04f6, 412 golden paths moved; this pin reads the sibling
+    // `census-of-the-meeting` fixture, also delivered in the same regen):
+    // 454 -> 451 indistinguishable, 46 -> 49 decided, pairs unmoved at 500.
+    // Re-derived independently off the committed `rows.csv` (the same
+    // `pick_second` rule, reimplemented in Python against the raw CSV
+    // rather than the Rust `MetricValue` model) and reproduces the failing
+    // run's own reported indistinguishable count to the digit (451). Both
+    // directional floors above are re-checked, not assumed: 451/500 = 0.902
+    // is still mostly-indistinguishable.
+    assert_eq!(indistinguishable, 451, "indistinguishable count drifted");
+    assert_eq!(decided, 49, "decided count drifted");
     // The Tumult (predation) re-pin; lefford regen, 0063: 31 -> 32 of the 64
     // decided pairs pick the twin — an exact 0.500 split, i.e. the null
     // control lands even closer to chance than before (0.484).
@@ -3867,7 +3998,11 @@ fn null_control_blind_attribution_is_at_chance() {
     // the larger decided pool of 43 — 22 pick the twin, a 0.512 split, i.e.
     // the null control lands marginally further from an exact 0.500 than the
     // prior regen's 0.488 and on the other side of it.
-    assert_eq!(picks_twin, 25, "twin-pick count drifted");
+    // The Trencher's delivery census (2026-09-15, lefford, census ref
+    // 4411b6dc04f6): re-measured against the new decided pool of 49 — 20
+    // pick the twin, a 0.408 split, well inside the ±0.2 chance band above
+    // (re-derived independently off the committed `rows.csv`).
+    assert_eq!(picks_twin, 20, "twin-pick count drifted");
 }
 
 #[test]
@@ -3992,7 +4127,19 @@ fn null_control_distributions_are_within_the_sampling_bound() {
         // this same function. The naming-independent invariant on the line
         // above (head-domain TVD exactly 0) is likewise unmoved: recomputed
         // straight off the refreshed fixture it is exactly 0.0.
-        (cult - 0.008_000_000_000_000_004).abs() < 1e-9,
+        // The Trencher's delivery census (2026-09-15, lefford, census ref
+        // 4411b6dc04f6, 412 golden paths moved; `census-of-the-meeting`
+        // refreshed alongside `the-census`): the cult-form TVD FALLS
+        // 0.008_000_000_000_000_004 -> 0.006_000_000_000_000_002, still two
+        // orders of magnitude inside the ±0.15 directional bound asserted
+        // above, which the run reaches without firing. Re-derived
+        // independently off the committed `rows.csv` (the same
+        // `tv_distance`/`text_dist` formulae, reimplemented in Python) and
+        // reproduces the failing run's own reported value to the digit
+        // (0.006000000000000002). The naming-independent invariant on the
+        // line above (head-domain TVD exactly 0) is likewise unmoved,
+        // checked the same way.
+        (cult - 0.006_000_000_000_000_002).abs() < 1e-9,
         "cult-form TVD drifted: {cult}"
     );
     // The Sundering (moving-sea epoch; lefford regen, 0063):
@@ -4019,7 +4166,19 @@ fn null_control_distributions_are_within_the_sampling_bound() {
         // The Winze's close regen (2026-08-29, same census):
         // -0.004_020_397_467_157_86 -> -0.003_519_541_289_031_219_7, still
         // two orders of magnitude inside the +/-0.2 bound asserted above.
-        (size - -0.001_544_491_751_049_839).abs() < 1e-9,
+        // The Trencher's delivery census (2026-09-15, lefford, census ref
+        // 4411b6dc04f6, 412 golden paths moved): the residual FLIPS SIGN,
+        // -0.001_544_491_751_049_839 -> 0.003_621_256_597_369_336_5, still
+        // two orders of magnitude inside the +/-0.2 bound asserted above,
+        // which the run reaches without firing. A sign flip carries no
+        // directional claim here — this row is a measurement of a
+        // path-dependent residual (asserted above to be nonzero-but-small),
+        // not an invariant with a preferred sign. Re-derived independently
+        // off the committed `rows.csv` (the same `std_mean_diff` formula,
+        // reimplemented in Python) and reproduces the failing run's own
+        // reported value to the digit (0.0036212565973693365 vs the
+        // fixture's own eventual 0.003_621_256_597_369_336_5).
+        (size - 0.003_621_256_597_369_336_5).abs() < 1e-9,
         "pantheon-size SMD drifted: {size}"
     );
 }
@@ -4276,7 +4435,24 @@ fn null_control_name_length_smd_is_pinned() {
         // `namelen.abs() < 0.2` assertion and does not fire, and the same
         // statistic recomputed independently off the refreshed fixture
         // (500 rows a side, pooled-SD standardization) reproduces it.
-        (namelen - -0.033_196_682_211_244_985).abs() < 1e-9,
+        // The Trencher's delivery census (2026-09-15, lefford, census ref
+        // 4411b6dc04f6, 412 golden paths moved; `census-of-the-meeting`
+        // refreshed alongside `the-census`): the residual FLIPS SIGN and
+        // shrinks sharply, -0.033_196_682_211_244_985 ->
+        // 0.013_122_020_814_800_84 — still comfortably inside the ±0.2
+        // sampling-theory bound `null_control_distributions_are_within_the_
+        // sampling_bound` asserts (that test's own `namelen.abs() < 0.2`
+        // assertion reaches this same statistic and does not fire). A sign
+        // flip carries no directional claim here — this residual is a
+        // measurement of a path-dependent artifact (each solo build names
+        // its own settlements independently), not an invariant with a
+        // preferred sign, exactly as the paragraphs above already treat
+        // every prior magnitude/sign move. Re-derived independently off the
+        // committed `rows.csv` (the same `std_mean_diff` formula,
+        // reimplemented in Python, 500 rows a side) and reproduces the
+        // failing run's own reported value to the digit
+        // (0.01312202081480084).
+        (namelen - 0.013_122_020_814_800_84).abs() < 1e-9,
         "name-length SMD drifted: {namelen}"
     );
 }

@@ -1007,14 +1007,34 @@ mod tests {
         // `book/src/chronicle/the-gnomon.md` Postscript 11): no column was
         // added, removed or reclassified between the two censuses' rails on
         // ITS tree.
+        // THE TRENCHER'S DELIVERY CENSUS (2026-09-15, lefford, census ref
+        // 4411b6dc04f6, goldens on census/4411b6dc04f6-20260915T195906Z,
+        // 412 golden paths moved): evaluable 181 -> 179, excluded 51 -> 53.
+        //
+        // This RE-INSTATES the pair the merge note above recorded as
+        // superseded, and the reason is worth stating so the oscillation does
+        // not read as churn: 181/51 was The Tidemark's census, correct for the
+        // committed CSV at merge time; 179/53 is this campaign's own census of
+        // the SAME surface, now committed in its place. The number moved back
+        // because the census did, not because anything was re-decided.
+        //
+        // THE 292-COLUMN METRIC SURFACE IS STILL UNCHANGED, measured not
+        // assumed: the delivered header is 295 CSV columns with `seed`,
+        // `pin_set` and `refusal` each present exactly once, so 292 metric
+        // columns as before. The test's name and its exact-name entry in
+        // `docs/timings/subfloor-roster.tsv` therefore do not move. The merge
+        // note's expectation that a post-merge census would ADD metabolite
+        // columns is now settled and was wrong twice: this campaign's
+        // metabolite work is a per-axis readout over existing supply, and it
+        // registered no census metric.
         assert_eq!(
             evaluable.len(),
-            181,
+            179,
             "evaluable count moved — re-measure and update this"
         );
         assert_eq!(
             excluded.len(),
-            51,
+            53,
             "excluded count moved — re-measure and update this"
         );
     }

@@ -927,16 +927,31 @@ fn homophony_count_is_measured_and_pinned() {
     // (27.326/7.527) against 3.5684x. The first narrowed a hair, the second
     // WIDENED; both stay far above 3x, so the warning above stands unspent.
     // Post-unblinding re-measure, declared per decision 0016.
-    assert!((mg - 7.389).abs() < 1e-9, "goblin mean drifted: {mg}");
-    assert!((mh - 7.527).abs() < 1e-9, "hobgoblin mean drifted: {mh}");
-    assert!((mb - 27.326).abs() < 1e-9, "bugbear mean drifted: {mb}");
+    //
+    // The Trencher's delivery census (2026-09-15, lefford, census ref
+    // 4411b6dc04f6, 412 golden paths moved): goblin 7.389 -> 7.423,
+    // hobgoblin 7.527 -> 7.665, bugbear 27.326 -> 27.112, kobold 7.702 ->
+    // 7.868 — each re-derived independently from the committed CSV
+    // (sum/1000 over all 1000 rows) and each reproduces the failing run's
+    // own reported value to the digit (goblin's, the first to fire, since
+    // these asserts are sequential). Bugbear stays highest among the
+    // goblinoid daughters: 3.6524x over goblin (27.112/7.423), 3.5371x over
+    // hobgoblin (27.112/7.665) — narrower than the prior regen's
+    // 3.6982x/3.6304x but far above the 3x falsification line, so the
+    // warning above stands unspent.
+    assert!((mg - 7.423).abs() < 1e-9, "goblin mean drifted: {mg}");
+    assert!((mh - 7.665).abs() < 1e-9, "hobgoblin mean drifted: {mh}");
+    assert!((mb - 27.112).abs() < 1e-9, "bugbear mean drifted: {mb}");
     // kobold 6.113 -> 6.279 (The Granary's re-pin, same mechanism as above).
     // Unmoved at 6.326 through The Foliot and The Sources' second and third
     // censuses; 6.326 -> 6.36 at The Precedence's, with the other three.
     // The Tidemark's close regen (2026-09-13): 7.013 -> 7.702, with the other
     // three above and for the same cause; kobold carries no directional
     // claim of its own here.
-    assert!((mk - 7.702).abs() < 1e-9, "kobold mean drifted: {mk}");
+    // The Trencher's delivery census (2026-09-15, ref 4411b6dc04f6): 7.702
+    // -> 7.868, with the other three above and for the same cause; kobold
+    // still carries no directional claim of its own here.
+    assert!((mk - 7.868).abs() < 1e-9, "kobold mean drifted: {mk}");
     assert!(
         mb > mg && mb > mh,
         "expected bugbear's homophony mean highest among the goblinoid daughters: {mb} vs goblin {mg}, hobgoblin {mh}"

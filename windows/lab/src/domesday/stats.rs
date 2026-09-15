@@ -198,17 +198,29 @@ mod tests {
         // reason (proving `median` and `percentile` use different formulae).
         // The formula distinction this comment block was originally written
         // to defend is untouched; only the sample moved.
+        // RE-MEASURED 2026-09-15 against The Trencher's delivery census
+        // (lefford, census ref 4411b6dc04f6, 412 golden paths moved). Only
+        // the SAMPLE moved; the formula distinction this block defends is
+        // untouched, and the five readings were re-derived from the committed
+        // CSV independently of the test — the computation reproduces the
+        // failure's own reported median to the digit, which is what makes it
+        // a re-measurement rather than a transcription of the error message.
+        //     median  -3.5418074 -> -3.4531262
+        //     min    -35.378763  -> -35.335421
+        //     max     21.844769  -> 22.527559
+        //     p25    -10.73628   -> -10.707389
+        //     p75      4.6836426 -> 4.729543
         assert!(
-            (s.median - (-3.5418074)).abs() < 1e-4,
+            (s.median - (-3.4531262)).abs() < 1e-4,
             "median was {}",
             s.median
         );
-        assert!((s.min - (-35.378763)).abs() < 1e-4, "min was {}", s.min);
-        assert!((s.max - 21.844769).abs() < 1e-4, "max was {}", s.max);
+        assert!((s.min - (-35.335421)).abs() < 1e-4, "min was {}", s.min);
+        assert!((s.max - 22.527559).abs() < 1e-4, "max was {}", s.max);
         // p25/p75 are `percentile`'s nearest-rank formula (ceil(q·n)),
         // independently verified against the committed CSV.
-        assert!((s.p25 - (-10.73628)).abs() < 1e-4, "p25 was {}", s.p25);
-        assert!((s.p75 - 4.6836426).abs() < 1e-4, "p75 was {}", s.p75);
+        assert!((s.p25 - (-10.707389)).abs() < 1e-4, "p25 was {}", s.p25);
+        assert!((s.p75 - 4.729543).abs() < 1e-4, "p75 was {}", s.p75);
 
         // A second metric with a different distribution shape, so a
         // percentile formula that happens to land right on one metric
@@ -225,12 +237,19 @@ mod tests {
         // climate work would be wrong about half of it.
         let o = super::numeric(&c, "ocean-fraction").expect("stats");
         assert!(
-            (o.p25 - 0.556443).abs() < 1e-4,
+            // RE-MEASURED 2026-09-15 with the block above, same census,
+            // same independent derivation from the committed CSV:
+            //     ocean-fraction p25  0.556443 -> 0.55527074
+            //     ocean-fraction p75  0.683316 -> 0.68082613
+            // This is the second metric precisely so a percentile formula
+            // that happens to land right on one distribution cannot pass
+            // unnoticed; both moved, and both moved by re-measurement.
+            (o.p25 - 0.55527074).abs() < 1e-4,
             "ocean-fraction p25 was {}",
             o.p25
         );
         assert!(
-            (o.p75 - 0.683316).abs() < 1e-4,
+            (o.p75 - 0.68082613).abs() < 1e-4,
             "ocean-fraction p75 was {}",
             o.p75
         );
