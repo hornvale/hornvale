@@ -656,6 +656,19 @@ pub fn d5_apex_verdict(
     }) {
         return D5ApexVerdict::MeasurementCollapse;
     }
+    if evidence.iter().any(|observation| {
+        observation.branches.iter().any(|branch| {
+            matches!(
+                branch,
+                D5EvidenceBranch::Incomplete
+                    | D5EvidenceBranch::Unavailable
+                    | D5EvidenceBranch::Malformed
+                    | D5EvidenceBranch::UnderpoweredPeers
+            )
+        })
+    }) {
+        return D5ApexVerdict::MixedOrUnderpowered;
+    }
 
     let ranked: Vec<_> = evidence
         .iter()
@@ -679,19 +692,6 @@ pub fn d5_apex_verdict(
         } else {
             D5ApexVerdict::MixedOrUnderpowered
         };
-    }
-    if evidence.iter().any(|observation| {
-        observation.branches.iter().any(|branch| {
-            matches!(
-                branch,
-                D5EvidenceBranch::Incomplete
-                    | D5EvidenceBranch::Unavailable
-                    | D5EvidenceBranch::Malformed
-                    | D5EvidenceBranch::UnderpoweredPeers
-            )
-        })
-    }) {
-        return D5ApexVerdict::MixedOrUnderpowered;
     }
     if ranked
         .iter()
@@ -1102,6 +1102,83 @@ mod tests {
         let evidence = d5_convergence_evidence(&channel_missing);
         assert!(evidence.branches.contains(&D5EvidenceBranch::Unavailable));
         assert!(!evidence.branches.contains(&D5EvidenceBranch::Adequate));
+    }
+
+    #[test]
+    fn verdict_debt_precedes_refusal_with_fewer_than_two_ranked_peers() {
+        // Break caught: a structural refusal masks missing/malformed evidence
+        // or an underpowered peer set before the completeness guard runs.
+        let refused_raw = flow([6.0, 0.0], [0.0; 2], [1, 0]);
+        let refused = profile(1, refused_raw, voluntary(refused_raw), controls(6.0));
+        let raw = flow([6.0, 4.0], [0.0; 2], [2, 2]);
+        let observed = profile(2, raw, voluntary(raw), controls(10.0));
+        let mut incomplete = observed.clone();
+        incomplete.provenance.coercive.inbound_availability[0] =
+            D5ObservationAvailability::Incomplete;
+        let mut unavailable = refused.clone();
+        unavailable.settlement_id = 2;
+        unavailable.provenance.protection.inbound_availability[0] =
+            D5ObservationAvailability::Unavailable;
+        let mut malformed = observed.clone();
+        malformed.controls.population = f64::NAN;
+        for (other, branch) in [
+            (incomplete, D5EvidenceBranch::Incomplete),
+            (unavailable, D5EvidenceBranch::Unavailable),
+            (malformed, D5EvidenceBranch::Malformed),
+            (observed, D5EvidenceBranch::UnderpoweredPeers),
+        ] {
+            let evidence = d5_compare_peers(&[refused.clone(), other]);
+            assert!(
+                evidence[0]
+                    .branches
+                    .contains(&D5EvidenceBranch::InsufficientSourceDiversity)
+            );
+            assert!(evidence[1].branches.contains(&branch));
+            assert!(evidence.iter().all(|item| item.peer_rank.is_none()));
+            assert_eq!(
+                d5_apex_verdict(&evidence, regimes(2)),
+                D5ApexVerdict::MixedOrUnderpowered
+            );
+        }
+    }
+
+    #[test]
+    fn verdict_complete_structural_refusals_remain_qualified_failures() {
+        // Break caught: moving the debt guard accidentally turns fully
+        // measured isolation/source/type/coercion refusals into missing data.
+        let isolated_raw = flow([6.0, 4.0], [0.0; 2], [0, 0]);
+        let mut isolated_controls = controls(10.0);
+        isolated_controls.relation_count = 0;
+        let isolated = profile(1, isolated_raw, voluntary(isolated_raw), isolated_controls);
+        let mut one_source_raw = flow([6.0, 4.0], [0.0; 2], [1, 1]);
+        one_source_raw.inbound_distinct_source_count = 1;
+        let one_source = profile(2, one_source_raw, voluntary(one_source_raw), controls(10.0));
+        let one_type_raw = flow([10.0, 0.0], [0.0; 2], [2, 0]);
+        let one_type = profile(3, one_type_raw, voluntary(one_type_raw), controls(10.0));
+        let imposed_raw = flow([6.0, 4.0], [0.0; 2], [2, 2]);
+        let imposed = profile(
+            4,
+            imposed_raw,
+            D5FlowProvenance {
+                coercive: imposed_raw,
+                ..D5FlowProvenance::default()
+            },
+            controls(10.0),
+        );
+        for (observed, branch) in [
+            (isolated, D5EvidenceBranch::Isolated),
+            (one_source, D5EvidenceBranch::InsufficientSourceDiversity),
+            (one_type, D5EvidenceBranch::InsufficientTypeDiversity),
+            (imposed, D5EvidenceBranch::CoerciveOnly),
+        ] {
+            let evidence = d5_compare_peers(&[observed]);
+            assert!(evidence[0].branches.contains(&branch));
+            assert!(evidence[0].peer_rank.is_none());
+            assert_eq!(
+                d5_apex_verdict(&evidence, regimes(2)),
+                D5ApexVerdict::QualifiedFailure
+            );
+        }
     }
 
     #[test]

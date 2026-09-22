@@ -43,6 +43,12 @@ use hornvale_topology::ConnectionGraph;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::rc::Rc;
 
+#[cfg(test)]
+mod runtime_endpoint_probe;
+
+#[cfg(test)]
+mod settlement_selection_probe;
+
 /// The conductance-positive graph neighbours of `vertex` (`conductance > 0.0` —
 /// ocean-touching adjacency edges are stored at exactly 0.0). Ascending and
 /// deduplicated, matching `Geosphere::neighbors`' contract so the rerouted
@@ -3710,6 +3716,8 @@ impl<'a> Bake<'a> {
     /// this one's.
     fn nearest_dest(&self, era: &EraClimate, from: Vertex, pidx: usize) -> Option<Vertex> {
         self.nearest_ring(from, |ring| {
+            #[cfg(test)]
+            settlement_selection_probe::scan(self, era, "refuge", from, pidx, ring, None);
             let mut candidates: Vec<Vertex> = ring
                 .iter()
                 .copied()
@@ -3729,6 +3737,8 @@ impl<'a> Bake<'a> {
                 let pb = *self.river_prox.get(*b);
                 rb.cmp(&ra).then(pb.total_cmp(&pa)).then(a.cmp(b))
             });
+            #[cfg(test)]
+            settlement_selection_probe::refuge_choice(self, from, pidx, candidates[0]);
             Some(candidates[0])
         })
     }
@@ -3775,6 +3785,8 @@ impl<'a> Bake<'a> {
                 // verdict of "nothing"; a bare `None` would keep widening.
                 return Some(None);
             }
+            #[cfg(test)]
+            settlement_selection_probe::scan(self, era, "working", from, pidx, ring, None);
             ring.iter()
                 .copied()
                 .filter(|&n| self.vacant_for(era, n, pidx))
@@ -3851,6 +3863,16 @@ impl<'a> Bake<'a> {
         // property of a kind.)
         let may_take_held_land = can_fight && self.takes_the_initiative(disposition);
         self.nearest_ring(from, |ring| {
+            #[cfg(test)]
+            settlement_selection_probe::scan(
+                self,
+                era,
+                "relocation",
+                from,
+                pidx,
+                ring,
+                Some((strength, may_take_held_land)),
+            );
             let mut best: Option<HomeOption> = None;
             for &n in ring {
                 if Self::factor(era, n) <= 0.0 {
@@ -4613,6 +4635,8 @@ impl<'a> Bake<'a> {
             .push(DiagnosticSubsistenceAccumulator::default());
         self.portfolio_diagnostics
             .push(DiagnosticPortfolioAccumulator::default());
+        #[cfg(test)]
+        settlement_selection_probe::opened(self, community_idx);
         self.node_index.insert((site, rung), community_idx);
         self.tally.records_total += 1;
         community_idx
@@ -4645,6 +4669,8 @@ impl<'a> Bake<'a> {
     /// unconditional dissolution point: preserving is something a caller does
     /// deliberately, never something this method decides.
     fn close(&mut self, idx: usize, year: f64, cause: CauseOfEnd, ended_by: Ended<BakeId>) {
+        #[cfg(test)]
+        settlement_selection_probe::closed(self, idx, year, &cause, &ended_by);
         let c = &mut self.communities[idx];
         c.alive = false;
         let site = c.site;
@@ -4804,6 +4830,10 @@ impl<'a> Bake<'a> {
     /// sequence in one method lets focused fixtures exercise the same path as
     /// [`bake`], including tribute and end-of-epoch accrual.
     fn run_epoch(&mut self, year: f64, era: &EraClimate) {
+        #[cfg(test)]
+        settlement_selection_probe::epoch(self, year, era);
+        #[cfg(test)]
+        runtime_endpoint_probe::epoch(year);
         // Last epoch's increments are spent: nothing may be taxed twice.
         self.begin_epoch();
         let snapshot: Vec<usize> = (0..self.communities.len())
@@ -5685,9 +5715,13 @@ impl<'a> Bake<'a> {
         // point of this outer range.
         #[allow(clippy::needless_range_loop)]
         for phase in 0..PHASES_PER_YEAR {
+            #[cfg(test)]
+            runtime_endpoint_probe::before_production(self, snapshot, era, &shares, phase);
             self.produce_subsistence_phase(snapshot, era, &shares, phase);
             self.clear_subsistence_phase(snapshot, phase);
             self.consume_subsistence_phase(snapshot, phase, &mut shortfall_sum);
+            #[cfg(test)]
+            runtime_endpoint_probe::after_consumption(self, phase);
         }
 
         shortfall_sum
@@ -5757,6 +5791,8 @@ impl<'a> Bake<'a> {
             &exchange_snapshot,
             self.exchange_treatment,
         );
+        #[cfg(test)]
+        runtime_endpoint_probe::at_clearing(self, phase, &exchange_snapshot, &clearing);
         for &idx in snapshot {
             if self.communities[idx].alive {
                 self.portfolio_diagnostics[idx].record_exchange_phase(phase);
@@ -5968,6 +6004,8 @@ impl<'a> Bake<'a> {
             SubsistenceInventory::new(shortfall_ratio, shortfall_ratio),
             SubsistenceInventory::new(1.0, 1.0),
         );
+        #[cfg(test)]
+        settlement_selection_probe::pressure(self, era, idx, shortfall_ratio, pressure);
         if pressure >= COLLAPSE_PRESSURE {
             let (record, pop, lineage, offset, migrant_id) = {
                 let c = &self.communities[idx];
@@ -6954,6 +6992,16 @@ impl<'a> Bake<'a> {
             // candidate. Hoisting it above the ranking touches no draw: the
             // `DAUGHTER_PROB` draw above has already been consumed.
             let dpidx = self.communities[idx].people_idx;
+            #[cfg(test)]
+            settlement_selection_probe::scan(
+                self,
+                era,
+                "daughter",
+                site,
+                dpidx,
+                &traversable_neighbors(self.cur(), site),
+                None,
+            );
             // A daughter settles the vacant habitable direct neighbour of
             // highest river-weighted capacity (Task 5b) — the dominant source
             // of new settlements, so this is the main lever that pulls the
@@ -7259,6 +7307,9 @@ pub(crate) fn bake_with_subsistence_composition(
         .filter(|&c| Bake::factor(earliest, c) > 0.0)
         .collect();
 
+    #[cfg(test)]
+    settlement_selection_probe::start(&bake, cfg, eras, era_years);
+
     for &people in peoples {
         let mut pstream = seed
             .derive(hornvale_history::streams::GENESIS)
@@ -7297,10 +7348,14 @@ pub(crate) fn bake_with_subsistence_composition(
             let sb = bake.caps_now()[pidx].at(*b) * river_factor(*river_prox.get(*b));
             sb.total_cmp(&sa).then(a.cmp(b))
         });
+        #[cfg(test)]
+        settlement_selection_probe::genesis_pool(&bake, earliest, pidx, count, &pool);
         pool.truncate(GENESIS_TOP_VERTICES);
         let mut opened = 0;
         while opened < count && !pool.is_empty() {
             let pick = pstream.range_u32(0, pool.len() as u32 - 1) as usize;
+            #[cfg(test)]
+            settlement_selection_probe::draw(&bake, pidx, opened, pick, &pool);
             let site = pool.swap_remove(pick);
             let offset = pstream.range_u32(0, 300) as f64;
             bake.open(

@@ -1,6 +1,12 @@
 //! Per-seed D5 comparative-apex probe.
 #![allow(clippy::disallowed_methods)]
 
+#[path = "staple_substrate_funnel.rs"]
+mod upstream_funnel;
+
+#[path = "staple_underworld_endpoint.rs"]
+mod underworld_endpoint;
+
 use std::collections::{BTreeMap, BTreeSet};
 
 use hornvale_astronomy::SkyPins;
@@ -481,6 +487,34 @@ fn flow_from_phase(
     (flow, provenance)
 }
 
+/// Missing provenance cannot become observed merely by pooling phases.
+fn merge_provenance_availability(aggregate: &mut D5FlowProvenance, observation: D5FlowProvenance) {
+    use D5ObservationAvailability::{Available, Incomplete, Unavailable};
+    for (aggregate, observation) in [
+        (&mut aggregate.voluntary, observation.voluntary),
+        (&mut aggregate.coercive, observation.coercive),
+        (&mut aggregate.protection, observation.protection),
+    ] {
+        for (availability, observed) in aggregate
+            .inbound_availability
+            .iter_mut()
+            .chain(aggregate.outbound_availability.iter_mut())
+            .zip(
+                observation
+                    .inbound_availability
+                    .into_iter()
+                    .chain(observation.outbound_availability),
+            )
+        {
+            *availability = match (*availability, observed) {
+                (Unavailable, _) | (_, Unavailable) => Unavailable,
+                (Incomplete, _) | (_, Incomplete) => Incomplete,
+                (Available, Available) => Available,
+            };
+        }
+    }
+}
+
 fn aggregate_window_profile(
     witness: &DiagnosticPortfolioWindowWitness,
 ) -> Option<D5SettlementProfile> {
@@ -493,6 +527,7 @@ fn aggregate_window_profile(
     let mut phase_records = Vec::with_capacity(witness.phases.len());
     for phase in &witness.phases {
         let (phase_raw, phase_provenance) = flow_from_phase(witness.community, phase);
+        merge_provenance_availability(&mut provenance, phase_provenance);
         for index in 0..2 {
             raw.inbound_magnitudes[index] += phase_raw.inbound_magnitudes[index];
             raw.outbound_magnitudes[index] += phase_raw.outbound_magnitudes[index];
@@ -524,14 +559,11 @@ fn aggregate_window_profile(
         completeness: D5PhaseCompleteness::Incomplete,
     }));
     raw.inbound_source_counts = [source_sets[0].len(), source_sets[1].len()];
-    raw.inbound_distinct_source_count = source_sets.iter().flatten().count();
+    raw.inbound_distinct_source_count = source_sets.iter().flatten().collect::<BTreeSet<_>>().len();
     provenance.voluntary.inbound_source_counts = raw.inbound_source_counts;
     provenance.voluntary.inbound_distinct_source_count = raw.inbound_distinct_source_count;
     raw.inbound_availability = [D5ObservationAvailability::Available; 2];
     raw.outbound_availability = [D5ObservationAvailability::Available; 2];
-    provenance.voluntary.inbound_availability = raw.inbound_availability;
-    provenance.coercive.inbound_availability = raw.inbound_availability;
-    provenance.protection.inbound_availability = raw.inbound_availability;
     Some(D5SettlementProfile {
         settlement_id: witness.community.0,
         raw,
@@ -552,10 +584,8 @@ fn aggregate_window_profile(
     })
 }
 
-/// Aggregate every complete phase observed for one identity across all of its
-/// windows. This is a readout-only counterfactual: it asks whether the
-/// schedule is splitting a genuinely recurring flow into too many one-phase
-/// observations.
+/// Aggregate each observed episode once across cumulative D4 captures. This
+/// readout-only lifetime view must not treat recapturing history as new flow.
 fn aggregate_identity_profile(
     witnesses: &[&DiagnosticPortfolioWindowWitness],
 ) -> Option<D5SettlementProfile> {
@@ -571,61 +601,99 @@ fn aggregate_identity_profile_filtered(
     let mut provenance = D5FlowProvenance::default();
     let mut source_sets = [BTreeSet::new(), BTreeSet::new()];
     let mut phase_records = Vec::new();
-    for witness in witnesses {
-        for phase in &witness.phases {
-            let (phase_raw, phase_provenance) = flow_from_phase(witness.community, phase);
-            for index in 0..2 {
-                raw.inbound_magnitudes[index] += phase_raw.inbound_magnitudes[index];
-                raw.outbound_magnitudes[index] += phase_raw.outbound_magnitudes[index];
-                provenance.voluntary.inbound_magnitudes[index] +=
-                    phase_provenance.voluntary.inbound_magnitudes[index];
-                provenance.coercive.inbound_magnitudes[index] +=
-                    phase_provenance.coercive.inbound_magnitudes[index];
-                provenance.protection.inbound_magnitudes[index] +=
-                    phase_provenance.protection.inbound_magnitudes[index];
-            }
-            for attempt in &phase.exchange_attempts {
-                if attempt.requester == witness.community
-                    && attempt.delivered > 0.0
-                    && let Some(counterparty) = attempt.counterparty
-                {
-                    source_sets[resource_index(attempt.resource)].insert(counterparty);
-                }
-            }
-            let record = record_from_complete_phase(phase, u32::from(witness.window), phase_raw);
-            if !active_only || record.completeness != D5PhaseCompleteness::Quiescent {
-                phase_records.push(record);
+
+    // `phase` repeats every year. Within a cumulative capture, distinguish
+    // occurrences of each label, and keep community in the key because the
+    // catchment diagnostic also uses this helper. Observation windows are
+    // metadata, never episode identity.
+    let mut ordered = witnesses.to_vec();
+    ordered.sort_by_key(|witness| (witness.window, witness.community));
+    let mut complete = BTreeMap::new();
+    let mut incomplete = BTreeMap::new();
+    let mut empty = BTreeMap::new();
+    for witness in ordered {
+        let mut occurrences = BTreeMap::<u16, usize>::new();
+        for (position, phase) in witness.phases.iter().enumerate() {
+            let occurrence = occurrences.entry(phase.phase).or_default();
+            let key = (witness.community, phase.phase, *occurrence);
+            *occurrence += 1;
+            // Keep the first complete observation's window; a later capture
+            // supplies the authoritative complete-history order and values.
+            let entry = complete.entry(key).or_insert((witness, position, phase));
+            entry.1 = position;
+            entry.2 = phase;
+            incomplete.remove(&key);
+        }
+        // D4 separates complete phases from debt without an epoch key. Give
+        // outstanding debt the remaining occurrence slots of its label.
+        // Completion fills a slot; debt still present in the newer capture
+        // occupies a remaining slot instead of being forgiven. Omission
+        // alone cannot clear previously observed debt.
+        for debt in &witness.incomplete_phases {
+            let occurrence = occurrences.entry(debt.phase).or_default();
+            let key = (witness.community, debt.phase, *occurrence);
+            *occurrence += 1;
+            if !complete.contains_key(&key) {
+                incomplete.entry(key).or_insert(D5PhaseRecord {
+                    phase: debt.phase,
+                    window: u32::from(witness.window),
+                    raw: D5FlowVector::zero(),
+                    completeness: D5PhaseCompleteness::Incomplete,
+                });
             }
         }
-        phase_records.extend(witness.incomplete_phases.iter().map(|debt| D5PhaseRecord {
-            phase: debt.phase,
-            window: u32::from(witness.window),
-            raw: D5FlowVector::zero(),
-            completeness: D5PhaseCompleteness::Incomplete,
-        }));
         if witness.phases.is_empty() && witness.incomplete_phases.is_empty() {
             // An empty capture is missing evidence, not a fully observed
             // no-episode phase; later activity must not erase this window.
-            phase_records.push(D5PhaseRecord {
-                phase: 0,
-                window: u32::from(witness.window),
-                raw: D5FlowVector::zero(),
-                completeness: D5PhaseCompleteness::Incomplete,
-            });
+            empty
+                .entry((witness.community, witness.window))
+                .or_insert(D5PhaseRecord {
+                    phase: 0,
+                    window: u32::from(witness.window),
+                    raw: D5FlowVector::zero(),
+                    completeness: D5PhaseCompleteness::Incomplete,
+                });
         }
     }
+    let mut complete = complete.into_values().collect::<Vec<_>>();
+    complete.sort_by_key(|(witness, position, _)| (witness.community, *position));
+    for (witness, _, phase) in complete {
+        let (phase_raw, phase_provenance) = flow_from_phase(witness.community, phase);
+        merge_provenance_availability(&mut provenance, phase_provenance);
+        for index in 0..2 {
+            raw.inbound_magnitudes[index] += phase_raw.inbound_magnitudes[index];
+            raw.outbound_magnitudes[index] += phase_raw.outbound_magnitudes[index];
+            provenance.voluntary.inbound_magnitudes[index] +=
+                phase_provenance.voluntary.inbound_magnitudes[index];
+            provenance.coercive.inbound_magnitudes[index] +=
+                phase_provenance.coercive.inbound_magnitudes[index];
+            provenance.protection.inbound_magnitudes[index] +=
+                phase_provenance.protection.inbound_magnitudes[index];
+        }
+        for attempt in &phase.exchange_attempts {
+            if attempt.requester == witness.community
+                && attempt.delivered > 0.0
+                && let Some(counterparty) = attempt.counterparty
+            {
+                source_sets[resource_index(attempt.resource)].insert(counterparty);
+            }
+        }
+        let record = record_from_complete_phase(phase, u32::from(witness.window), phase_raw);
+        if !active_only || record.completeness != D5PhaseCompleteness::Quiescent {
+            phase_records.push(record);
+        }
+    }
+    phase_records.extend(incomplete.into_values());
+    phase_records.extend(empty.into_values());
     if phase_records.is_empty() {
         return None;
     }
     raw.inbound_source_counts = [source_sets[0].len(), source_sets[1].len()];
-    raw.inbound_distinct_source_count = source_sets.iter().flatten().count();
+    raw.inbound_distinct_source_count = source_sets.iter().flatten().collect::<BTreeSet<_>>().len();
     raw.inbound_availability = [D5ObservationAvailability::Available; 2];
     raw.outbound_availability = [D5ObservationAvailability::Available; 2];
     provenance.voluntary.inbound_source_counts = raw.inbound_source_counts;
     provenance.voluntary.inbound_distinct_source_count = raw.inbound_distinct_source_count;
-    provenance.voluntary.inbound_availability = raw.inbound_availability;
-    provenance.coercive.inbound_availability = raw.inbound_availability;
-    provenance.protection.inbound_availability = raw.inbound_availability;
     Some(D5SettlementProfile {
         settlement_id: first.community.0,
         raw,
@@ -1133,6 +1201,333 @@ fn live_window_report_from_build(seed: u64, built: ExchangeTreatmentBuild) -> Li
     }
 }
 
+fn cumulative_window_fixture(window: u16) -> DiagnosticPortfolioWindowWitness {
+    DiagnosticPortfolioWindowWitness {
+        window,
+        observation_time: f64::from(window),
+        community: BakeId(1),
+        site: Vertex(0),
+        settlement_age: f64::from(window),
+        opportunity: hornvale_worldgen::DiagnosticPortfolioOpportunity {
+            population: 12.0,
+            productive_capacity: 4.0,
+            prior_epoch_count: 1,
+            eligible_exchange_partners: 2,
+        },
+        phases: vec![DiagnosticPortfolioPhase {
+            phase: 0,
+            portfolio: DiagnosticPortfolioValues {
+                imports: [6.0, 4.0],
+                voluntary_exchange: [2.0, 3.0],
+                ..DiagnosticPortfolioValues::default()
+            },
+            exchange_attempts: vec![
+                ExchangeAttempt {
+                    requester: BakeId(1),
+                    counterparty: Some(BakeId(2)),
+                    resource: SubsistenceResource::A,
+                    requested: 6.0,
+                    delivered: 6.0,
+                    statuses: vec![ExchangeStatus::Settled],
+                },
+                ExchangeAttempt {
+                    requester: BakeId(1),
+                    counterparty: Some(BakeId(3)),
+                    resource: SubsistenceResource::B,
+                    requested: 4.0,
+                    delivered: 4.0,
+                    statuses: vec![ExchangeStatus::Settled],
+                },
+            ],
+            mechanism_availability: D4MechanismAvailability::all_available(),
+        }],
+        incomplete_phases: Vec::new(),
+    }
+}
+
+#[test]
+fn provenance_availability_merge_uses_the_strongest_debt() {
+    // Break caught: merging an available observation clears earlier debt,
+    // or incomplete evidence weakens an unavailable channel.
+    use D5ObservationAvailability::{Available, Incomplete, Unavailable};
+    for (left, right, expected) in [
+        (Available, Available, Available),
+        (Available, Incomplete, Incomplete),
+        (Available, Unavailable, Unavailable),
+        (Incomplete, Available, Incomplete),
+        (Incomplete, Incomplete, Incomplete),
+        (Incomplete, Unavailable, Unavailable),
+        (Unavailable, Available, Unavailable),
+        (Unavailable, Incomplete, Unavailable),
+        (Unavailable, Unavailable, Unavailable),
+    ] {
+        let vector = |availability| D5FlowVector {
+            inbound_availability: [availability; 2],
+            outbound_availability: [availability; 2],
+            ..D5FlowVector::zero()
+        };
+        let mut aggregate = D5FlowProvenance {
+            voluntary: vector(left),
+            coercive: vector(left),
+            protection: vector(left),
+        };
+        let observation = D5FlowProvenance {
+            voluntary: vector(right),
+            coercive: vector(right),
+            protection: vector(right),
+        };
+        merge_provenance_availability(&mut aggregate, observation);
+        for channel in [
+            aggregate.voluntary,
+            aggregate.coercive,
+            aggregate.protection,
+        ] {
+            assert_eq!(channel.inbound_availability, [expected; 2]);
+            assert_eq!(channel.outbound_availability, [expected; 2]);
+        }
+    }
+}
+
+#[test]
+fn provenance_availability_survives_window_and_lifetime_aggregation() {
+    // Break caught: zero-valued imposed channels with temporal debt become
+    // falsely available when pooled, including after a fully observed phase.
+    for quiet_debt in [false, true] {
+        let mut early = cumulative_window_fixture(0);
+        let debt = &mut early.phases[0];
+        debt.mechanism_availability.coercive_transfer =
+            D4Availability::Debt(hornvale_worldgen::D4AxisDebt::Temporal);
+        debt.mechanism_availability.protection_access =
+            D4Availability::Debt(hornvale_worldgen::D4AxisDebt::Temporal);
+        if quiet_debt {
+            debt.portfolio = DiagnosticPortfolioValues::default();
+            debt.exchange_attempts.clear();
+        }
+        let (raw, provenance) = flow_from_phase(early.community, debt);
+        assert_eq!(
+            raw.inbound_availability,
+            [D5ObservationAvailability::Available; 2]
+        );
+        assert_eq!(
+            provenance.coercive.inbound_availability,
+            [D5ObservationAvailability::Unavailable; 2]
+        );
+        assert_eq!(
+            provenance.protection.inbound_availability,
+            [D5ObservationAvailability::Unavailable; 2]
+        );
+
+        for debt_first in [true, false] {
+            let mut later = cumulative_window_fixture(1);
+            later.phases[0].phase = 1;
+            if debt_first {
+                later.phases.insert(0, early.phases[0].clone());
+            } else {
+                later.phases.push(early.phases[0].clone());
+            }
+            let profiles = [
+                aggregate_window_profile(&later).unwrap(),
+                aggregate_identity_profile_filtered(&[&early, &later], false).unwrap(),
+                aggregate_identity_profile_filtered(&[&early, &later], true).unwrap(),
+            ];
+            assert_eq!(
+                profiles.each_ref().map(|profile| (
+                    profile.provenance.coercive.inbound_availability,
+                    profile.provenance.protection.inbound_availability,
+                )),
+                [(
+                    [D5ObservationAvailability::Unavailable; 2],
+                    [D5ObservationAvailability::Unavailable; 2]
+                ); 3]
+            );
+            for profile in profiles {
+                assert_eq!(
+                    profile.raw.inbound_availability,
+                    [D5ObservationAvailability::Available; 2]
+                );
+                assert_eq!(
+                    profile.raw.outbound_availability,
+                    [D5ObservationAvailability::Available; 2]
+                );
+                assert_eq!(
+                    profile.provenance.voluntary.inbound_availability,
+                    [D5ObservationAvailability::Available; 2]
+                );
+                let evidence = d5_convergence_evidence(&profile);
+                assert!(evidence.branches.contains(&D5EvidenceBranch::Unavailable));
+                assert!(!evidence.branches.contains(&D5EvidenceBranch::Adequate));
+            }
+        }
+    }
+}
+
+#[test]
+fn one_counterparty_across_both_resources_stays_one_source_at_every_boundary() {
+    // Break caught: summing the per-resource sets turns one supplier into
+    // two union-level sources and falsely clears D5's source requirement.
+    let mut witness = cumulative_window_fixture(0);
+    witness.phases[0].exchange_attempts[1].counterparty = Some(BakeId(2));
+    let (raw, provenance) = flow_from_phase(witness.community, &witness.phases[0]);
+    assert_eq!(raw.inbound_source_counts, [1, 1]);
+    assert_eq!(raw.inbound_distinct_source_count, 1);
+    assert_eq!(provenance.voluntary.inbound_distinct_source_count, 1);
+
+    let profiles = [
+        profile_from_window_witness(&witness).profile,
+        aggregate_window_profile(&witness).unwrap(),
+        aggregate_identity_profile_filtered(&[&witness], false).unwrap(),
+        aggregate_identity_profile_filtered(&[&witness], true).unwrap(),
+    ];
+    assert_eq!(
+        profiles
+            .each_ref()
+            .map(|profile| profile.raw.inbound_distinct_source_count),
+        [1; 4]
+    );
+    for profile in profiles {
+        assert_eq!(profile.raw.inbound_source_counts, [1, 1]);
+        assert_eq!(profile.provenance.voluntary.inbound_source_counts, [1, 1]);
+        assert_eq!(
+            profile.provenance.voluntary.inbound_distinct_source_count,
+            1
+        );
+        let evidence = d5_convergence_evidence(&profile);
+        assert_eq!(evidence.source_diversity, 1);
+        assert_eq!(evidence.type_diversity, 2);
+        assert_eq!(
+            evidence.branches,
+            [D5EvidenceBranch::InsufficientSourceDiversity]
+        );
+    }
+}
+
+#[test]
+fn cumulative_snapshots_do_not_multiply_one_episode() {
+    // Break caught: appending cumulative captures turns one delivery into
+    // two deliveries and manufactures seasonal recurrence.
+    let early = cumulative_window_fixture(0);
+    let later = cumulative_window_fixture(1);
+    for active_only in [false, true] {
+        let profile = aggregate_identity_profile_filtered(&[&early, &later], active_only).unwrap();
+        assert_eq!(profile.raw.inbound_magnitudes, [6.0, 4.0]);
+        assert_eq!(profile.raw.outbound_magnitudes, [2.0, 3.0]);
+        assert_eq!(profile.provenance.voluntary.inbound_magnitudes, [6.0, 4.0]);
+        assert_eq!(profile.raw.inbound_source_counts, [1, 1]);
+        assert_eq!(
+            profile.provenance.voluntary.inbound_distinct_source_count,
+            2
+        );
+        assert_eq!(profile.controls.throughput, 15.0);
+        assert_eq!(profile.phase_records.len(), 1);
+        assert_eq!(
+            d5_convergence_evidence(&profile).recurrence,
+            D5Recurrence::Transient
+        );
+        assert_eq!(
+            aggregate_identity_profile_filtered(&[&later, &early], active_only).unwrap(),
+            profile
+        );
+    }
+}
+
+#[test]
+fn cumulative_snapshots_upgrade_phase_debt_but_retain_unresolved_and_empty_debt() {
+    // Break caught: an upgraded episode keeps its obsolete refusal, or
+    // selecting only the last capture silently drops unresolved/empty debt.
+    let later = cumulative_window_fixture(1);
+    let mut early = cumulative_window_fixture(0);
+    early.phases.clear();
+    early.incomplete_phases = vec![DiagnosticPortfolioPhaseDebt {
+        phase: 0,
+        production_observed: true,
+        exchange_observed: false,
+        shortfall_observed: false,
+    }];
+    for active_only in [false, true] {
+        let profile = aggregate_identity_profile_filtered(&[&early, &later], active_only).unwrap();
+        assert_eq!(profile.phase_records.len(), 1);
+        assert_eq!(
+            profile.phase_records[0].completeness,
+            D5PhaseCompleteness::Complete
+        );
+        assert_eq!(
+            d5_convergence_evidence(&profile).branches,
+            [D5EvidenceBranch::Adequate]
+        );
+    }
+    early.incomplete_phases.push(DiagnosticPortfolioPhaseDebt {
+        phase: 1,
+        ..early.incomplete_phases[0]
+    });
+    let mut empty = cumulative_window_fixture(2);
+    empty.phases.clear();
+    for active_only in [false, true] {
+        let profile =
+            aggregate_identity_profile_filtered(&[&early, &later, &empty], active_only).unwrap();
+        assert_eq!(profile.raw.inbound_magnitudes, [6.0, 4.0]);
+        assert_eq!(profile.phase_records.len(), 3);
+        assert_eq!(
+            profile
+                .phase_records
+                .iter()
+                .filter(|record| record.completeness == D5PhaseCompleteness::Incomplete)
+                .map(|record| (record.window, record.phase))
+                .collect::<BTreeSet<_>>(),
+            BTreeSet::from([(0, 1), (2, 0)])
+        );
+        assert!(
+            d5_convergence_evidence(&profile)
+                .branches
+                .contains(&D5EvidenceBranch::Incomplete)
+        );
+    }
+}
+
+#[test]
+fn cumulative_snapshots_keep_repeated_phase_labels_in_history_order() {
+    // Break caught: keying only on the within-year phase erases later years,
+    // while sorting by the label groups phases instead of preserving time.
+    let early = cumulative_window_fixture(0);
+    let mut later = cumulative_window_fixture(1);
+    let mut next_phase = later.phases[0].clone();
+    next_phase.phase = 1;
+    later.phases.push(next_phase);
+    later.phases.push(early.phases[0].clone());
+    let profile = aggregate_identity_profile(&[&early, &later]).unwrap();
+    assert_eq!(profile.raw.inbound_magnitudes, [18.0, 12.0]);
+    assert_eq!(
+        profile
+            .phase_records
+            .iter()
+            .map(|record| record.phase)
+            .collect::<Vec<_>>(),
+        vec![0, 1, 0]
+    );
+}
+
+#[test]
+fn cumulative_snapshots_keep_same_phase_debt_when_a_new_episode_completes() {
+    // Break caught: a completed phase with the same seasonal label forgives
+    // debt that the later cumulative snapshot still explicitly carries.
+    let mut early = cumulative_window_fixture(0);
+    early.phases.clear();
+    early.incomplete_phases.push(DiagnosticPortfolioPhaseDebt {
+        phase: 0,
+        production_observed: true,
+        exchange_observed: false,
+        shortfall_observed: false,
+    });
+    let mut later = cumulative_window_fixture(1);
+    later.incomplete_phases = early.incomplete_phases.clone();
+    let profile = aggregate_identity_profile(&[&early, &later]).unwrap();
+    assert_eq!(profile.phase_records.len(), 2);
+    assert!(
+        d5_convergence_evidence(&profile)
+            .branches
+            .contains(&D5EvidenceBranch::Incomplete)
+    );
+}
+
 #[test]
 fn complete_d4_quiescence_uses_production_recurrence_and_retains_refusals() {
     // Break caught: the D4 adapter cannot distinguish fully observed quiet
@@ -1287,7 +1682,12 @@ fn fixture_branches_keep_empty_zero_isolated_and_coercive_explicit() {
             .branches
             .contains(&D5EvidenceBranch::CoerciveOnly)
     );
-    assert_eq!(report.verdict, D5ApexVerdict::QualifiedFailure);
+    assert!(
+        report.evidence[0]
+            .branches
+            .contains(&D5EvidenceBranch::Incomplete)
+    );
+    assert_eq!(report.verdict, D5ApexVerdict::MixedOrUnderpowered);
 }
 
 #[test]
@@ -1451,7 +1851,12 @@ fn mutation_of_source_diversity_or_phase_identity_refuses_the_apex() {
         .voluntary
         .inbound_distinct_source_count = 1;
     let report = summarize(8, 2, source_mutation, 2);
-    assert_eq!(report.verdict, D5ApexVerdict::QualifiedFailure);
+    assert!(
+        report.evidence[1]
+            .branches
+            .contains(&D5EvidenceBranch::UnderpoweredPeers)
+    );
+    assert_eq!(report.verdict, D5ApexVerdict::MixedOrUnderpowered);
 
     let mut phase_mutation = adequate_pair();
     for profile in &mut phase_mutation {
@@ -2688,6 +3093,550 @@ fn staple_d5b_terrain_resource_readout() {
             adequate_with_deposit,
             crop_sites.len(),
             deposit_sites.len(),
+        );
+    }
+}
+
+/// Sorted, unrounded samples: quantiles are nearest lower order statistics,
+/// and `distinct` counts exact f64 values, not formatted buckets.
+fn substrate_distribution(arm: &str, name: &str, mut samples: Vec<f64>) {
+    assert!(samples.iter().all(|value| value.is_finite()));
+    samples.sort_by(f64::total_cmp);
+    let distinct = samples
+        .iter()
+        .map(|x| x.to_bits())
+        .collect::<BTreeSet<_>>()
+        .len();
+    let quantiles = [0, 25, 50, 75, 100].map(|percent| {
+        samples
+            .get(samples.len().saturating_sub(1) * percent / 100)
+            .copied()
+    });
+    println!(
+        "SUBSTRATE distribution arm={arm} field={name} n={} positive={} distinct={distinct} min_p25_p50_p75_max={quantiles:?}",
+        samples.len(),
+        samples.iter().filter(|x| **x > 0.0).count()
+    );
+}
+
+/// Audit only existing public observations. Neither a window ordinal nor a
+/// within-year phase label is a global epoch key. Cumulative captures use
+/// (community, phase, occurrence) just as the existing lifetime adapter does.
+#[test]
+#[ignore = "probe: D5B seed-5 upstream substrate and exchange boundary audit"]
+fn staple_d5b_upstream_substrate_readout() {
+    for (arm, exchange, composition) in [
+        (
+            "legacy",
+            ExchangeTreatment::Enabled,
+            SubsistenceCompositionTreatment::Legacy,
+        ),
+        (
+            "pulse_independent",
+            ExchangeTreatment::EnabledIndependentImports,
+            SubsistenceCompositionTreatment::CommunityPulseMix,
+        ),
+    ] {
+        let built = build_live_span_with_genesis_scale_and_exchange_and_composition(
+            5,
+            -2000.0,
+            0.0,
+            8.0,
+            exchange,
+            composition,
+        );
+        println!(
+            "SUBSTRATE config arm={arm} seed=5 years=-2000..0 genesis_scale=8 exchange={exchange:?} composition={composition:?} now={}",
+            built.history.now
+        );
+        let terrain = hornvale_worldgen::terrain_of(&built.world).expect("terrain reconstructs");
+        let climate =
+            hornvale_worldgen::climate_from(&built.world, &terrain).expect("climate reconstructs");
+        let geo = terrain.geosphere();
+        let inputs = hornvale_worldgen::carrying_inputs_of(geo, &terrain, &climate);
+        let base = hornvale_demography::carrying_capacity(geo, &inputs);
+        // Public input interventions isolate contributions in this readout;
+        // these maps never enter a bake. No duplicated carrying formula.
+        let no_freshwater = hornvale_demography::carrying_capacity(
+            geo,
+            &hornvale_kernel::VertexMap::from_fn(geo, |site| hornvale_demography::CarryingInput {
+                freshwater: 0.0,
+                ..*inputs.get(site)
+            }),
+        );
+        let no_coast = hornvale_demography::carrying_capacity(
+            geo,
+            &hornvale_kernel::VertexMap::from_fn(geo, |site| hornvale_demography::CarryingInput {
+                coastal: false,
+                ..*inputs.get(site)
+            }),
+        );
+        let no_hostility = hornvale_demography::carrying_capacity(
+            geo,
+            &hornvale_kernel::VertexMap::from_fn(geo, |site| hornvale_demography::CarryingInput {
+                hostility: 0.0,
+                ..*inputs.get(site)
+            }),
+        );
+        let soil = hornvale_worldgen::soil_of(&terrain, &climate, geo);
+        let water = hornvale_kernel::VertexMap::from_fn(geo, |site| terrain.water_kind_at(site));
+        let river = hornvale_terrain::river_proximity(geo, &water, hornvale_terrain::RIVER_REACH);
+        let sky = hornvale_worldgen::sky_of(&built.world).expect("sky reconstructs");
+        let system = sky.system();
+        let regime = match system.anchor.rotation {
+            hornvale_astronomy::Rotation::Spinning { day, .. } => {
+                hornvale_climate::RotationRegime::Spinning {
+                    day_std: day.as_std_days(),
+                }
+            }
+            hornvale_astronomy::Rotation::Locked => hornvale_climate::RotationRegime::Locked,
+        };
+        let supply = hornvale_worldgen::EraInvariantSupply::build(
+            geo,
+            &terrain,
+            &climate,
+            system.anchor.obliquity.get(),
+            hornvale_astronomy::insolation_rel(&system.star, &system.anchor),
+            &regime,
+        );
+        let substrate = hornvale_worldgen::substrate_field_at(
+            geo,
+            &terrain,
+            &climate,
+            &supply.insolation,
+            &hornvale_worldgen::EraAdjust::present(&terrain),
+        );
+        let forage = hornvale_worldgen::forage_supply_field(geo, base.as_vertex_map());
+        let prey = hornvale_worldgen::prey_supply_field(geo, &forage);
+        let components = WorldComponents::assemble().expect("components assemble");
+        let records: BTreeMap<_, _> = built
+            .history
+            .records
+            .iter()
+            .map(|row| (row.community, row))
+            .collect();
+        assert_eq!(
+            records.len(),
+            built.history.records.len(),
+            "occupation identities are unique"
+        );
+        let mut distributions = BTreeMap::<String, Vec<f64>>::new();
+        let mut crops = BTreeMap::<String, usize>::new();
+        let mut deposits = BTreeMap::<String, usize>::new();
+        let mut harvests = BTreeMap::new();
+        // All occupied sites, including communities lost before the first
+        // late window. Physical fields below are PRESENT reconstructions.
+        let sites: BTreeSet<_> = records.values().map(|row| row.core.site).collect();
+        for site in &sites {
+            let site = *site;
+            let material = terrain.material_at(site);
+            let fertility = hornvale_terrain::fertility(*soil.get(site), &material.soil_depth);
+            let crop = hornvale_climate::crop_at(
+                climate.biome_expr_at(site).formation,
+                climate.mean_temperature_at(site),
+                climate.moisture_at(site),
+            );
+            let deposit = hornvale_worldgen::deposit_of(&terrain, &climate, geo, site);
+            let curve = hornvale_worldgen::harvest::Curve::new(
+                hornvale_worldgen::harvest::LatDeg::new(geo.coord(site).latitude)
+                    .expect("site latitude is valid"),
+                hornvale_worldgen::biome_class(climate.biome_at(site)),
+            );
+            // Twelve phases are the D2 contract. Public curve samples are a
+            // reconstruction, not a read of the private phase buffer.
+            let samples = std::array::from_fn::<_, 12, _>(|phase| {
+                curve.at(phase as f64 * (hornvale_kernel::units::Years::DAYS_PER_YEAR / 12.0))
+            });
+            let sum = samples.iter().sum::<f64>();
+            let shares = samples.map(|sample| if sum > 0.0 { sample / sum } else { 1.0 / 12.0 });
+            harvests.insert(site, shares);
+            distributions
+                .entry("site.harvest_amplitude".into())
+                .or_default()
+                .push(curve.amplitude());
+            println!(
+                "SUBSTRATE harvest arm={arm} site={} basis=public_curve_reconstruction amplitude={} raw_samples={samples:?} normalized_shares={shares:?}",
+                site.0,
+                curve.amplitude()
+            );
+            *crops.entry(format!("{crop:?}")).or_default() += 1;
+            *deposits
+                .entry(format!("{:?}", deposit.as_ref().map(|d| d.commodity)))
+                .or_default() += 1;
+            for (name, value) in [
+                ("site.base_capacity", base.at(site)),
+                ("site.freshwater", inputs.get(site).freshwater),
+                ("site.river_proximity", *river.get(site)),
+                ("site.prospectivity", terrain.prospectivity_at(site)),
+                ("site.mineral_supply", *supply.mineral.get(site)),
+                ("site.detritus", *supply.detritus.get(site)),
+                ("site.fertility_grain", fertility.grain_suit),
+                ("site.fertility_moisture", fertility.moisture_suit),
+                ("site.fertility_depth", fertility.depth_suit),
+                ("site.soil_depth", material.soil_depth.get()),
+            ] {
+                distributions.entry(name.into()).or_default().push(value);
+            }
+            println!(
+                "SUBSTRATE site arm={arm} site={} basis=present_reconstruction inputs={:?} base_capacity={} freshwater_delta={} coast_delta={} hostility_delta={} river={} mineral={} detritus={} forage={} prey={} marine={} chemosynthate={} insolation={} prospectivity={} material={material:?} soil={:?} fertility={fertility:?} crop={crop:?} deposit={deposit:?}",
+                site.0,
+                inputs.get(site),
+                base.at(site),
+                base.at(site) - no_freshwater.at(site),
+                base.at(site) - no_coast.at(site),
+                base.at(site) - no_hostility.at(site),
+                river.get(site),
+                supply.mineral.get(site),
+                supply.detritus.get(site),
+                forage.get(site),
+                prey.get(site),
+                supply.marine.get(site),
+                supply.marine_chemosynthate.get(site),
+                supply.insolation.get(site),
+                terrain.prospectivity_at(site),
+                soil.get(site)
+            );
+        }
+        let mut modifiers_seen = BTreeSet::new();
+        let niches = hornvale_species::environment_niche_registry();
+        let mut seatings = BTreeMap::new();
+        for row in records.values() {
+            println!(
+                "SUBSTRATE identity arm={arm} community={} site={} people={:?} founded={} ended={:?} peak_population={} lineage={}",
+                row.community.0,
+                row.core.site.0,
+                row.core.people,
+                row.core.founded,
+                row.core.ended,
+                row.core.peak_population,
+                row.lineage.0
+            );
+            if !modifiers_seen.insert((row.core.people, row.core.site)) {
+                continue;
+            }
+            let site = row.core.site;
+            let bio = components
+                .biosphere
+                .get(&row.core.people)
+                .expect("occupied people has biosphere");
+            let realm = components
+                .habitat_realm
+                .get(&row.core.people)
+                .copied()
+                .unwrap_or(hornvale_species::HabitatRealm::Surface);
+            let seating = seatings
+                .entry(row.core.people)
+                .or_insert_with(|| match realm {
+                    hornvale_species::HabitatRealm::Surface => {
+                        hornvale_worldgen::delve_seating::Seating::all_surface(geo)
+                    }
+                    hornvale_species::HabitatRealm::Subterranean => {
+                        hornvale_worldgen::delve_seating::seating_for(
+                            geo,
+                            &terrain,
+                            niches.get(&row.core.people),
+                        )
+                    }
+                });
+            println!(
+                "SUBSTRATE seating arm={arm} people={:?} site={} basis=present_reconstruction realm={realm:?} rung={:?} multiplier={}",
+                row.core.people,
+                site.0,
+                seating.rung.get(site),
+                seating.multiplier.get(site)
+            );
+            let affinity = components
+                .biome_affinity
+                .get(&row.core.people)
+                .map_or(1.0, |a| a.factor(climate.biome_map().get(site).name()));
+            let per_axis = hornvale_worldgen::SUPPLY_AXIS_ORDER
+                .into_iter()
+                .zip([
+                    base.at(site),
+                    *forage.get(site),
+                    *supply.mineral.get(site),
+                    *supply.detritus.get(site),
+                    *prey.get(site),
+                    *supply.marine.get(site),
+                    *supply.marine_chemosynthate.get(site),
+                ])
+                .collect::<Vec<_>>();
+            let weighted = hornvale_worldgen::axis_supply(&bio.niche, &per_axis);
+            let saturation = hornvale_worldgen::CAPACITY_V_MAX * weighted
+                / (hornvale_worldgen::CAPACITY_K_M + weighted);
+            let floor = hornvale_kernel::sovereignty_floor(bio.mass, bio.potency);
+            let s = substrate.get(site);
+            let cn = &bio.condition_niche;
+            let tolerances = [
+                cn.temperature.eval(s.temperature_c, floor),
+                cn.moisture.eval(s.moisture, floor),
+                cn.insolation.eval(s.insolation, floor),
+                cn.elevation.eval(s.height_asl_m.get(), 0.0),
+            ];
+            let tolerance = hornvale_worldgen::tolerance_liebig(cn, s, floor);
+            // A surface-reference diagnostic is explicitly NOT a subterranean
+            // score or an era-resolved effective capacity.
+            println!(
+                "SUBSTRATE modifiers arm={arm} people={:?} site={} basis=present_surface_reference realm={realm:?} niche={:?} weighted_supply={weighted} saturated_headcount={saturation} sovereignty_floor={floor} tolerance_temperature_moisture_insolation_elevation={tolerances:?} tolerance_liebig={tolerance} affinity={affinity} surface_product={} subterranean_best_rung_score=GAP_in_witness era_ice=GAP_in_witness",
+                row.core.people,
+                site.0,
+                bio.niche,
+                saturation * tolerance * affinity
+            );
+            if realm == hornvale_species::HabitatRealm::Surface {
+                for (name, value) in [
+                    ("people_site.weighted_supply", weighted),
+                    ("people_site.saturated_headcount", saturation),
+                    ("people_site.tolerance", tolerance),
+                    (
+                        "people_site.surface_product",
+                        saturation * tolerance * affinity,
+                    ),
+                ] {
+                    distributions.entry(name.into()).or_default().push(value);
+                }
+            }
+        }
+        let witnesses = &built.history.diagnostic_portfolio_windows;
+        let mut episodes = BTreeMap::new();
+        let mut window_counts = BTreeMap::<u16, (usize, usize, usize, usize)>::new();
+        let mut repeated = 0usize;
+        let mut debt = 0usize;
+        for witness in witnesses {
+            let record = records[&witness.community];
+            assert_eq!(record.core.site, witness.site);
+            let counts = window_counts.entry(witness.window).or_default();
+            counts.0 += 1;
+            counts.1 += usize::from(witness.opportunity.productive_capacity > 0.0);
+            counts.2 += usize::from(witness.opportunity.eligible_exchange_partners > 0);
+            counts.3 += usize::from(witness.phases.is_empty());
+            for (name, value) in [
+                ("window.population", witness.opportunity.population),
+                (
+                    "window.effective_capacity",
+                    witness.opportunity.productive_capacity,
+                ),
+                (
+                    "window.eligible_partners",
+                    f64::from(witness.opportunity.eligible_exchange_partners),
+                ),
+            ] {
+                distributions.entry(name.into()).or_default().push(value);
+            }
+            // Geometric neighbors are a separate read: the public graph
+            // reconstruction uses default era config, not this custom bake.
+            // Never substitute it for the observed eligibility count.
+            let geometric_neighbors: Vec<_> = witnesses
+                .iter()
+                .filter(|candidate| {
+                    candidate.window == witness.window
+                        && geo.neighbors(witness.site).contains(&candidate.site)
+                })
+                .map(|candidate| (candidate.community.0, candidate.site.0))
+                .collect();
+            println!(
+                "SUBSTRATE window arm={arm} window={} observation_time={} community={} site={} settlement_age={} prior_epochs={} population={} effective_capacity={} eligible_partners={} geometric_neighbors={geometric_neighbors:?} cumulative_complete={} debt={:?}",
+                witness.window,
+                witness.observation_time,
+                witness.community.0,
+                witness.site.0,
+                witness.settlement_age,
+                witness.opportunity.prior_epoch_count,
+                witness.opportunity.population,
+                witness.opportunity.productive_capacity,
+                witness.opportunity.eligible_exchange_partners,
+                witness.phases.len(),
+                witness.incomplete_phases
+            );
+            debt += witness.incomplete_phases.len();
+            let mut occurrences = BTreeMap::<u16, usize>::new();
+            for phase in &witness.phases {
+                let occurrence = occurrences.entry(phase.phase).or_default();
+                let key = (witness.community, phase.phase, *occurrence);
+                *occurrence += 1;
+                if let Some((_, old)) = episodes.get(&key) {
+                    assert_eq!(
+                        *old, phase,
+                        "a complete cumulative observation is immutable"
+                    );
+                    repeated += 1;
+                } else {
+                    episodes.insert(key, (witness, phase));
+                }
+            }
+        }
+        let mut attempts = 0usize;
+        let mut positive_attempts = 0usize;
+        let mut active_phases = 0usize;
+        let mut directions = BTreeMap::<String, usize>::new();
+        let mut reasons = BTreeMap::<&str, usize>::new();
+        let mut edges = BTreeMap::<(BakeId, BakeId, SubsistenceResource), (usize, f64)>::new();
+        let mut phase_totals = [0.0; 4];
+        let mut zero_output_by_harvest = BTreeMap::<&str, usize>::new();
+        for ((community, label, occurrence), (witness, phase)) in &episodes {
+            let values = phase.portfolio;
+            let total = values.realized_output.iter().sum::<f64>();
+            let share = (total > 0.0).then(|| values.realized_output[0] / total);
+            let harvest_share = harvests[&witness.site][usize::from(*label)];
+            if total == 0.0 {
+                *zero_output_by_harvest
+                    .entry(if harvest_share == 0.0 {
+                        "dormant_curve"
+                    } else {
+                        "positive_curve_zero_output"
+                    })
+                    .or_default() += 1;
+            }
+            let direction = match values.realized_output[0].total_cmp(&values.realized_output[1]) {
+                std::cmp::Ordering::Less => "B_greater",
+                std::cmp::Ordering::Equal => "equal",
+                std::cmp::Ordering::Greater => "A_greater",
+            };
+            *directions.entry(direction.into()).or_default() += 1;
+            active_phases += usize::from(
+                values
+                    .imports
+                    .iter()
+                    .chain(values.voluntary_exchange.iter())
+                    .any(|x| *x > 0.0),
+            );
+            for (name, value) in [
+                ("phase.output_total", total),
+                ("phase.output_a", values.realized_output[0]),
+                ("phase.output_b", values.realized_output[1]),
+                ("phase.shortfall_a_ratio", values.shortfall[0]),
+                ("phase.shortfall_b_ratio", values.shortfall[1]),
+                ("phase.import_a", values.imports[0]),
+                ("phase.import_b", values.imports[1]),
+            ] {
+                distributions.entry(name.into()).or_default().push(value);
+            }
+            if let Some(share) = share {
+                distributions
+                    .entry("phase.a_share".into())
+                    .or_default()
+                    .push(share);
+            }
+            println!(
+                "SUBSTRATE phase arm={arm} community={} site={} phase={label} occurrence={occurrence} first_window={} observed_by={} epoch_time=GAP opening_stock=GAP demand_quantity=GAP reconstructed_harvest_share={harvest_share} output={:?} a_share={share:?} imports={:?} exports={:?} shortfall_ratio={:?} mechanisms={:?}",
+                community.0,
+                witness.site.0,
+                witness.window,
+                witness.observation_time,
+                values.realized_output,
+                values.imports,
+                values.voluntary_exchange,
+                values.shortfall,
+                phase.mechanism_availability
+            );
+            let mut incoming = [0.0; 2];
+            for attempt in &phase.exchange_attempts {
+                attempts += 1;
+                assert_eq!(attempt.requester, *community);
+                assert!(attempt.requested.is_finite() && attempt.requested > 0.0);
+                assert!(attempt.delivered.is_finite() && attempt.delivered >= 0.0);
+                let source = attempt.counterparty.map(|id| records[&id]);
+                let reason = if attempt.statuses.contains(&ExchangeStatus::Impossible) {
+                    "no_traversable_direct_counterparty"
+                } else if attempt.statuses.contains(&ExchangeStatus::Refused) && source.is_none() {
+                    "neighbors_exist_but_no_usable_typed_proposal"
+                } else if attempt.statuses.contains(&ExchangeStatus::Refused) {
+                    "selected_proposal_zero_funding"
+                } else {
+                    "positive_delivery"
+                };
+                *reasons.entry(reason).or_default() += 1;
+                println!(
+                    "SUBSTRATE attempt arm={arm} destination={} destination_site={} phase={label} occurrence={occurrence} first_window={} source={:?} source_site={:?} resource={:?} requested={} delivered={} statuses={:?} reason={reason}",
+                    community.0,
+                    witness.site.0,
+                    witness.window,
+                    attempt.counterparty.map(|id| id.0),
+                    source.map(|r| r.core.site.0),
+                    attempt.resource,
+                    attempt.requested,
+                    attempt.delivered,
+                    attempt.statuses
+                );
+                if attempt.delivered > 0.0 {
+                    assert!(attempt.statuses.contains(&ExchangeStatus::Proposed));
+                    assert!(attempt.statuses.contains(&ExchangeStatus::Accepted));
+                    let source = source.expect("delivery has a source identity");
+                    assert_ne!(source.community, *community);
+                    incoming[resource_index(attempt.resource)] += attempt.delivered;
+                    positive_attempts += 1;
+                    let edge = edges
+                        .entry((source.community, *community, attempt.resource))
+                        .or_default();
+                    edge.0 += 1;
+                    edge.1 += attempt.delivered;
+                    println!(
+                        "SUBSTRATE delivery arm={arm} from={} from_site={} to={} to_site={} resource={:?} quantity={} destination_phase={label} destination_occurrence={occurrence} first_window={} source_epoch_join=GAP",
+                        source.community.0,
+                        source.core.site.0,
+                        community.0,
+                        witness.site.0,
+                        attempt.resource,
+                        attempt.delivered,
+                        witness.window
+                    );
+                }
+            }
+            // Public request receipts must explain this phase's imports. Do
+            // not assert closed-system conservation across survivor windows.
+            for index in 0..2 {
+                let tolerance = f64::EPSILON
+                    * (phase.exchange_attempts.len() + 1) as f64
+                    * incoming[index].max(values.imports[index]).max(1.0)
+                    * 8.0;
+                assert!(
+                    (incoming[index] - values.imports[index]).abs() <= tolerance,
+                    "request receipts equal observed imports"
+                );
+                phase_totals[index] += values.imports[index];
+                phase_totals[index + 2] += values.voluntary_exchange[index];
+            }
+        }
+        for ((source, destination, resource), (count, quantity)) in &edges {
+            println!(
+                "SUBSTRATE edge arm={arm} from={} from_site={} to={} to_site={} resource={resource:?} records={count} quantity={quantity}",
+                source.0,
+                records[source].core.site.0,
+                destination.0,
+                records[destination].core.site.0
+            );
+        }
+        let c = built.exchange;
+        assert_eq!(c.conservation_residuals, [0.0; 2]);
+        assert!(c.funded_proposals <= c.declared_proposals);
+        assert!(c.positive_deliveries == 0 || c.funded_proposals > 0);
+        let directional = c.positive_capacities
+            + c.capacity_blocked_by_surplus
+            + c.capacity_blocked_by_shortfall
+            + c.capacity_blocked_by_both;
+        println!(
+            "SUBSTRATE whole_bake arm={arm} directional_candidates={directional} census={c:?}"
+        );
+        println!("SUBSTRATE zero_production arm={arm} classes={zero_output_by_harvest:?}");
+        println!(
+            "SUBSTRATE boundary arm={arm} occupied_identities={} occupied_sites={} captured_identities={} window_rows={} window_counts_alive_positive_capacity_with_partner_empty={window_counts:?} unique_complete_phases={} repeated_captures_removed={repeated} debt_captures={debt} active_phases={active_phases} observed_attempts={attempts} observed_positive_deliveries={positive_attempts} whole_bake_positive_deliveries={} retained_typed_edges={} imports_a_b_exports_a_b={phase_totals:?} output_directions={directions:?} reasons={reasons:?} crop_site_counts={crops:?} deposit_site_counts={deposits:?}",
+            records.len(),
+            sites.len(),
+            witnesses
+                .iter()
+                .map(|w| w.community)
+                .collect::<BTreeSet<_>>()
+                .len(),
+            witnesses.len(),
+            episodes.len(),
+            c.positive_deliveries,
+            edges.len()
+        );
+        for (name, samples) in distributions {
+            substrate_distribution(arm, &name, samples);
+        }
+        println!(
+            "SUBSTRATE gaps arm={arm} present_fields_not_historical=true species_surface_modifiers_not_underworld=true era_capacity_map_ice_and_seating_not_captured=true phase_opening_and_closing_inventory_demand_population_missing=true harvest_share_reconstructed_not_captured=true phase_occurrence_not_global_epoch=true eligible_neighbor_ids_and_typed_capacity_components_not_retained=true source_export_epoch_join_missing=true pre_window_deaths_have_no_portfolio=true whole_bake_counters_not_survivor_denominators=true attempted_Proposed_status_not_mutual_declared_proposal=true coercive_and_protection_typed_flows_unavailable=true"
         );
     }
 }
