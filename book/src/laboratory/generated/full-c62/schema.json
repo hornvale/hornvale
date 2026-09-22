@@ -1,0 +1,55 @@
+{
+  "columns": [
+    {
+      "kind": "integer",
+      "name": "seed"
+    },
+    {
+      "kind": "categorical",
+      "name": "pin_set"
+    },
+    {
+      "buckets": [
+        1.0,
+        2.0,
+        3.0,
+        4.0,
+        5.0,
+        6.0
+      ],
+      "doc": "Number of beliefs in the goblin flagship's pantheon; Absent if there are none",
+      "domain": "religion",
+      "kind": "numeric",
+      "name": "pantheon-size",
+      "role": "descriptor",
+      "rung": "full"
+    },
+    {
+      "kind": "categorical",
+      "name": "refusal"
+    }
+  ],
+  "conventions": {
+    "float_quantization": "8-significant-digits"
+  },
+  "rows": {
+    "count": 1,
+    "fnv1a64": "0x1f72ab40b4bd419d"
+  },
+  "schema_version": 1,
+  "study": {
+    "description": "profiling",
+    "name": "full-c62",
+    "pin_sets": [
+      {
+        "label": "default",
+        "pins": [],
+        "roster": null
+      }
+    ],
+    "seeds": {
+      "count": 1,
+      "from": 0
+    }
+  }
+}
