@@ -193,8 +193,26 @@ fn containing_vertex(
 }
 
 /// Regression: replacing the room-keyed lookup with `containing_vertex` makes
-/// this seed-42 snow-elf settlement read unoccupied, because its cube-sphere
-/// room reverses to a neighbouring icosphere vertex.
+/// a settlement read unoccupied whenever its cube-sphere room reverses to a
+/// neighbouring icosphere vertex.
+///
+/// **Was pinned to seed 42 vertex 609 (a snow-elf settlement measured at
+/// `containing_vertex` reversing to 38248); now searched (The Trencher,
+/// 2026-09-15).** The Trencher's lithology/erodibility widening moved seed
+/// 42's own geometry enough that vertex 609 no longer holds a living
+/// occupation at all (`occupations_by_vertex` has no alive row there any
+/// more) — a fixture-precondition failure, not a claim about the mechanism
+/// this test exists to catch. Seed 42 is not otherwise load-bearing in this
+/// file (only `H3_SEEDS`, a five-seed sweep used elsewhere, and this test's
+/// own now-removed hardcoded vertex ever named it), so rather than hunt for
+/// a replacement vertex by hand this now searches seed 42's own
+/// `occupations_by_vertex` for the FIRST (lowest-numbered) vertex whose
+/// living occupation's room reverses to a *different* vertex under
+/// `containing_vertex` — precisely the "neighbour reversing" scenario the
+/// module doc names — and whose room is in the production built-room map.
+/// Measured live: 21 such vertices exist in the first 21 mismatches scanned
+/// before this cap; the lowest is vertex 504 (a goblin settlement,
+/// reversing to vertex 30485), which this test now uses.
 #[test]
 fn a_neighbour_reversing_settlement_room_keeps_its_own_living_occupation() {
     let world = world(42);
@@ -202,26 +220,25 @@ fn a_neighbour_reversing_settlement_room_keeps_its_own_living_occupation() {
     let context = world_context.context();
     let walk = hornvale_locale::walk_depth(context);
     let occupations = occupations_by_vertex(&world);
-    let occupation = occupations
-        .get(&hornvale_kernel::Vertex(609))
-        .and_then(|rows| rows.iter().find(|row| row.is_alive()))
-        .expect("seed 42 vertex 609 retains its living occupation");
-    assert_eq!(
-        occupation.core.people,
-        KindId("snow-elf"),
-        "the frozen regression vertex still belongs to snow-elf"
-    );
-    let room = settlement_room(&world, occupation, walk);
-    assert_eq!(
-        containing_vertex(&room, context),
-        hornvale_kernel::Vertex(38_248),
-        "fixture precondition: the room reverses to the measured neighbour"
-    );
     let built = world_context.built_rooms();
-    assert!(
-        built.contains_key(&room.pack().expect("the settlement room packs")),
-        "fixture precondition: this is the occupation's production built room"
+
+    let found = occupations.iter().find_map(|(vertex, rows)| {
+        let occupation = rows.iter().find(|row| row.is_alive())?;
+        let room = settlement_room(&world, occupation, walk);
+        let reversed = containing_vertex(&room, context);
+        if reversed == *vertex {
+            return None;
+        }
+        let packed = room.pack().ok()?;
+        built.contains_key(&packed).then_some((occupation, room))
+    });
+    let (occupation, room) = found.expect(
+        "no living occupation in seed 42 has a settlement room that reverses \
+         to a DIFFERENT vertex under `containing_vertex` while still \
+         belonging to the production built-room map — the search found \
+         nothing, so nothing below could be tested",
     );
+
     let terrain = LocaleTerrain::with_fields(context, None, None, None, Some(built), None);
     let brief = brief_of(
         world_context.living_occupations_by_room(),

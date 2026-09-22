@@ -1175,7 +1175,7 @@ fn damp_below_the_median_is_always_inside_a_valley() {
 ///    when its threshold turned out to sit inside its own sampling noise.
 ///
 /// Tracked as `LOC-riparian-dry-overlap`.
-#[ignore = "PREREGISTERED, not met: awaits LOC-riparian-dry-overlap (4 of 152 riparian rooms on seed 42 read dry; the riparian noun and the dry clause are two different functions of moisture, which R-8's by-construction wording assumed away, and zero tolerance remains unchanged because any positive tolerance at this count is indistinguishable from switching the test off. RE-MEASURED at The Zenith after ruling 0737 made generated sky mandatory: the valid generated-sky world changes the sampled land population, moving the witness from 3-of-138 to 4-of-152 - 2.17% to 2.63%; the population shifted, not the defect)"]
+#[ignore = "PREREGISTERED, not met: awaits LOC-riparian-dry-overlap (4 of 152 riparian rooms on seed 42 read dry; the riparian noun and the dry clause are two different functions of moisture, which R-8's by-construction wording assumed away, and zero tolerance remains unchanged because any positive tolerance at this count is indistinguishable from switching the test off. RE-MEASURED at The Zenith after ruling 0737 made generated sky mandatory: the valid generated-sky world changes the sampled land population, moving the witness from 3-of-138 to 4-of-152 - 2.17% to 2.63%; the population shifted, not the defect RE-MEASURED AGAIN, The Trencher, 2026-09-15: the campaign's carbonate/metamorphic_grade widening (elevation through erodibility, porosity through hydrogeology) shifted seed 42's land sample again, moving the witness from 4-of-152 to 3-of-148 - 2.63% to 2.03%; the population shifted, not the defect)"]
 #[test]
 fn no_room_reads_riparian_and_dry() {
     let world = world();
@@ -1262,6 +1262,25 @@ fn no_room_reads_riparian_and_dry() {
 /// A reader who takes `3 -> 4` as a worsened defect has compared two different
 /// generated-world populations. The zero-tolerance verdict remains unmet and
 /// ignored; neither the assertion nor its scope was widened.
+///
+/// # RE-STATED AGAIN, THE TRENCHER, 2026-09-15: `(152, 4)` -> `(148, 3)`
+///
+/// Nothing under `windows/locale/src/` changed on this branch (`git diff
+/// main...HEAD -- windows/locale/src/` is empty). What moved is upstream:
+/// The Trencher widened `carbonate` and `metamorphic_grade` in
+/// `domains/terrain/src/lithology.rs`, routing elevation through
+/// `erodibility` and porosity through `hydrogeology`, which reshaped seed
+/// 42's terrain and, through `sampled_rooms`'s land-spread rule, which rooms
+/// enter the population. The overlap rate is again the comparable quantity
+/// across the population change:
+///
+/// ```text
+///   before   4 of 152 riparian rooms read dry   2.63%
+///   after    3 of 148 riparian rooms read dry   2.03%
+/// ```
+///
+/// The population shifted (152 -> 148), not the defect; the zero-tolerance
+/// verdict remains unmet and ignored.
 #[test]
 fn the_riparian_dry_overlap_is_pinned_as_a_witness() {
     let world = world();
@@ -1285,9 +1304,9 @@ fn the_riparian_dry_overlap_is_pinned_as_a_witness() {
     }
     assert_eq!(
         (riparian, offenders),
-        (152, 4),
+        (148, 3),
         "the R-8 overlap moved: {offenders} of {riparian} riparian rooms read dry, against the \
-         pinned (152, 4). This is NOT a number to update — re-read the overlap, then re-state \
+         pinned (148, 3). This is NOT a number to update — re-read the overlap, then re-state \
          this witness, the #[ignore] reason on no_room_reads_riparian_and_dry, its roster entry \
          in cli/tests/suite/heavy_tier.rs and the LOC-riparian-dry-overlap registry row in the \
          SAME commit. Read the RATE before deciding what moved: the population is a rule now \

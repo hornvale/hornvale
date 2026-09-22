@@ -40,22 +40,31 @@
 //! `world()` doc below), which the campaign brief that fixed this
 //! explicitly gated against ("if a bounded search pushes either test
 //! materially slower, the acceptable fallback is a pinned seed"). So this
-//! file pins to **seed 13** instead — already confirmed, live, to compose a
-//! hearth in chamber 1 — and leans on a premise assertion
+//! file pins to a single seed instead — already confirmed, live, to compose
+//! a hearth in chamber 1 — and leans on a premise assertion
 //! (`assert_seed_has_a_hearth`) to fail loudly, naming the seed, the moment
-//! a future genesis or walk-band change drops seed 13 below the cold
+//! a future genesis or walk-band change drops it below the cold
 //! threshold too.
+//!
+//! **Re-pinned a second time, seed 13 -> 29 (The Trencher, 2026-09-15).**
+//! This campaign's lithology/erodibility widening moved the walk-band
+//! locale enough that seed 13's chamber-1 Hearthroom stopped being cold —
+//! the same failure mode seed 35 hit at The Pavement — so `world()` below
+//! now pins seed 29, the lowest of 5 qualifying seeds (29, 35, 46, 57, 59)
+//! in a re-run of the same bounded 0..60 probe.
 //!
 //! So neither within-room geometry fact is hardcoded any more:
 //!
 //! - **Which chamber is the Hearthroom** is never found by walking a
-//!   compass direction a fixed number of times. `Session::handle("enter
-//!   further in")` (`FURTHER_IN_WORDS`) is direction-agnostic: it always
-//!   steps to the lowest-numbered neighbour deeper than the chamber stood
-//!   in, landing exactly on the far side of that doorway — the same
-//!   arrival cell a directional walk across the same threshold would land
-//!   on (`Session::enter`'s own doorway-arrival rule), without needing to
-//!   know which compass heading that doorway sits on.
+//!   compass direction a fixed number of times, and — since this same
+//!   campaign — not by a single unnamed `Session::handle("enter further
+//!   in")` step either: `enter_the_hearthroom` now walks to the room by its
+//!   own role noun (`common::walk_to_role_noun(session, "hearth")`),
+//!   because a structure's threshold can fork into several NAMED ways
+//!   ("the hearth, the loomroom, the store") and `enter further in` refuses
+//!   at a fork rather than guess a direction (The Cruck). Naming the role
+//!   directly reaches the Hearthroom wherever the tree puts it, fork or no
+//!   fork.
 //! - **Which cell inside the Hearthroom is lit and which is not** is found
 //!   by a real depth-first search over the room's own floor cells, reading
 //!   `SessionPlan`'s published palette (`PaletteEntry::kind`/`chambers`) to
@@ -66,6 +75,7 @@
 //!   found at depth zero, no different from before); failing to find such
 //!   a cell at all is a loud panic, not a silently-vacuous pass.
 
+use crate::common;
 use hornvale_astronomy::SkyPins;
 use hornvale_kernel::{Seed, World};
 use hornvale_terrain::TerrainPins;
@@ -73,24 +83,34 @@ use hornvale_vessel::{PlanMark, PossessOpts, Session, SessionPlan, SpatialChanne
 use hornvale_worldgen::{SettlementPins, build_world};
 use std::collections::BTreeSet;
 
-/// PINNED PREMISE: seed 13, chosen (2026-08-31, absorbing The Pavement) as
-/// the first seed a bounded 0..60 probe found whose chamber-1 Hearthroom
-/// still composes a hearth after the walk band moved to `globe_level + 7` —
-/// see the module doc for why a live seed search wasn't kept instead
-/// (measured ~36.6s to find one vs. ~4-5s per test today). If this ever
-/// starts failing at `assert_seed_has_a_hearth` below, seed 13 has fallen
-/// below `Terrain::is_cold`'s threshold at the (possibly again-relocated)
-/// walk-band locale, the same way seed 35 did; re-run a bounded seed probe
-/// (or re-derive climate) to find the next cold one, rather than assuming
-/// this is a geometry regression elsewhere.
+/// PINNED PREMISE: seed 29, re-pinned (2026-09-15, The Trencher) as the
+/// first of a bounded 0..60 probe whose chamber-1 Hearthroom still composes
+/// a hearth (`examine "a hearth"` answers) once the possession is walked
+/// there by role noun rather than a fixed `enter further in` (see
+/// `enter_the_hearthroom`'s own doc for why the navigation changed).
+/// **Seed 13 (the previous pin) no longer qualifies**: this campaign's
+/// lithology/erodibility widening moved the walk-band locale enough that
+/// seed 13's chamber-1 Hearthroom is no longer cold, so `examine "a
+/// hearth"` there answers "You see no a hearth here." — the same
+/// `Terrain::is_cold`-threshold failure mode seed 35 hit at The Pavement.
+/// Re-measured over the same 0..60 probe this file has always used: of 60
+/// seeds, 5 qualify (29, 35, 46, 57, 59); lowest is used, matching the rule
+/// this pin has always followed. See the module doc for why a live
+/// per-test seed search wasn't kept instead (this probe alone took ~566s
+/// for 60 candidates on this run, well past the "materially slower"
+/// threshold the campaign brief that first fixed this file gated on).
+/// If this ever starts failing at `assert_seed_has_a_hearth` below, re-run
+/// this same bounded probe (or re-derive climate) to find the next
+/// qualifying seed, rather than assuming this is a geometry regression
+/// elsewhere.
 fn world() -> World {
     build_world(
-        Seed(13),
+        Seed(29),
         &SkyPins::default(),
         &TerrainPins::default(),
         &SettlementPins::default(),
     )
-    .expect("seed 13 builds")
+    .expect("seed 29 builds")
 }
 
 fn out(t: Turn) -> String {
@@ -99,21 +119,31 @@ fn out(t: Turn) -> String {
     }
 }
 
-/// Enter the structure and cross into its deeper chamber — index 1,
-/// always `Role::Hearthroom` — landing on the doorway cell,
-/// however many steps and whichever heading that doorway happens to sit at
-/// on this seed's own layout. Panics loudly on any disagreement rather than
-/// silently testing nothing.
+/// Enter the structure and walk to the Hearthroom — index 1, always
+/// `Role::Hearthroom` — by its own role noun (`"hearth"`), wherever the
+/// built tree puts it and however many named ways branch off the
+/// threshold. Panics loudly on any disagreement rather than silently
+/// testing nothing.
+///
+/// **Was `"enter further in"` (a single unnamed neighbour); now
+/// `common::walk_to_role_noun` (The Trencher, 2026-09-15).** That assumed
+/// the threshold has exactly one deeper neighbour, which stopped holding for
+/// seed 13 under this campaign's terrain change: the threshold now forks
+/// three ways ("the hearth, the loomroom, the store"), and `enter further
+/// in` refuses at a fork rather than guess a direction (The Cruck) — so the
+/// old call panicked before ever reaching the room this file is about. The
+/// role noun a chamber plays is what this file always actually wanted
+/// (`plan.at == 1` below is the real assertion), so naming it directly is
+/// robust to the threshold having any number of named children.
 fn enter_the_hearthroom(session: &mut Session) {
     let reply = out(session.handle("enter"));
     assert!(
         reply.starts_with("[chamber "),
         "the possession did not get indoors, so nothing below is tested: {reply}"
     );
-    let reply = out(session.handle("enter further in"));
     assert!(
-        reply.starts_with("[chamber "),
-        "could not step further in from the threshold chamber: {reply}"
+        common::walk_to_role_noun(session, "hearth"),
+        "could not walk to the hearth from the threshold chamber"
     );
     let snap = session.snapshot().expect("a live session snapshots");
     let SpatialChannel::Chamber { plan } = &snap.spatial else {
@@ -121,11 +151,10 @@ fn enter_the_hearthroom(session: &mut Session) {
     };
     assert_eq!(
         plan.at, 1,
-        "`enter further in` from the threshold chamber (index 0) landed in \
-         chamber {} instead of 1: the structure's own contract is that the \
-         lowest-numbered neighbour deeper than the threshold is always the \
-         Hearthroom, so this would mean that contract broke, not that a \
-         seed's geometry drifted",
+        "walking to the `hearth` role noun from the threshold chamber \
+         (index 0) landed in chamber {} instead of 1: the structure's own \
+         contract is that the Hearthroom is always chamber 1, so this would \
+         mean that contract broke, not that a seed's geometry drifted",
         plan.at
     );
 }
@@ -141,15 +170,15 @@ fn assert_seed_has_a_hearth(session: &mut Session) {
     let reply = out(session.handle("examine a hearth"));
     assert!(
         !reply.starts_with("You see no"),
-        "PINNED PREMISE BROKEN: seed 13's chamber-1 Hearthroom no longer \
-         composes a hearth ({reply:?}). This file pins to seed 13 because a \
+        "PINNED PREMISE BROKEN: seed 29's chamber-1 Hearthroom no longer \
+         composes a hearth ({reply:?}). This file pins to seed 29 because a \
          bounded seed probe found it cold at the walk-band-sampled locale \
-         after The Pavement moved the walk band to `globe_level + 7` — see \
-         this file's module doc. If seed 13 has since fallen below \
-         `Terrain::is_cold`'s threshold too (most likely because the walk \
-         band moved again), re-run a bounded seed probe to find the next \
-         cold seed and re-pin; do not weaken this test to tolerate an unlit \
-         room instead."
+         after The Trencher's lithology/erodibility widening moved seed \
+         13's Hearthroom off the cold threshold — see this file's module \
+         doc. If seed 29 has since fallen below `Terrain::is_cold`'s \
+         threshold too (most likely because the walk band moved again), \
+         re-run a bounded seed probe to find the next cold seed and \
+         re-pin; do not weaken this test to tolerate an unlit room instead."
     );
 }
 

@@ -1948,7 +1948,7 @@ fn the_discharge_clause_makes_the_strongest_crossing_impassable() {
 /// `MAP-waterfall-threshold-mis-scaled`. Because an ignored measurement stops
 /// being measured, [`the_loud_reach_population_is_pinned_as_a_witness`] runs
 /// always and pins what the world actually produces now.
-#[ignore = "PREREGISTERED, not met: awaits MAP-waterfall-threshold-mis-scaled (WATERFALL_MIN_DRAINAGE = 80 was calibrated on pre-epoch catchments; the sea-level epoch shortened drainage paths, so seed 42's loud vertices fell 34 -> 16 against a floor of 17, and lowering that floor would delete the only instrument that noticed. THE STRONG-CROSSINGS HALF OF THIS DEFERRAL HAS LAPSED: The Pavement's cube-sphere mesh moved that reading 2 -> 15, clear of its floor of 4 - 10 of the 13 is the base mesh and 3 is the widening from three neighbours to eight - so the loud-vertices floor alone is still unmet and this test now fails on one assertion, not two)"]
+#[ignore = "PREREGISTERED, not met: awaits MAP-waterfall-threshold-mis-scaled (WATERFALL_MIN_DRAINAGE = 80 was calibrated on pre-epoch catchments; the sea-level epoch shortened drainage paths, so seed 42's loud vertices fell 34 -> 16 against a floor of 17, and lowering that floor would delete the only instrument that noticed. THE STRONG-CROSSINGS HALF OF THIS DEFERRAL HAS LAPSED: The Pavement's cube-sphere mesh moved that reading 2 -> 15, clear of its floor of 4 - 10 of the 13 is the base mesh and 3 is the widening from three neighbours to eight - so the loud-vertices floor alone is still unmet and this test now fails on one assertion, not two RE-MEASURED, The Trencher, 2026-09-15: seed 42's terrain moved again after carbonate/metamorphic_grade widened elevation through erodibility and porosity through hydrogeology -- loud vertices 16 -> 11, still below the floor of 17, and strong crossings 15 -> 8, still clear of the floor of 4. Both integers moved together with no locale-side code change, so this is the hypsometry moving again, not a mesh or transect regression; the deferral's shape is unchanged, only its witness)"]
 #[test]
 fn the_world_still_produces_water_loud_enough_to_refuse() {
     let world = world();
@@ -2085,6 +2085,33 @@ fn the_world_still_produces_water_loud_enough_to_refuse() {
 /// 3 (`Transect`'s own doc carries the ruling and the reason). Not a fix and
 /// not a tuning: nothing about the discharge clause, the threshold, the
 /// sampling rule or the criterion changed.
+///
+/// # THE WITNESS MOVED AGAIN, AND HAS BEEN RE-STATED: `(16, 15)` -> `(11, 8)`
+/// (The Trencher, 2026-09-15)
+///
+/// **This is arm 1 of the decision rule above, not arm 2 or 3: BOTH integers
+/// moved together.** `loud_vertices` fell 16 -> 11 and `strong` fell 15 -> 8.
+/// Nothing under `windows/locale/src/` changed on this branch (`git diff
+/// main...HEAD -- windows/locale/` touches only a test fixture), so this is
+/// not a mesh or transect-construction change — there is no neighbourhood to
+/// vary here, because the neighbourhood logic itself is untouched. What moved
+/// is upstream: The Trencher widened `carbonate` and `metamorphic_grade` in
+/// `domains/terrain/src/lithology.rs` and routed elevation through
+/// `erodibility` and porosity through `hydrogeology`, which changed seed 42's
+/// drainage network (`ctx.terrain().drainage_at`) directly. That is exactly
+/// "the threshold or the world's hypsometry moved" — the epoch case — so the
+/// re-statement below is the whole remedy; no code here is at fault.
+///
+/// The four coordinated sites this witness's own failure message names are
+/// re-stated together in this commit: this pin; the `#[ignore]` reason on
+/// [`the_world_still_produces_water_loud_enough_to_refuse`]; its verbatim copy
+/// in `cli/tests/suite/heavy_tier.rs`'s `EXPECTED_UNTOKENISED` roster; and the
+/// `MAP-waterfall-threshold-mis-scaled` row in
+/// `book/src/frontier/idea-registry.md`. Neither floor's MET/UNMET verdict
+/// changes: `loud_vertices` (11) is still below `LOUD_REACH_VERTICES_FLOOR`
+/// (17), and `strong` (8) is still clear of `STRONG_CROSSINGS_FLOOR` (4) — so
+/// the ignored test's deferral shape is unchanged, only the witness numbers
+/// that keep it honest.
 #[test]
 fn the_loud_reach_population_is_pinned_as_a_witness() {
     let world = world();
@@ -2109,9 +2136,9 @@ fn the_loud_reach_population_is_pinned_as_a_witness() {
         .collect();
     assert_eq!(
         (loud_vertices.len(), strong),
-        (16, 15),
+        (11, 8),
         "the post-epoch loud-reach population moved: {} loud vertices and {strong} strong \
-         crossings, against the pinned (16, 15). This is NOT a number to update — re-read the \
+         crossings, against the pinned (11, 8). This is NOT a number to update — re-read the \
          catchment scale, then re-state this witness, the #[ignore] reason on \
          the_world_still_produces_water_loud_enough_to_refuse, its roster entry in \
          cli/tests/suite/heavy_tier.rs and the MAP-waterfall-threshold-mis-scaled registry row \

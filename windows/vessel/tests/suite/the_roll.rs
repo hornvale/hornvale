@@ -569,8 +569,15 @@ fn out(turn: hornvale_vessel::Turn) -> String {
 /// not the roll filtered it, and that is a null mutation. A settlement that
 /// keeps wandering is the one where "ticked" and "frozen" differ every tick.
 /// `possession_moves.rs` pins the same number with the fuller note.
+///
+/// **RE-MEASURED, 14 -> 5, 2026-09-15** — see `possession_moves.rs`'s
+/// `WALKING_SEED` for the re-measurement (The Trencher's lithology/
+/// erodibility widening moved seed 14 off the property entirely: 0
+/// positional facts under the same seven-day wait, meaning the mutation
+/// this test exists to catch would have been null against it). Seed 5 is
+/// the cheapest of the seeds that still walk without ever reaching water.
 /// type-audit: bare-ok(index)
-const WALKING_SEED: u64 = 14;
+const WALKING_SEED: u64 = 5;
 
 /// A live seed-42 flagship possession with the world's fauna on — the fixture
 /// Task 7's session-level tests share.
@@ -1566,22 +1573,33 @@ fn the_count_is_the_sensed_roster() {
 ///
 /// **No natural seed conveniently isolates ONE wild group beside
 /// residents at a fresh look**, so this test builds the scene by hand
-/// rather than searching further. Seed 1 is the first current witness from
-/// the same search.
+/// rather than searching for that stronger property. What IS searched is
+/// the weaker precondition the hand-built scene needs: a seed whose roll
+/// derives at least two wild bodies of the same species within call — a
+/// herd's individual members are not otherwise guaranteed to survive the
+/// roll's own within-call filter (most of seed 3's fourteen wild species
+/// have exactly one member within call).
 /// `possession_moves.rs`) was the first candidate tried and rejected: its
 /// fresh flagship possession already shows all FOURTEEN of its wild
 /// species simultaneously (measured: `Here: <4 named>, and 52 others;
 /// black-dragon; carrion-crawler; …` — fifteen groups), which exercises the
 /// collapse but not a clean single-semicolon ordering check. So instead:
-/// walk seed 1's possession to an empty room (the same technique
+/// walk the found seed's possession to an empty room (the same technique
 /// `an_empty_room_says_nothing_about_company` uses — a dormant body's
 /// `agent-at` never follows), then place exactly the bodies wanted with
-/// `Session::place_creature_at_me`. Seed 1 was chosen because its roster
-/// derives seven bodies of the SAME wild species within call — found by
-/// scanning seeds 0..64 for a species appearing at least twice among
-/// `village.is_none()` bodies, since a herd's individual members are not
-/// otherwise guaranteed to survive the roll's own within-call filter (most
-/// of seed 3's fourteen wild species have exactly one member within call).
+/// `Session::place_creature_at_me`.
+///
+/// **Was pinned to seed 1 by number; now searched (The Trencher,
+/// 2026-09-15).** Seed 1 carried the same-species-pair property once (found
+/// by scanning seeds 0..64, per the original note this doc block is built
+/// from), and this campaign's lithology/erodibility widening moved it off
+/// the property — seed 1's roll no longer derives two wild bodies of any
+/// one species within call. Re-ran the identical 0..64 scan live: 22 seeds
+/// now qualify (7, 9, 10, 15, 16, 19, 23, 24, 27, 29, 38, 39, 40, 41, 42,
+/// 47, 49, 53, 54, 58, 61, 63); this test now searches for the lowest
+/// rather than re-pinning a fifth number by hand, on the same reasoning
+/// `common::world_where` states for its own searches — pinning some other
+/// single seed would reproduce the identical fragility one epoch later.
 ///
 /// MUTATION THIS MUST FAIL AGAINST: the `resident == false` arm's `n == 1`
 /// case rendering the plural form unconditionally, i.e. swapping
@@ -1591,15 +1609,42 @@ fn the_count_is_the_sensed_roster() {
 /// `a wild {species}` …`, left `"Here: Kmompmon; 1 wild otyugh."`, right
 /// `"Here: Kmompmon; otyugh."` (species and resident name are seed-0-specific
 /// and read off the live session, not hardcoded) — then reverted the edit.
+///
+/// claim: reachability(seed: 0..64, exists a seed whose roll derives at
+/// least two wild bodies of one species within call) — a precondition
+/// witness for the hand-built scene above, not a forall-seed claim about
+/// the collapse rendering itself.
 #[test]
 fn a_wild_group_collapses_and_follows_the_residents() {
-    let world = common::build(1).expect("seed 1 builds");
-    let mut session = flagship_session(&world);
     // Two bodies of one wild species within call — the precondition this
-    // test needs to exercise the `n > 1` collapse. If this seed's roll ever
-    // stops deriving a same-species pair, that is a finding about the sim,
+    // test needs to exercise the `n > 1` collapse. If NO seed in the range
+    // below derives a same-species pair, that is a finding about the sim,
     // not a flaky fixture (the same discipline `common::world_where` states
     // for its own searches).
+    let has_wild_pair = |session: &Session<'_>| {
+        session.bodies().iter().any(|a| {
+            a.village.is_none()
+                && session
+                    .bodies()
+                    .iter()
+                    .filter(|b| b.village.is_none() && b.species == a.species)
+                    .count()
+                    >= 2
+        })
+    };
+    let (seed, world) = (0u64..64)
+        .find_map(|seed| {
+            let world = common::build(seed)?;
+            has_wild_pair(&flagship_session(&world)).then_some((seed, world))
+        })
+        .unwrap_or_else(|| {
+            panic!(
+                "precondition: no seed in 0..64 derives at least two wild \
+                 bodies of the same species within call — the search found \
+                 nothing, so nothing below could be tested"
+            )
+        });
+    let mut session = flagship_session(&world);
     let wild_species = session
         .bodies()
         .iter()
@@ -1614,9 +1659,7 @@ fn a_wild_group_collapses_and_follows_the_residents() {
         })
         .map(|b| b.species.clone())
         .unwrap_or_else(|| {
-            panic!(
-                "precondition: seed 1 must derive at least two wild bodies of                  the same species within call; if it does not, an epoch has                  moved the seed"
-            )
+            panic!("seed {seed} was found to qualify but no longer does on a second session")
         });
     let same_species: Vec<hornvale_kernel::EntityId> = session
         .bodies()
@@ -1626,7 +1669,7 @@ fn a_wild_group_collapses_and_follows_the_residents() {
         .collect();
     assert!(
         same_species.len() >= 2,
-        "precondition: at least two `{wild_species}` bodies within call"
+        "precondition: at least two `{wild_species}` bodies within call at seed {seed}"
     );
 
     // Walk to an empty room — exactly `an_empty_room_says_nothing_about_company`'s
@@ -1661,7 +1704,7 @@ fn a_wild_group_collapses_and_follows_the_residents() {
         .bodies()
         .iter()
         .position(|b| b.village.is_some() && b.entity != driven)
-        .expect("seed 0 has a resident besides the driven body");
+        .unwrap_or_else(|| panic!("seed {seed} has a resident besides the driven body"));
     let resident = session.bodies()[resident_idx].entity;
     let resident_label = session.bodies()[resident_idx].label.clone();
     session.place_creature_at_me(resident);

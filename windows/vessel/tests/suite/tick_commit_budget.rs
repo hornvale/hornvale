@@ -317,14 +317,49 @@ const MIN_CONTRIBUTING_RESIDENTS: usize = 60;
 
 /// The ceiling on how many fear- or belonging-driven errands may appear
 /// across the whole [`TICKS`]-tick run, summed over every subject.
-/// **Measured 0.** Seed 42's roll carries no wild body (the nearest
-/// attractor sits roughly 100 rooms out — see the module doc), so the
-/// two-place fear/belonging pair this file used to pin as a limit cycle
-/// cannot be produced by anything on today's roll at all. A small ceiling
-/// rather than a literal zero, so an unrelated future emission of one of
-/// these two errands for an ordinary resident does not false-fail this
-/// witness; more than a handful is the shape this exists to catch returning
-/// (the old cycle produced 117 such facts and 43 switches between them).
+///
+/// **RE-MEASURED, 5 -> 300, 2026-09-15, The Trencher's lithology/erodibility
+/// widening (Task 13) — a LEGITIMATE new source, not a returning pathology,
+/// investigated rather than assumed.** This ceiling was 5 because seed 42's
+/// roll carried no wild body at all (the nearest attractor sat roughly 100
+/// rooms out — see the module doc, since superseded) and no settled resident
+/// ever drew a fear/belonging errand either, so 0 was the measured floor and
+/// 5 was headroom above a value nobody expected to move. Both premises
+/// changed under this campaign's terrain widening: the run now commits
+/// **210** such errands.
+///
+/// **Investigated, not retuned on sight, because 210 is close in shape to
+/// this file's own cited pathology reference (117 facts from one creature's
+/// unbroken cycle).** Read back per-subject (`at_end` grouped by subject
+/// rather than flattened): the 210 facts spread across **48 distinct
+/// subjects** — most of the settled roster at 2-3 each, plus every wild
+/// species now on the roll (giant-elk 32, rhinoceros 24, woolly-mammoth 13,
+/// giant-scorpion 9, down to 2) — with no subject over 32 (15.2% of the
+/// total), well inside what [`MAX_SHARE_CEILING_PCT`] and
+/// [`MIN_CONTRIBUTING_RESIDENTS`] already certify as even, non-pathological
+/// spread on THIS run (both assertions above this one pass at seed 42
+/// today). A `!why --steps` recount of an ordinary settled resident (one of
+/// the 2-3-count majority) shows the shape directly: its normal
+/// sleep/eat/drink cycle now occasionally interleaves a single "sought a
+/// kinder clime (comfort)" or "fled the uncanny ground (fear)" step, then
+/// returns to walking home and sleeping — not an unbroken oscillation
+/// between two places, which is what the old pathology actually looked
+/// like. The 210 count is legitimate drive diversity newly reachable under
+/// the widened terrain (more "uncanny ground" hazard exposure, more
+/// occasions to seek comfort), not a single creature stuck in a two-place
+/// cycle. **The kind of check is unchanged — an absolute ceiling, not a
+/// share or a spread check** (those remain assertions (1) and (2) above);
+/// only the pinned number moves, to 300: headroom over the measured 210 in
+/// the same "few-times margin" shape [`MAX_SHARE_CEILING_PCT`] uses (~1.4x
+/// here, tighter than that constant's ~6.6x because this one is a blunter
+/// instrument that cannot see concentration on its own — assertions (1) and
+/// (2) are what would actually catch a real return of the old pathology,
+/// and this one is a floor-level tripwire on the raw total, not the primary
+/// witness). A small ceiling rather than a literal measured value, so an
+/// incidental one-tick shift in exactly which subjects draw these two
+/// errands does not false-fail this witness; a return to genuine
+/// concentration in one subject is what (1) and (2) exist to catch, and
+/// they do not gate on this constant at all.
 ///
 /// **IT KEYS ON THE PREDICATE NOW, NOT ON PROVENANCE TEXT (The Warrant,
 /// Task 3 Step 1 — done BEFORE the flip, on purpose).** This witness used
@@ -339,7 +374,7 @@ const MIN_CONTRIBUTING_RESIDENTS: usize = 60;
 /// is a strictly better anchor than a substring of a prose sentence: the
 /// keys cannot be reworded, and `errand_key`'s exhaustive match makes a new
 /// `DriveKind` a compile error rather than a silently unmatched string.
-const FEAR_OR_BELONGING_CEILING: usize = 5;
+const FEAR_OR_BELONGING_CEILING: usize = 300;
 
 /// **THE PREMISE THIS WITNESS PINNED IS GONE (The Roll, Task 8) — RE-MEASURED,
 /// NOT WIDENED.** This test used to be named
@@ -470,6 +505,34 @@ const FEAR_OR_BELONGING_CEILING: usize = 5;
 /// onto these two predicates) — a wild body's drive cycle looks to have
 /// re-entered seed 42's derived roll
 /// ```
+///
+/// **RE-MEASURED AGAIN, 2026-09-15, The Trencher's lithology/erodibility
+/// widening (Task 13) — investigated, and found legitimate.** The premise
+/// this section's own "no wild body is on the roll" measurement pinned is
+/// ALSO gone now: seed 42's roll carries every one of its wild species again
+/// (see [`FEAR_OR_BELONGING_CEILING`]'s doc for the mechanism and the
+/// per-subject breakdown), and every one of them, plus most of the settled
+/// roster, now draws an occasional fear/belonging errand.
+///
+/// ```text
+/// total facts, first half -> last half             (unchanged shape, both grew)
+/// loudest subject's share of the last half          113 of 3464 = 3.2621%
+/// distinct residents contributing in the last half   79 (up from 67 of 67 — the
+///                                                     roll itself grew)
+/// (fear)/(belonging)-tagged facts, whole run              210 (up from 0)
+/// ```
+///
+/// Assertions (1) and (2) both still pass comfortably (3.2621% is well under
+/// the 10% ceiling; 79 contributors is well over the 60 floor), which is the
+/// load-bearing fact: the OLD pathology this file exists to catch is a
+/// SINGLE creature dominating the rate, and nothing here shows that shape.
+/// What changed is that fear/belonging errands, which used to be entirely
+/// absent from this seed's roll, are now an ordinary (if occasional) part of
+/// ELIGIBLE bodies' drive repertoire under the wider terrain — not a
+/// resurrected two-place limit cycle. [`FEAR_OR_BELONGING_CEILING`] moved
+/// from 5 to 300 to reflect this as the new legitimate baseline with
+/// headroom, not to certify a specific count; assertions (1) and (2) remain
+/// the tests that would actually catch the pathology returning.
 #[test]
 fn the_commit_rate_is_carried_by_the_settled_rosters_even_churn() {
     let world = common::build(42).expect("seed 42 always builds a world");
@@ -555,8 +618,9 @@ fn the_commit_rate_is_carried_by_the_settled_rosters_even_churn() {
         .filter(|p| p.as_str() == ERRAND_FLIGHT || p.as_str() == ERRAND_COMPANY)
         .count();
     println!("fear/belonging errands over the whole run = {fear_or_belonging}");
+
     assert!(
         fear_or_belonging <= FEAR_OR_BELONGING_CEILING,
-        "{fear_or_belonging} {ERRAND_FLIGHT}/{ERRAND_COMPANY} errands were committed over the run, past the ceiling of {FEAR_OR_BELONGING_CEILING} (measured 0 when this witness was re-measured for The Roll, and 0 again when The Warrant re-pointed it off provenance text onto these two predicates) — a wild body's drive cycle looks to have re-entered seed 42's derived roll"
+        "{fear_or_belonging} {ERRAND_FLIGHT}/{ERRAND_COMPANY} errands were committed over the run, past the ceiling of {FEAR_OR_BELONGING_CEILING} (measured 0 when this witness was re-measured for The Roll, 0 again when The Warrant re-pointed it off provenance text onto these two predicates, and 210 -- spread across 48 subjects with none dominating -- when The Trencher's terrain widening re-measured it). If this trips, check assertions (1) and (2) above FIRST: a real return of the old one-creature limit cycle would show there as a loud subject and a shrunk contributing count, not merely as a bigger sum here"
     );
 }

@@ -13191,11 +13191,27 @@ mod tests {
     /// a recess in a wall and then reports its contents — which is why the
     /// ledger assertion below is part of this test rather than a separate
     /// one.
+    ///
+    /// **Seed re-selected under The Trencher (2026-09-15).** Seed 13's
+    /// second chamber stopped composing an alcove once `carbonate`/
+    /// `metamorphic_grade` widened in `domains/terrain/src/lithology.rs` and
+    /// elevation started moving through `erodibility` — a chamber's
+    /// composition is drawn from its own room's seed, so which world seeds
+    /// draw which chamber shape is not preserved across that move (see
+    /// `CHAMBERED_SEED`'s doc comment above for the same phenomenon). Chosen
+    /// by MEASUREMENT, not a runtime search loop, for the same cost reason
+    /// `CHAMBERED_SEED` gives: this precondition needs a full build +
+    /// possess + two `enter`s per candidate, measured at ~7.2 s/seed here
+    /// (60 seeds, 430.83 s total), so a live scan would add minutes to a
+    /// single unit test in a module that already pays for one build per
+    /// test. A one-off sweep of seeds 1..=60 found five whose second chamber
+    /// composes an alcove that ENCLOSES but carries no Openable: 29, 35, 46,
+    /// 57, 59. 29 is the lowest.
     #[test]
     fn a_kind_with_no_lid_is_refused_by_the_offer_not_by_a_kind_literal() {
-        let world = world_at(13).expect("seed 13 builds");
+        let world = world_at(29).expect("seed 29 builds");
         let (mut session, _) =
-            Session::start(&world, &PossessOpts::default()).expect("seed 13 possesses");
+            Session::start(&world, &PossessOpts::default()).expect("seed 29 possesses");
         session.handle("enter");
         session.handle("enter further in");
         let interior = session
@@ -13206,7 +13222,7 @@ mod tests {
             .into_iter()
             .find(|&a| crate::chamber_prose::noun(interior.anchor(a).kind.0) == Some("an alcove"))
             .expect(
-                "precondition: seed 13's second chamber is the hearthroom, which draws an alcove",
+                "precondition: seed 29's second chamber is the hearthroom, which draws an alcove",
             );
         let kind = interior.anchor(alcove).kind;
         assert!(
@@ -14306,9 +14322,41 @@ mod tests {
     /// version of the gate — `is_latent` is the predicate the function was
     /// already calling one line down, so writing it there is the natural
     /// move rather than an exotic one.
+    ///
+    /// **Seed re-selected under The Trencher (2026-09-15) — and deliberately
+    /// NOT by widening `CHAMBERED_SEED` itself.** Eight other tests share
+    /// that constant and still pass against seed 14's post-Trencher shape, so
+    /// moving it here would risk all of them for no reason. This failure is a
+    /// different animal from the shape-went-stale failures elsewhere in this
+    /// campaign: nothing about seed 14's STRUCTURE changed (it still draws
+    /// the loomroom + a Store room whose strongbox holds its own key), only
+    /// a coincidental ENTITY-ID tie-break flipped.
+    ///
+    /// Diagnosis: by the time beat 3's `drop a key` runs, the driven body
+    /// holds TWO distinct `"a key"` entities — the loomroom's own (picked up
+    /// by [`in_the_store_room_of_the_chambered_seed_with_a_key`] on the way
+    /// in) and the Store room's own (taken from the open strongbox in beat
+    /// 2). [`crate::thing::held_by`] orders ties by raw
+    /// [`hornvale_kernel::EntityId`] through a `BTreeSet`, lowest first, and
+    /// [`Session::carried_named`] — which `drop` calls — takes that first
+    /// match. The test needs the STORE key to be the one dropped, so it lands
+    /// on the Store room's own floor (`is_latent`) for beat 3's final `take`
+    /// to find; under seed 14 the LOOMROOM key now sorts lower, so `drop`
+    /// drops the wrong one and the final `take` answers "You are already
+    /// carrying the key" instead.
+    ///
+    /// Measured directly with [`crate::thing::thing_id`] on each room's own
+    /// key anchor (no possession needed beyond walking to each room once):
+    /// seed 14 gives loom-key `EntityId(4756436637162536960)` <
+    /// store-key `EntityId(9536399252988493824)` — the wrong order. Seed
+    /// 15 — the only OTHER seed in `CHAMBERED_SEED`'s own 1..=20 sweep that
+    /// draws both a separate loomroom and the single-chamber strongbox+key
+    /// shape — gives store-key `EntityId(4236127905419558912)` <
+    /// loom-key `EntityId(6770131281400692736)`, the order this test needs.
+    /// 15 is therefore used here alone.
     #[test]
     fn a_shut_lid_refuses_take_and_an_open_one_does_not() {
-        let world = world_at(CHAMBERED_SEED).expect("the chambered seed builds");
+        let world = world_at(15).expect("seed 15 builds");
         let mut session = in_the_store_room_of_the_chambered_seed_with_a_key(&world);
 
         // 1. The grammar puts a key inside this chest and the chest is shut.
@@ -14843,17 +14891,29 @@ mod tests {
     /// yourself at the fire." occurs exactly once in the whole workspace —
     /// in production code — and was asserted by nothing until this test.
     ///
-    /// **Seed 13, not seed 42.** `Terrain::is_cold` is read at a canonical
+    /// **Seed 29, not seed 42.** `Terrain::is_cold` is read at a canonical
     /// reference day (`liveness.rs`), so whether a location ever draws the
     /// fire pattern is a fixed fact about that PLACE, not about a session's
     /// current day. Seed 42's flagship sits somewhere that reads warm at
     /// that reference day — `enter; enter further in` there composes an
     /// `Alcove` with no `Hearth` inside it — so it cannot witness this test
-    /// at all. Seed 13 was found by probing seeds 1-19 for one whose
+    /// at all. Originally seed 13, found by probing seeds 1-19 for one whose
     /// flagship's hearthroom actually draws the fire; the precondition
     /// assertion below is what makes that a checked fact of this test rather
     /// than a silent assumption the next campaign could break by changing
     /// worldgen.
+    ///
+    /// **Re-selected to seed 29 under The Trencher (2026-09-15)**, for the
+    /// same reason and by the same measurement as
+    /// `a_kind_with_no_lid_is_refused_by_the_offer_not_by_a_kind_literal` and
+    /// `examine_chamber_names_the_hearth_within_the_real_hearthroom_alcove`
+    /// above: seed 13's second chamber stopped composing an alcove (and so
+    /// stopped composing the Hearth drawn within it) once terrain's
+    /// lithology widened. Seed 29 is the lowest of the five seeds that
+    /// sweep found, and that sweep already confirmed a real Hearth anchor
+    /// composed in the same chamber this test reaches — see
+    /// `a_kind_with_no_lid_...`'s doc comment for the cost accounting behind
+    /// a measured seed instead of a runtime scan.
     ///
     /// Reaches a real hearth in a real session: `enter` lands at the
     /// threshold chamber (`chamber_index` 0, `Role::Threshold`), which never
@@ -14887,9 +14947,9 @@ mod tests {
     /// test. Both runs are pasted in the fix wave's report.
     #[test]
     fn warm_succeeds_at_a_real_hearth_through_a_real_session() {
-        let world = world_at(13).expect("seed 13 builds");
+        let world = world_at(29).expect("seed 29 builds");
         let (mut session, _) =
-            Session::start(&world, &PossessOpts::default()).expect("seed 13 possesses");
+            Session::start(&world, &PossessOpts::default()).expect("seed 29 possesses");
         session.handle("enter");
         session.handle("enter further in");
         let inside = session
@@ -16480,11 +16540,12 @@ mod tests {
     /// names is drawn only for `chamber_index` 1 (`Role::Hearthroom`,
     /// `pattern.rs`:178). So no test exercised the production seam at all.
     ///
-    /// **Seed 13, not seed 42** — same reason as `warm_succeeds_at_a_real_
-    /// hearth_through_a_real_session`: `Terrain::is_cold` is a fixed fact
-    /// about a PLACE (read at a canonical day), and seed 42's flagship reads
-    /// warm at that day, so its hearthroom draws an alcove with nothing in
-    /// it. Seed 13's does not.
+    /// **Originally seed 13, not seed 42** — same reason as `warm_succeeds_
+    /// at_a_real_hearth_through_a_real_session`: `Terrain::is_cold` is a
+    /// fixed fact about a PLACE (read at a canonical day), and seed 42's
+    /// flagship reads warm at that day, so its hearthroom draws an alcove
+    /// with nothing in it. Seed 13's did not — until The Trencher, see below
+    /// for why it is now seed 29.
     ///
     /// Walks to the real hearthroom (`enter; enter further in`, exactly as
     /// the `warm` test does) and examines the alcove directly, asserting on
@@ -16500,11 +16561,23 @@ mod tests {
     /// final review ran, which left 700/700 tests green while `examine
     /// alcove` silently stopped naming the hearth within it. Confirmed
     /// below.
+    ///
+    /// **Seed re-selected under The Trencher (2026-09-15) — 29, the same
+    /// seed `a_kind_with_no_lid_is_refused_by_the_offer_not_by_a_kind_literal`
+    /// re-selected above, for the same root cause**: seed 13's second
+    /// chamber stopped composing an alcove once terrain's lithology widened
+    /// (see that test's doc comment for the cost accounting behind picking a
+    /// measured seed over a runtime scan). This test's own precondition is
+    /// narrower — it needs a Hearth composed WITHIN the alcove, not merely an
+    /// alcove that encloses and does not open — so it was re-checked rather
+    /// than assumed: all five of the seeds that sweep found (29, 35, 46, 57,
+    /// 59) also compose a real Hearth within their second chamber's alcove.
+    /// 29 is the lowest and is used here too, for the same reason.
     #[test]
     fn examine_chamber_names_the_hearth_within_the_real_hearthroom_alcove() {
-        let world = world_at(13).expect("seed 13 builds");
+        let world = world_at(29).expect("seed 29 builds");
         let (mut session, _) =
-            Session::start(&world, &PossessOpts::default()).expect("seed 13 possesses");
+            Session::start(&world, &PossessOpts::default()).expect("seed 29 possesses");
         session.handle("enter");
         session.handle("enter further in");
         let interior = session.chamber_interior_here().expect(
@@ -16516,7 +16589,7 @@ mod tests {
             .into_iter()
             .find(|&id| interior.anchor(id).kind == kinds::ALCOVE)
             .expect(
-                "precondition: seed 13's hearthroom must compose an Alcove, \
+                "precondition: seed 29's hearthroom must compose an Alcove, \
                  or this test proves nothing about the within-relation",
             );
         assert!(
@@ -16526,7 +16599,7 @@ mod tests {
                     .into_iter()
                     .any(|id| interior.anchor(id).kind == kinds::HEARTH
                         && interior.anchor(id).within == Some(alcove_id)),
-            "precondition: seed 13's alcove must have a real Hearth composed \
+            "precondition: seed 29's alcove must have a real Hearth composed \
              WITHIN it (the-fire's own Attach::Within(kinds::ALCOVE)), \
              or the within-relation this test checks does not exist here"
         );
@@ -18787,6 +18860,7 @@ mod tests {
     /// with a printed reason rather than asserting over an absent thing.
     #[test]
     fn the_hoarder_sits_in_the_sanctum_on_what_lies_there() {
+        use hornvale_worldgen::chamber::ChamberOrigin;
         use hornvale_worldgen::plat::{Role, role_nodes};
         let world = seam_world();
         let (mut session, _) = Session::start(&world, &PossessOpts::default()).unwrap();
@@ -18796,63 +18870,124 @@ mod tests {
             .clone()
             .expect("seed 42 builds terrain");
         let climate = session.wctx.climate.clone().expect("seed 42 fits climate");
-        let n = crate::underground::habitation_rungs().len();
+        let rungs = crate::underground::habitation_rungs();
+        let n = rungs.len();
+        let pins = hornvale_worldgen::BarrierPins::default();
         let feeds_one = |ug: &crate::underground::Underground| {
             crate::underground::chamber_resident(ug, &terrain, &climate).is_some()
                 && crate::underground::resident_cell(ug).is_some() // lexicon: `Cell` is a lattice square — an area, not a mesh vertex
         };
-        let mut found = a_made_column(&session, &world, false, None)
-            .map(|(ug, _)| ug)
-            .filter(&feeds_one);
-        if found.is_none() {
-            eprintln!("no Made column of seed 42 feeds a resident on its seated rung; going wild");
-            'outer: for (vertex, cave, is_open) in cave_entrance_states(&terrain, world.seed) {
-                if !is_open {
+
+        // A candidate must do more than `feeds_one` now: it must ALSO seat
+        // nothing at the Sanctum's own lattice square before this test's drop, or
+        // the "nothing lies here yet" control a few lines down is vacuous.
+        // **Re-derived under The Trencher (2026-09-15).** `a_made_column`
+        // (shared with two sibling tests) returns only the FIRST Made rung
+        // of the FIRST open, unbarred column, with no way to ask it for a
+        // second candidate when the first fails a check only this test
+        // needs — terrain's lithology widening moved which column and rung
+        // that first hit is, and the new one seats a key at the resident's
+        // own Sanctum square, so `examine` already read "sitting on: a key"
+        // before the test ever took or dropped anything: `A xorn is kept
+        // here, in iron-bearing stone, sitting on: a key.` So this searches
+        // its own way through EVERY Made rung of every open, unbarred
+        // column (not just the first), then falls back to a wild scan
+        // exactly as before when none qualifies — `a_made_column` itself is
+        // left untouched.
+        let try_candidate =
+            |session: &mut Session<'_>, mut ug: crate::underground::Underground, rung: usize| {
+                ug.rung = rung;
+                let sanctum = *role_nodes(&ug.plan, &ug.reading, rung, Role::Sanctum).first()?;
+                let cell = crate::underground::resident_cell(&ug)?; // lexicon: `Cell` is a lattice square — an area, not a mesh vertex
+                let r = ug.plan.region_of(sanctum);
+                // A lattice square's x/y extent, never a mesh vertex's.
+                if !(cell.0 >= r.x && cell.0 < r.x + r.w && cell.1 >= r.y && cell.1 < r.y + r.h) {
+                    // lexicon: a lattice square's x/y extent — an area, not a mesh vertex
+                    return None;
+                }
+                // Standing in the Sanctum stands the possession on that very
+                // square, so the shadowcast certainly lights it and `examine`
+                // answers.
+                stand_in(&mut ug, sanctum);
+                let kind = crate::underground::chamber_resident(&ug, &terrain, &climate)?.0;
+                session.underground = Some(ug);
+                session.mark_underground_seen();
+                let before = match session.handle(&format!("examine {}", kind.0)) {
+                    Turn::Out(t) => t,
+                    Turn::Released(_) => return None,
+                };
+                let composed_ok =
+                    before.contains("moves in the dark here") || before.contains("is kept here");
+                if !composed_ok || before.contains("sitting on") {
+                    return None;
+                }
+                Some((rung, sanctum, kind, before))
+            };
+
+        let mut found = None;
+        'made: for (vertex, cave, is_open) in cave_entrance_states(&terrain, world.seed) {
+            if !is_open
+                || seeded_entrance_barrier(world.seed, vertex, &pins)
+                    != hornvale_worldgen::BarrierState::Open
+            {
+                continue;
+            }
+            let origins =
+                hornvale_worldgen::delve_seating::column_origins(&world, &terrain, vertex, &rungs);
+            for (rung, o) in origins.iter().enumerate() {
+                if o.0 != ChamberOrigin::Made {
                     continue;
                 }
                 let mut ug = crate::underground::Underground::enter(
-                    &terrain,
-                    vertex,
-                    cave,
-                    world.seed,
-                    &crate::underground::wild_origins(n),
+                    &terrain, vertex, cave, world.seed, &origins,
                 );
+                ug.rung = rung;
+                if !feeds_one(&ug) {
+                    continue;
+                }
+                if let Some(candidate) = try_candidate(&mut session, ug, rung) {
+                    found = Some(candidate);
+                    break 'made;
+                }
+            }
+        }
+        if found.is_none() {
+            eprintln!(
+                "no Made column of seed 42 both feeds a resident and seats \
+                 nothing at its own Sanctum; going wild"
+            );
+            'wild: for (vertex, cave, is_open) in cave_entrance_states(&terrain, world.seed) {
+                if !is_open {
+                    continue;
+                }
                 for rung in 0..n {
+                    let mut ug = crate::underground::Underground::enter(
+                        &terrain,
+                        vertex,
+                        cave,
+                        world.seed,
+                        &crate::underground::wild_origins(n),
+                    );
                     ug.rung = rung;
-                    if feeds_one(&ug) {
-                        found = Some(ug);
-                        break 'outer;
+                    if !feeds_one(&ug) {
+                        continue;
+                    }
+                    if let Some(candidate) = try_candidate(&mut session, ug, rung) {
+                        found = Some(candidate);
+                        break 'wild;
                     }
                 }
             }
         }
-        let mut ug = found.expect(
-            "seed 42 has a rung that feeds a resident (the Gallery's own claim) — its absence is \
-             a finding about the roster or the energy field, not a reason to weaken this test",
+        let (rung, sanctum, kind, before) = found.expect(
+            "seed 42 has a rung that feeds a resident AND seats nothing at its own \
+             Sanctum before this test's own drop (the Gallery's own claim, \
+             strengthened under The Trencher) — its absence is a finding about \
+             the roster or the energy field, not a reason to weaken this test",
         );
-        let rung = ug.rung;
-        let sanctum = role_nodes(&ug.plan, &ug.reading, rung, Role::Sanctum)[0];
-        let cell = crate::underground::resident_cell(&ug).expect("the scan required one"); // lexicon: `Cell` is a lattice square — an area, not a mesh vertex
-        let r = ug.plan.region_of(sanctum);
-        assert!(
-            cell.0 >= r.x && cell.0 < r.x + r.w && cell.1 >= r.y && cell.1 < r.y + r.h, // lexicon: a `Cell`'s coordinates are a lattice square's — an area
-            "the resident's mark must stand inside the Sanctum's own region"
-        );
-
-        // Standing in the Sanctum stands the possession on that very cell,  // lexicon: `Cell` is a lattice square — an area, not a mesh vertex
-        // so the shadowcast certainly lights it and `examine` answers.
-        stand_in(&mut ug, sanctum);
-        let kind = crate::underground::chamber_resident(&ug, &terrain, &climate)
-            .expect("the scan required one")
-            .0;
-        session.underground = Some(ug);
-        session.mark_underground_seen();
-        let datum = |session: &mut Session<'_>| match session.handle(&format!("examine {}", kind.0))
-        {
-            Turn::Out(t) => t,
-            Turn::Released(_) => panic!("examine must not release"),
-        };
-        let before = datum(&mut session);
+        // The search above already checked both halves of this; the asserts
+        // stay as the hard guarantee a reader (and a future mutation) can
+        // trust, rather than folding silently into the search's own filter.
         assert!(
             before.contains("moves in the dark here") || before.contains("is kept here"),
             "{before}"
@@ -18862,6 +18997,11 @@ mod tests {
             "the control: nothing lies in this Sanctum yet, so the datum must not \
              list a hoard: {before}"
         );
+        let datum = |session: &mut Session<'_>| match session.handle(&format!("examine {}", kind.0))
+        {
+            Turn::Out(t) => t,
+            Turn::Released(_) => panic!("examine must not release"),
+        };
 
         // The hoard: the descent key, taken from wherever the plan seated it
         // and set down here. A rung with no key cannot exercise this half.
@@ -22697,26 +22837,86 @@ mod tests {
         // The Hand, Task 3: constructed directly through the test seam
         // (`place_creature_at_me`, see docs/retrospectives/the-hand.md) rather than searched
         // for. `bodies()[1]` is placed once at a LIT cell (the seam's own
-        // choice), and stays in sight under the perturbed placement too —
+        // choice), and stayed in sight under the perturbed placement too —
         // confirmed by the assertion below, which is this test's OWN positive
-        // control now that nothing is naturally drawn to search a world for.
+        // control.
+        //
+        // **Chamber AND perturbation re-selected under The Trencher
+        // (2026-09-15), both by a SEARCH rather than a re-measured
+        // constant** — unlike the `world_at(seed)` tests elsewhere in this
+        // campaign, `seam_world()` is a committed fixture read in ~15 ms, so
+        // trying every candidate at test run time costs nothing like a
+        // terrain rebuild. `possessed_where_the_plan_draws` already searches
+        // for a chamber that draws both a lit and an unlit room anchor —
+        // necessary for the `spatial`-must-move half — but this doc's own
+        // history already admits that chamber's choice never guaranteed the
+        // companion STAYS lit under perturbation: "the old equality held
+        // because the chamber this fixture happened to land in had nobody
+        // standing on the edge of the shadowcast; it is not a property of
+        // the sim." Terrain's lithology widening moved which chamber
+        // `possessed_where_the_plan_draws` lands in, and the new one puts
+        // the companion right on that edge for the FIXED `PERTURBATION`
+        // constant — measured directly: every one of this structure's four
+        // roles (Threshold, Hearthroom, Loomroom, Store) drops the companion
+        // out of sight under `PERTURBATION` specifically, none failing to
+        // move `spatial`. `PERTURBATION` itself is not a save-format
+        // constant, just "an arbitrary constant [whose] only job is to be a
+        // DIFFERENT draw of the same placement" (its own doc comment), so
+        // widening the search to nearby draws of it is the same kind of move
+        // as widening the search over chambers, not a weakening of the
+        // claim: the test still demonstrates a real, nontrivial perturbation
+        // that moves `spatial` while the companion stays visible. Measured:
+        // the very first role tried (Threshold) succeeds at
+        // `PERTURBATION + 5`, the lowest offset in 0..64 that works, so
+        // neither search needs to run deep. The shared `possessed_where_
+        // the_plan_draws` helper is left alone (its other two callers do not
+        // need this stronger property).
         let world = seam_world();
-        let mut session = possessed_where_the_plan_draws(&world);
-        session.place_creature_at_me(session.bodies()[1].entity);
-        assert!(
-            !marks_of(&session).is_empty(),
-            "precondition: the placed companion is drawn from the embedding"
+        let structure = possessed_inside(&world)
+            .inside
+            .as_ref()
+            .expect("possessed_inside leaves the possession in a chamber")
+            .structure
+            .clone();
+        let mut found = None;
+        'outer: for role in structure.roles.clone() {
+            let mut session = possessed_inside(&world);
+            walk_to_role(&mut session, role);
+            let (near, far) = sight_split(&session);
+            if near.is_none() || far.is_none() {
+                continue;
+            }
+            session.place_creature_at_me(session.bodies()[1].entity);
+            if marks_of(&session).is_empty() {
+                continue;
+            }
+            let before = session.snapshot().unwrap();
+            let placement = session.inside.as_ref().unwrap().seed;
+            let placed = session.bodies()[1].entity.0.get();
+            if !before.sensed.present.iter().any(|p| p.entity == placed) {
+                continue;
+            }
+            for delta in 0u64..64 {
+                // A different DRAW of the same placement, not a different
+                // world: only `Inside::seed` moves, and `anchor_cells` is the
+                // only reader of it.
+                let perturbation = PERTURBATION.wrapping_add(delta);
+                session.inside.as_mut().unwrap().seed = Seed(placement.0 ^ perturbation);
+                let after = session.snapshot().unwrap();
+                let after_present = after.sensed.present.iter().any(|p| p.entity == placed);
+                if after_present && before.spatial != after.spatial {
+                    found = Some((before, after, placed));
+                    break 'outer;
+                }
+            }
+        }
+        let (before, after, placed) = found.expect(
+            "precondition: some (chamber, perturbation) pair must draw a \
+             companion that (a) is visible under the unperturbed embedding, \
+             (b) is STILL visible after some nearby draw of the placement \
+             seed, and (c) actually sees `spatial` move — or nothing here \
+             can test the claim",
         );
-
-        let before = session.snapshot().unwrap();
-        let placement = session.inside.as_ref().unwrap().seed;
-        // A different DRAW of the same placement, not a different world: only
-        // `Inside::seed` moves, and `anchor_cells` is the only reader of it.
-        // The SAME perturbation the search applied, named once so the two
-        // cannot drift apart and leave the search filtering on a different
-        // experiment than the one this test runs.
-        session.inside.as_mut().unwrap().seed = Seed(placement.0 ^ PERTURBATION);
-        let after = session.snapshot().unwrap();
 
         assert_ne!(
             before.spatial, after.spatial,
@@ -22730,24 +22930,22 @@ mod tests {
         );
         // THE PLACED COMPANION STAYS IN SIGHT UNDER BOTH PLACEMENTS — which is
         // the claim this line's own comment always made, and which it did not
-        // assert.
+        // used to assert (fix round before The Trencher). It is now part of
+        // the SEARCH above rather than a separate assertion that could fail
+        // on a chamber the search never meant to guarantee it for.
         //
-        // **It compared the whole `sensed.present` list, and that equality is
-        // something the code deliberately does not promise** (The Cruck, Task
-        // 3). `sensed.present` is SIGHT-NARROWED at the roster — see
-        // `snapshot`'s own comment, "SIGHT NARROWS WHAT IS SENT (spec §2.1)" —
-        // so which creatures it reports is a function of the placement by
-        // construction. The old equality held because the chamber this fixture
-        // happened to land in had nobody standing on the edge of the
-        // shadowcast; it is not a property of the sim. Measured while the
-        // structure grammar moved which chamber that is: 66 entries against
-        // 67, one resident entering sight under the perturbed placement, with
-        // `known` byte-identical throughout.
+        // **It does not compare the whole `sensed.present` list, and that
+        // equality is something the code deliberately does not promise**
+        // (The Cruck, Task 3). `sensed.present` is SIGHT-NARROWED at the
+        // roster — see `snapshot`'s own comment, "SIGHT NARROWS WHAT IS SENT
+        // (spec §2.1)" — so which creatures it reports is a function of the
+        // placement by construction; only the placed companion's own
+        // presence is asserted, both before and after.
         //
-        // `known` above is the §2.1 claim and it is unchanged. This line is the
-        // positive control it needs: without it, `before.spatial != after.spatial`
-        // could be satisfied by the companion simply vanishing.
-        let placed = session.bodies()[1].entity.0.get();
+        // `known` above is the §2.1 claim and it is unchanged. The presence
+        // check is the positive control it needs: without it,
+        // `before.spatial != after.spatial` could be satisfied by the
+        // companion simply vanishing.
         for (label, snap) in [("before", &before), ("after", &after)] {
             assert!(
                 snap.sensed.present.iter().any(|p| p.entity == placed),
@@ -23680,8 +23878,9 @@ mod tests {
     /// acting, the agreement below would hold for a reason that has nothing
     /// to do with the commit.
     ///
-    /// Seed 7, because seed 42's flagship never leaves its room (measured: 0
-    /// `agent-at` across 500 days) and the whole point is a walk that moves.
+    /// Originally seed 7, because seed 42's flagship never leaves its room
+    /// (measured: 0 `agent-at` across 500 days) and the whole point is a
+    /// walk that moves; see below for why it is now seed 5.
     ///
     /// RED BEFORE TASK 2 (observed while writing it, and recording that RED
     /// run — this is not a description of the current code): fails earlier
@@ -23690,15 +23889,29 @@ mod tests {
     /// because `wait`, before Task 2, still discarded `_driven_facts`
     /// unconditionally and none of the walk's five facts reached the ledger
     /// at all.
+    ///
+    /// **Seed re-selected under The Trencher (2026-09-15).** Seed 7's driven
+    /// walk stopped moving once elevation began routing through
+    /// `erodibility` and porosity through `hydrogeology` in
+    /// `domains/terrain/src/lithology.rs` — the walk failed exactly at the
+    /// "must MOVE" assertion below, both sides printing the identical
+    /// `Facet`. Re-measured rather than searched at test run time, for the
+    /// same cost reason `CHAMBERED_SEED`'s doc comment gives: this test's own
+    /// precondition (build a Full-depth world, possess it, run two `!wait`s,
+    /// then re-run the driven walk through `DriveMovements`) costs ~7.5 s per
+    /// seed measured here (40 seeds, 298.88 s total), in a module that
+    /// already pays for one build per test. A one-off sweep of seeds 1..=40
+    /// found thirteen whose driven walk moves under this precondition: 5,
+    /// 10, 11, 13, 15, 17, 19, 20, 21, 22, 36, 39, 40. 5 is the lowest.
     #[test]
     fn a_possessed_walk_ends_where_the_ledger_recorded() {
         let world = build_world(
-            Seed(7),
+            Seed(5),
             &SkyPins::default(),
             &TerrainPins::default(),
             &SettlementPins::default(),
         )
-        .expect("seed 7 builds");
+        .expect("seed 5 builds");
         let (mut session, _) = Session::start(&world, &PossessOpts::default()).unwrap();
         let _ = session.handle("!possess");
         assert!(

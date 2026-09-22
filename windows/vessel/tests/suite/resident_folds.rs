@@ -178,12 +178,24 @@ const EMITTER_SEARCH_WAITS: usize = 2;
 /// where emitters sit relative to remembered rooms, so the halo pre-filter
 /// and terrain shortcut admit a different set of seeds to the replay path.
 ///
+/// **AND MOVED BACK 1 -> 6, 2026-09-15, The Trencher's own later
+/// lithology/erodibility widening (Task 13).** Re-measured live: the same
+/// two-wait search over `common::SIGHT_SEEDS` now lands on seed **6** again.
+/// Same mechanism as the move above, opposite direction — the widened
+/// carbonate/metamorphic-grade bands and the erodibility-driven elevation
+/// changes moved which seeds' underworld energy budget places emitters
+/// where the halo pre-filter and terrain shortcut admit them to the replay
+/// path. Every measured number in
+/// [`the_hazard_folds_integration_does_not_grow_with_the_tick_index`]'s
+/// comment block that cited seed 1 is stale and re-measured beside that
+/// test.
+///
 /// It is the same number `ledger_hash_witness.rs` pins for the same search, and
 /// deliberately a second copy rather than an import: each test module keeps its
 /// own, exactly as [`WALKING_SEED`] is a fifth copy of 14, so each site refuses
 /// on its own terms if an epoch moves the world under it.
 /// type-audit: bare-ok(index)
-const EMITTER_SEED: u64 = 1;
+const EMITTER_SEED: u64 = 6;
 
 // ---------------------------------------------------------------------------
 // Step 1: the rule-2 witness.
@@ -3551,6 +3563,34 @@ fn the_hazard_folds_integration_does_not_grow_with_the_tick_index() {
     // That is a looser trip point than seed 6 gave, and it is the honest cost
     // of the search landing where it landed — the quotient guard, not the
     // total guard, is the sharp half on this world.
+    //
+    // **RE-MEASURED ON SEED 6 AGAIN, 2026-09-15, The Trencher's own later
+    // lithology/erodibility widening (Task 13), because the search moved
+    // BACK off seed 1 and this assertion's own message demands it.** See
+    // `EMITTER_SEED`'s doc for why the search moved. This is not a
+    // reappearance of the pre-repair-pass seed-6 world: the widened
+    // carbonate/metamorphic-grade bands and the erodibility-driven elevation
+    // changes changed seed 6's own generated terrain too, so the two samples
+    // below are a fresh measurement, not the 2026-09-02 seed-6 numbers
+    // restated. Two samples on the same 2/6 script:
+    //
+    //   turn 2:    8 segments over   296 roster facts,   2 replays
+    //   turn 6:   21 segments over   930 roster facts,   7 replays
+    //   per-replay quotient 4.000 -> 3.000 (0.75x)
+    //   segment_growth 2.625x against history_growth 3.14x (84% of ceiling)
+    //
+    // **Same shape as every prior measurement on this test**: the per-replay
+    // quotient falls (0.75x) and the total (2.625x) grows strictly slower
+    // than the roster's own history (3.14x) — the fifth script/seed
+    // combination to report it. The replay counts are small (2 and 7) next
+    // to the earlier seed-6 and seed-1 measurements' hundreds-to-thousands,
+    // which is a property of this walk-band possession's own roster size
+    // under the widened terrain, not a sign the path went untaken — both
+    // are asserted non-zero above. The total now sits at 84% of its
+    // ceiling, the tightest margin of any measurement this test has
+    // recorded: the guard trips once the fold's integration work grows
+    // only 1.2x faster than it does today, so this is the number to watch
+    // if the replay path's cost model changes again.
     let early_per_replay = early.segments as f64 / early.replays as f64;
     let late_per_replay = late.segments as f64 / late.replays as f64;
     let history_growth = late.trail_facts as f64 / early.trail_facts.max(1) as f64;

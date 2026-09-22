@@ -323,6 +323,17 @@ fn previous_collision_seeds_build_to_full_depth_without_a_drop() {
 /// claim above is unchanged and still lapsed: this fixes the one measured
 /// discrepancy, not a claim about the rest of the range.
 ///
+/// **AND 1439 CLEARS AGAIN, ONE DAY LATER (The Trencher repair round,
+/// 2026-09-15).** `git log` shows a second absorb after the one above —
+/// `Merge origin/main into campaign/the-trencher (99 commits, incl.
+/// the-tidemark)` — which re-placed settlements a further time; re-measured
+/// directly (this workspace test, twice, deterministic both times), seed
+/// 1439 now drops 0 founders again. Kept as a zero row by the same standing
+/// convention every other cleared seed in this table already follows, so a
+/// FUTURE regression back to dropping a founder here stays visible rather
+/// than silently absorbed. Not a completeness claim about the rest of the
+/// range, same as the row above it was not.
+///
 /// claim: structural(seed: [20, 42, 238, 514, 552, 1057, 1074, 1162, 1292,
 /// 1412, 1439, 1505, 1738, 1741, 1866, 1892, 2031, 2078, 2634, 2655, 2793,
 /// 2852, 2871, 2898]) — twenty-four named worlds with pinned per-seed values. Not a sweep and not a
@@ -346,13 +357,14 @@ fn the_dropped_founders_are_pinned_per_seed() {
         (238, 0),
         (514, 0),
         (1412, 0),
-        // Rejoins the positive set (The Trencher repair round, 2026-09-14):
-        // was 0 (cleared by The Underworld's Task 8 re-key). Absorbing 118
-        // origin/main commits (main's coherent-terrain work) atop this
-        // campaign's own Task 13 re-placed settlements again, and seed
-        // 1439 now drops one founder. See this test's own doc for why this
-        // is a single re-measured row, not a fresh 0-2999 sweep.
-        (1439, 1),
+        // Cleared again (The Trencher repair round, 2026-09-15): briefly
+        // rejoined the positive set at 1 (2026-09-14, absorbing 118
+        // origin/main commits atop this campaign's own Task 13), then a
+        // SECOND absorb the next day (99 more commits, incl. the-tidemark)
+        // re-placed settlements again and cleared it back to 0. See this
+        // test's own doc for the full history; kept at zero for the same
+        // reason every other cleared seed below is.
+        (1439, 0),
         (1505, 0),
         (1738, 0),
         (1741, 0),

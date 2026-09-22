@@ -328,16 +328,29 @@ fn emitter_bearing_world() -> (u64, hornvale_kernel::World) {
 
 /// The seed [`emitter_bearing_world`] lands on today.
 ///
-/// **The search lands on seed 1 on this tree, and this constant exists so
+/// **The search lands on seed 6 on this tree, and this constant exists so
 /// that a future move is loud.** The search remains the authority; the
 /// constant records the currently measured landing seed for the sibling
 /// witnesses and makes a world-selection change fail explicitly.
 ///
+/// **THE SEARCH MOVED BACK 1 -> 6, 2026-09-15, The Trencher's own later
+/// lithology/erodibility widening (Task 13, after the repair pass below that
+/// had moved it 6 -> 1).** Re-measured live: the two-wait search over
+/// `common::SIGHT_SEEDS` for "the hazard fold replays an emitter's affect at
+/// a past visit day" now lands on seed **6** again, not seed 1. The search
+/// still finds a qualifying world on the first try (the constant it moved
+/// TO the last time this happened), so nothing about the property is
+/// relaxed — the widened carbonate/metamorphic-grade bands and the
+/// erodibility-driven elevation changes moved which seeds' underworld energy
+/// budget places emitters where the halo pre-filter and terrain shortcut
+/// admit them to the replay path, same mechanism the repair pass below
+/// names for the opposite move.
+///
 /// **The script is two waits now, not eight** (see [`EMITTER_SCRIPT_WAITS`]);
-/// the seed was 6 when that cut was taken, which was the one thing that had to
-/// be checked before cutting it, and is 1 since The Trencher (below). The witness prints the current replay,
-/// emitter-scan, and digest counts; older wait-count measurements are not
-/// silently reused.
+/// the seed was 6 when that cut was taken, moved to 1 at the repair pass
+/// below, and is 6 again since The Trencher's later widening (above). The
+/// witness prints the current replay, emitter-scan, and digest counts;
+/// older wait-count measurements are not silently reused.
 ///
 /// The paragraphs below are the pre-absorption record and are kept because the
 /// reasoning is what makes the search a search. Their COUNTS are pre-Roll and
@@ -374,7 +387,7 @@ fn emitter_bearing_world() -> (u64, hornvale_kernel::World) {
 /// reported **10** replays on seed 28 rather than that sweep's 14. It runs
 /// [`EMITTER_SCRIPT_WAITS`] (2) today. All three are correct measurements of
 /// different scripts.
-pub(crate) const EMITTER_SEED: u64 = 1;
+pub(crate) const EMITTER_SEED: u64 = 6;
 
 /// A canonical, order-fixed rendering of every body's hazard memory.
 ///

@@ -486,15 +486,35 @@ fn out_text(t: hornvale_vessel::Turn) -> String {
 /// each one walk, and whether that seed's walk is expected to COMPRESS — that
 /// is, whether any one errand there covers more than a single step.
 ///
-/// Seed 7's first resident takes ONE long errand over these twelve waits (38
-/// steps: the regime where the roll-up buys the most). Seed 23's alternates
-/// short errands every step or two, which is the regime a roll-up could
-/// destroy texture in and must not — and at twelve waits its two errands are
-/// one step each, so the rolled-up and per-step views are the SAME length
-/// there. That is the correct outcome, not a failure, so compression is
-/// asserted where it is claimed and not where it is not. Seed 23's current
-/// first resident has no position step at twelve waits, so it is not a valid
-/// renderer witness and is covered by the errand-registry sweep above instead.
+/// Seed 7's first resident used to take ONE long errand over these twelve
+/// waits (38 steps: the regime where the roll-up buys the most). Seed 23's
+/// alternates short errands every step or two, which is the regime a roll-up
+/// could destroy texture in and must not — and at twelve waits its two
+/// errands are one step each, so the rolled-up and per-step views are the
+/// SAME length there. That is the correct outcome, not a failure, so
+/// compression is asserted where it is claimed and not where it is not. Seed
+/// 23's current first resident has no position step at twelve waits, so it is
+/// not a valid renderer witness and is covered by the errand-registry sweep
+/// above instead.
+///
+/// **Seed 7 -> seed 4, 2026-09-15, The Trencher's lithology/erodibility
+/// widening (Task 13).** Seed 7's first resident no longer walks at all at
+/// twelve waits (0 position steps: `resident 1's` first-resident roster slot
+/// now sits on drinkable water, the same shape that moved `WALKING_SEED`
+/// elsewhere in this crate), so the precondition below failed outright —
+/// this is a hardcoded-scenario failure, not a finding about the renderer.
+/// Re-swept seeds 0..16 at twelve waits for one whose first resident's
+/// per-step view is at least two steps AND strictly longer than its
+/// rolled-up view (i.e., a real compression, not merely a walk): seeds 4, 5,
+/// 10, 11, 13 and 15 qualify (2 does not — 2 steps but no compression; 0, 14
+/// walk but every errand there is exactly one step, also no compression).
+/// Lowest qualifying is seed 4 (6 steps at twelve waits, measured directly:
+/// 36 rolled-up lines against 38 per-step lines). The margin is narrower
+/// than seed 7's old 38-step exhibit, but it is a real,
+/// live-measured compression and the lowest-numbered seed that has one; a
+/// stronger exhibit (seed 5, 52 steps, 13 vs 62 lines) exists but picking it
+/// over the lowest qualifying seed would be choosing a nicer-looking number
+/// rather than following a stated rule.
 ///
 /// **Twelve waits on both, and the ceiling is cost.** Seed 23 at forty waits
 /// produces the richest exhibit in the campaign (nine errands interleaved with
@@ -505,7 +525,7 @@ fn out_text(t: hornvale_vessel::Turn) -> String {
 /// Seed 42 commits no `agent-at` at all, so it would make every assertion
 /// below vacuous (spec §1).
 /// type-audit: bare-ok(index)
-const RENDER_SEEDS: [(u64, usize, bool); 1] = [(7, 12, true)];
+const RENDER_SEEDS: [(u64, usize, bool); 1] = [(4, 12, true)];
 
 /// One resident's recount, in both views, off a fresh walk.
 fn both_views(seed: u64, waits: usize) -> (String, String) {

@@ -12255,7 +12255,27 @@ mod tests {
         let mut species_dropping = 0usize;
         let mut total_extra = 0usize;
         for (species, flagship) in placed_peoples(&world) {
-            let observed = observed_phenomena_as_at(&world, &wc, species, flagship.id)
+            // THE TRENCHER, 2026-09-15: switched from `observed_phenomena_as_at`
+            // (each species' OWN flagship as vantage) to `observed_phenomena_as_in`
+            // (the world's first place — `sp_place` above production's own
+            // per-species loop), which is the "real repair" this test's own
+            // history already named at every prior re-measurement: production
+            // hoists ONE vantage outside its per-species loop and observes
+            // every species from it (see this file's `culture+religion+
+            // religion` stage, `let sp_place = ...places(&world).first()...`,
+            // "every species observes the SAME flagship vantage"). Observing
+            // from each species' own flagship was always an approximation of
+            // that, tolerated via the `dropped <= 1` / `extra` bounds below —
+            // and vent-commensal's flagship newly diverges in a THIRD
+            // direction those bounds do not cover: a phenomenon ("cold") the
+            // reconstruction's own vantage ranks salient enough to SELECT,
+            // that production's actual (different) vantage never observes at
+            // all, so no amount of widening the existing bound would have
+            // covered it — the two vantages are being compared as if they
+            // agreed, and they no longer do closely enough to approximate.
+            // Observing from the SAME vantage production actually uses
+            // removes the approximation instead of widening its tolerance.
+            let observed = observed_phenomena_as_in(&world, &wc, species)
                 .expect("unoccluded genesis observation succeeds");
             let salient = observed
                 .iter()

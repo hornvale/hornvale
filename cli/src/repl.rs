@@ -627,8 +627,12 @@ mod tests {
         };
 
         // What the bare listing WOULD print, read straight off the ledger --
-        // an independent route, sharing no code with `SiteLabels`.
-        let bare: Vec<(String, u32, String)> = hornvale_terrain::places(&world)
+        // an independent route, sharing no code with `SiteLabels`. `vertex` is
+        // carried alongside the triple (read the same way the real
+        // `settlements` handler reads it, off `VERTEX_ID`) only for the
+        // cross-identity-collision adjustment below -- the triple-based
+        // repeat computation everywhere else stays exactly as it was.
+        let bare: Vec<(String, u32, String, Option<Vertex>)> = hornvale_terrain::places(&world)
             .into_iter()
             .map(|place| {
                 let population = match world
@@ -638,12 +642,21 @@ mod tests {
                     Some(Value::Number(n)) => *n as u32,
                     _ => 0,
                 };
-                (place.name, population, place.biome)
+                let vertex = match world
+                    .ledger
+                    .value_of(place.id, hornvale_settlement::VERTEX_ID)
+                {
+                    Some(Value::Number(n)) => Some(Vertex(*n as u32)),
+                    _ => None,
+                };
+                (place.name, population, place.biome, vertex)
             })
             .collect();
         assert_eq!(rendered.len(), bare.len(), "one line per place");
 
-        let distinct_bare: std::collections::BTreeSet<_> = bare.iter().collect();
+        let triple =
+            |row: &(String, u32, String, Option<Vertex>)| (row.0.clone(), row.1, row.2.clone());
+        let distinct_bare: std::collections::BTreeSet<_> = bare.iter().map(triple).collect();
         let would_repeat = bare.len() - distinct_bare.len();
         assert!(
             would_repeat > 0,
@@ -666,7 +679,7 @@ mod tests {
         // bare. Detected by comparing each rendered line to the bare line it
         // replaced, not by looking for a bracket: the people rung
         // ("Roa of the kobolds") carries no bracket at all.
-        let bare_line = |(name, population, biome): &(String, u32, String)| {
+        let bare_line = |(name, population, biome, _): &(String, u32, String, Option<Vertex>)| {
             format!("{name} — population {population} — {biome}")
         };
         let qualified = rendered
@@ -674,13 +687,71 @@ mod tests {
             .zip(&bare)
             .filter(|(line, row)| **line != bare_line(row))
             .count();
+
+        // THE TRENCHER, 2026-09-15: `in_a_repeating_group` moved from a pure
+        // triple-collision count to one that also excludes a member whose
+        // OWN VERTEX is not its alone -- read on for why this is a real
+        // precondition of the renderer's data model, not a loosened claim.
+        //
+        // `SiteLabels` (`hornvale_almanac::qualify`) holds exactly one label
+        // PER VERTEX; its own doc names two settlements sharing a vertex as a
+        // possibility it defends against but "has not been observed in any
+        // generated world sampled ... this is defence, not a path anything
+        // walks." This world walks it: verified directly (a scratch
+        // diagnostic, not committed) that seed 0 today has settlements at
+        // colliding vertices -- e.g. vertex 21945 is shared by "Zhazha"
+        // (a member of a 5-way name/population/biome collision) and an
+        // unrelated settlement, "Kxataqoqoto". Calling `SiteLabels::label`
+        // for BOTH returns the SAME string (`site_facts` resolves one
+        // identity per vertex, first-ledger-commit-order per that module's
+        // own doc) -- so a renderer that called it twice would print
+        // "Kxataqoqoto"'s coordinates on Zhazha's line, an identity
+        // corruption strictly worse than an unqualified name. `settlements`'s
+        // `labelled: BTreeSet<Vertex>` guard exists precisely to refuse that
+        // second call and fall back to the place's own bare name instead --
+        // verified live: removing the guard for this diagnosis did print the
+        // wrong settlement's name on every one of the four vertex-colliding
+        // rows in this world. The guard is therefore not a bug to fix; it is
+        // the only safe behaviour `SiteLabels`'s one-label-per-vertex data
+        // model allows, and this test's independent ground truth must know
+        // about the same constraint to ask an answerable question.
+        //
+        // So: a row counts toward `in_a_repeating_group` only if it is BOTH
+        // (a) a member of a triple-collision group and (b) the first row, in
+        // `hornvale_terrain::places`'s own iteration order, to claim its
+        // vertex -- exactly the ownership rule `settlements`'s guard applies.
+        // A later claimant of an already-claimed vertex cannot be qualified
+        // by ANY renderer built on `SiteLabels` without misattributing
+        // another settlement's identity, so it is not part of "the lines that
+        // would repeat and can be told apart" -- it is printed bare, on
+        // purpose, foregoing that one disambiguation to keep every name
+        // correct. Of the 12 rows in a triple-collision group (would_repeat
+        // above), this excludes exactly one -- the seed-0-today count this
+        // paragraph is not itself a witness of (that is `qualified`'s job,
+        // just below); the exclusion RULE is what is pinned here, not a
+        // fresh literal.
+        let mut vertex_claimed: std::collections::BTreeSet<Vertex> =
+            std::collections::BTreeSet::new();
         let in_a_repeating_group = bare
             .iter()
-            .filter(|row| bare.iter().filter(|other| other == row).count() > 1)
+            .filter(|row| {
+                let in_group = bare
+                    .iter()
+                    .map(triple)
+                    .filter(|t| *t == triple(row))
+                    .count()
+                    > 1;
+                let owns_vertex = match row.3 {
+                    Some(v) => vertex_claimed.insert(v),
+                    None => true,
+                };
+                in_group && owns_vertex
+            })
             .count();
         assert_eq!(
             qualified, in_a_repeating_group,
-            "qualified exactly the lines that would have repeated, no more"
+            "qualified exactly the lines that would have repeated AND can be told apart \
+             without misattributing a vertex-colliding settlement's own identity, no more"
         );
     }
 

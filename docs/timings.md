@@ -8053,3 +8053,6 @@ measurable at the rung a player actually holds a key down to reach.
 | 2026-09-15T22:24:32Z | gate-commit | 43.186 | 83.184 | 19.936 | 2.39 | 0 | 59d87a3a2 | campaign/the-trencher | MacBookPro | 10 |
 | 2026-09-15T22:32:37Z | gate-commit | 42.590 | 82.865 | 19.917 | 2.41 | 0 | 59d87a3a2 | campaign/the-trencher | MacBookPro | 10 |
 | 2026-09-15T22:34:16Z | gate-commit | 43.200 | 83.433 | 19.641 | 2.39 | 0 | 766379a76 | campaign/the-trencher | MacBookPro | 10 |
+| 2026-09-16T03:10:13Z | gate-commit | 3.565 | 3.402 | 0.130 | 0.99 | 0 | 2242deaf4 | campaign/the-trencher | MacBookPro | 10 |
+| 2026-09-16T03:10:20Z | gate-commit | 3.552 | 3.394 | 0.128 | 0.99 | 0 | 2242deaf4 | campaign/the-trencher | MacBookPro | 10 |
+| 2026-09-16T03:12:08Z | gate-commit | 75.698 | 186.834 | 75.805 | 3.47 | 0 | 2242deaf4 | campaign/the-trencher | MacBookPro | 10 |

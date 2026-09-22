@@ -308,11 +308,50 @@ fn the_pipeline_hands_chamber_exists_the_budget_terrain_actually_authored() {
     let seed = artifacts.world.seed;
     let geo = terrain.geosphere();
 
-    let (vertex, real_cave) = geo
+    // THE TRENCHER, 2026-09-15: this used to take the FIRST land cave vertex
+    // unconditionally, then check afterward (below) that it wasn't already on
+    // the top rung. That was never a full precondition on the mutation being
+    // GENUINE: `FABRICATED_REACH_M`'s own doc argues the 1 m downgrade lands
+    // on `Undercroft` "under ANY gradient in the physical band", which
+    // accounts for GRADIENT variance but not COLUMN variance — and
+    // `band_agrees_with_reach` reads the vertex's actual `StratigraphicColumn`
+    // (cover/regolith thickness), not the gradient alone. The Trencher's
+    // carbonate/metamorphic_grade widening produced, for the first time on
+    // this seed, a land cave vertex with cover thin enough that even a 1 m
+    // reach already resolves to the SAME band (`Basement`) as the real,
+    // terrain-authored 237.7 m cave — so the first-found vertex stopped being
+    // a genuine mutation, silently. Rather than widen `FABRICATED_REACH_M`
+    // (a global constant every vertex must respect, which would just move the
+    // same risk to a different edge case), search for a vertex where the
+    // fabrication is ACTUALLY a mutation, the same discipline this file
+    // already applies to `real_cave`'s own top-rung precondition below.
+    let qualifying: Vec<(Vertex, Cave)> = geo
         .vertices()
         .filter(|&c| !terrain.is_ocean(c))
-        .find_map(|c| terrain.cave_at(c).map(|cave| (c, cave)))
-        .expect("seed 42 has at least one land cave vertex at BuildDepth::Terrain");
+        .filter_map(|c| terrain.cave_at(c).map(|cave| (c, cave)))
+        .filter(|&(c, cave)| {
+            let gradient = terrain.geothermal_gradient_at(c);
+            if rung_at_depth(cave.depth_reach_m, gradient) <= Band::Undercroft {
+                return false;
+            }
+            let fabricated =
+                Cave::from_parts_unchecked(cave.kind, cave.deepest_horizon, FABRICATED_REACH_M);
+            !fabricated.band_agrees_with_reach(&terrain.column_at(c))
+        })
+        .collect();
+    assert!(
+        !qualifying.is_empty(),
+        "no land cave vertex at seed 42/BuildDepth::Terrain both clears Undercroft on its \
+         real budget AND has the {FABRICATED_REACH_M} m fabrication actually violate the \
+         invariant — an epoch moved the seed and this precondition needs re-deriving"
+    );
+    println!(
+        "{} of the land cave vertices sampled qualify (real band > Undercroft AND the \
+         {FABRICATED_REACH_M} m fabrication disagrees with the column); taking the lowest \
+         vertex id",
+        qualifying.len()
+    );
+    let (vertex, real_cave) = qualifying[0];
 
     let real_gradient = terrain.geothermal_gradient_at(vertex);
     assert!(

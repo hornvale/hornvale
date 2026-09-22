@@ -58,8 +58,14 @@ fn world_at(seed: u64) -> hornvale_kernel::World {
 /// `WALKING_SEED`; this file pins the same number because a test binary cannot
 /// read a sibling's private constant, and the precondition below fails loudly
 /// if an epoch moves it.
+///
+/// **RE-MEASURED, 14 -> 5, 2026-09-15** — see `possession_moves.rs`'s
+/// `WALKING_SEED` for the re-measurement (The Trencher's lithology/
+/// erodibility widening moved seed 14 off the property entirely: 0
+/// positional facts under the same seven-day wait). Seed 5 is the cheapest
+/// of the seeds that still walk without ever reaching water.
 /// type-audit: bare-ok(index)
-const WALKING_SEED: u64 = 14;
+const WALKING_SEED: u64 = 5;
 
 fn out(t: Turn) -> String {
     match t {

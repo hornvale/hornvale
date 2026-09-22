@@ -405,7 +405,7 @@ fn salience_decides_the_winner_at_an_exotic_cave_collision() {
 /// is why this one stages a cast. A default possession starts in its OWN
 /// village, so `Vantage::village` (the possessed body's home, via
 /// `liveness::village_or_fallback`) and the settlement standing at the facet
-/// are the same word — "Doaba" — and an implementation that resolved the
+/// are the same word — "Bodoqa" — and an implementation that resolved the
 /// site's name from the creature would pass. It would then announce the
 /// player's home village at every settlement they ever walked into: a
 /// one-turn observable falsehood.
@@ -433,7 +433,7 @@ fn entering_a_named_site_names_the_place_and_not_the_possession() {
     };
     // FIXTURE CHECK, and the load-bearing half of this test: the staged body
     // has no village, so the walk band names "the wilds" where a derived
-    // possession would have named Doaba. Without this the two assertions
+    // possession would have named Bodoqa. Without this the two assertions
     // below could both hold in a world where the names simply agree.
     assert!(
         outdoors.contains("in the lands of the wilds"),
@@ -452,8 +452,13 @@ fn entering_a_named_site_names_the_place_and_not_the_possession() {
         Turn::Out(t) => t,
         Turn::Released(t) => panic!("enter must not release the session: {t}"),
     };
+    // Was "Doaba"; re-measured "Bodoqa" (The Trencher, 2026-09-15,
+    // lithology/erodibility widening moved seed 42's flagship settlement's
+    // own name-generation inputs). The claim is unchanged — the chamber
+    // names the PLACE, not the possession — only the literal settlement
+    // name moved.
     assert!(
-        inside.contains("Doaba"),
+        inside.contains("Bodoqa"),
         "entering the settlement must name the SETTLEMENT: {inside}"
     );
     assert!(
