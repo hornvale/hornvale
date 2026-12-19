@@ -12,7 +12,15 @@ fn run(args: &[&str]) -> Output {
 fn world_path() -> &'static str {
     static WORLD: OnceLock<String> = OnceLock::new();
     WORLD.get_or_init(|| {
-        let path = std::env::temp_dir().join(format!(
+        // A static is never dropped, so a per-process file here could never
+        // be cleaned up: one was left in the system temp dir per test process
+        // (per TEST under nextest). Build to a per-process name, then rename
+        // onto ONE fixed name in cargo's per-target scratch dir. The rename is
+        // atomic and every writer builds the same seed-42 world from the same
+        // binary, so a concurrent process's rename replaces it with identical
+        // bytes; at most one file persists, beside the build that made it.
+        let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR"));
+        let building = dir.join(format!(
             "hv-scene-eclipses-cli-test-{}.json",
             std::process::id()
         ));
@@ -21,13 +29,15 @@ fn world_path() -> &'static str {
             "--seed",
             "42",
             "--out",
-            path.to_str().expect("temp path is UTF-8"),
+            building.to_str().expect("temp path is UTF-8"),
         ]);
         assert!(
             output.status.success(),
             "new failed: {}",
             String::from_utf8_lossy(&output.stderr)
         );
+        let path = dir.join("hv-scene-eclipses-cli-world-seed-42.json");
+        std::fs::rename(&building, &path).expect("publish the built world");
         path.into_os_string()
             .into_string()
             .expect("temp path is UTF-8")

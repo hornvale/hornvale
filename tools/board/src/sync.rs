@@ -523,7 +523,7 @@ mod tests {
         let (dir, repo) = crate::git::test_support::temp_repo();
         let peer = foreign_host();
         record_sync(&repo, &peer, 500).expect("record");
-        let second = crate::git::Repo::new(&dir);
+        let second = crate::git::Repo::new(dir.to_path_buf());
         let ages = peer_ages(&second, 1_500);
         assert_eq!(
             ages.iter().find(|(h, _)| h == &peer).and_then(|(_, a)| *a),

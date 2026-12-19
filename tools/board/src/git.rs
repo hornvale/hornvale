@@ -308,20 +308,59 @@ impl Repo {
 #[cfg(test)]
 pub mod test_support {
     use super::Repo;
-    use std::path::PathBuf;
+    use std::path::{Path, PathBuf};
     use std::sync::atomic::{AtomicU32, Ordering};
 
     static N: AtomicU32 = AtomicU32::new(0);
 
+    /// A scratch directory that is removed, contents and all, when this guard
+    /// drops — including when the test panics.
+    ///
+    /// `temp_repo` used to hand back a bare `PathBuf`, so "kept alive by the
+    /// caller" kept nothing alive and nothing ever removed it: every run left
+    /// ~90 `hv-board-test-*` repositories in the temp dir. Bind the guard to a
+    /// NAMED pattern (`_dir`, never `_`): `_` drops it on the spot.
+    pub struct TempDir(PathBuf);
+
+    impl TempDir {
+        /// Take ownership of `path`: it is removed when the guard drops.
+        pub fn adopt(path: PathBuf) -> TempDir {
+            TempDir(path)
+        }
+    }
+
+    impl std::ops::Deref for TempDir {
+        type Target = Path;
+        fn deref(&self) -> &Path {
+            &self.0
+        }
+    }
+
+    impl AsRef<Path> for TempDir {
+        fn as_ref(&self) -> &Path {
+            &self.0
+        }
+    }
+
+    impl Drop for TempDir {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
     /// A fresh `git init` repo in a temp dir, with identity configured so
-    /// commit-tree works in CI. Returns the dir (kept alive by the caller) and
-    /// a handle to it.
-    pub fn temp_repo() -> (PathBuf, Repo) {
+    /// commit-tree works in CI. Returns a guard owning the dir (removed when
+    /// the caller drops it) and a handle to the repo.
+    pub fn temp_repo() -> (TempDir, Repo) {
         let n = N.fetch_add(1, Ordering::SeqCst);
-        let dir = std::env::temp_dir().join(format!("hv-board-test-{}-{}", std::process::id(), n));
+        let dir = TempDir(std::env::temp_dir().join(format!(
+            "hv-board-test-{}-{}",
+            std::process::id(),
+            n
+        )));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("temp dir");
-        let repo = Repo::new(&dir);
+        let repo = Repo::new(dir.to_path_buf());
         repo.git(&["init", "--quiet", "--initial-branch=main"])
             .expect("git init");
         repo.git(&["config", "user.email", "board@test"])
@@ -335,6 +374,23 @@ pub mod test_support {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_temp_repo_is_removed_when_its_guard_drops() {
+        // The leak `TempDir` exists for: dropping the guard must take the
+        // whole repository with it, `.git` and all.
+        let path = {
+            let (dir, repo) = test_support::temp_repo();
+            repo.hash_object(b"x").expect("hash-object");
+            assert!(dir.join(".git").is_dir());
+            dir.to_path_buf()
+        };
+        assert!(
+            !path.exists(),
+            "temp repo survived its guard: {}",
+            path.display()
+        );
+    }
 
     #[test]
     fn hash_object_is_content_addressed_and_writes_the_object() {

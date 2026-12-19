@@ -96,6 +96,8 @@ mod scene_eclipses_cli;
 mod scene_moons_cli;
 #[path = "suite/scene_surrounds_colour_cli.rs"]
 mod scene_surrounds_colour_cli;
+#[path = "suite/scratch.rs"]
+mod scratch;
 #[path = "suite/sentence_corpus.rs"]
 mod sentence_corpus;
 #[path = "suite/session_cost.rs"]

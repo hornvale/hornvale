@@ -11,10 +11,12 @@
 //! gates every write — so each test splices raw bytes into the tip tree the
 //! way a clone, an older version of the tool, or a hand write would.
 
+mod common;
+
 use board::git::Repo;
 use board::post::Post;
 use board::store::Board;
-use std::path::PathBuf;
+use common::TempDir;
 use std::process::Command;
 use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -22,15 +24,13 @@ static N: AtomicU32 = AtomicU32::new(0);
 
 /// A throwaway repo with a commit on `main`, so `changed_paths`' diff against
 /// `refs/heads/main` resolves the way it does in a real worktree.
-fn temp_repo(tag: &str) -> (PathBuf, Repo) {
+fn temp_repo(tag: &str) -> (TempDir, Repo) {
     let n = N.fetch_add(1, Ordering::SeqCst);
-    let dir = std::env::temp_dir().join(format!(
+    let dir = TempDir::fresh(std::env::temp_dir().join(format!(
         "hv-board-resilience-{}-{tag}-{n}",
         std::process::id()
-    ));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).expect("dir");
-    let repo = Repo::new(&dir);
+    )));
+    let repo = Repo::new(dir.to_path_buf());
     repo.git(&["init", "--quiet", "--initial-branch=main"])
         .expect("init");
     repo.git(&["config", "user.email", "board@test"])
@@ -278,13 +278,11 @@ fn reap_refuses_to_run_rather_than_reap_against_an_unreadable_board() {
     // read failure into an empty post set, which probes as "nothing is live"
     // -- the maximally destructive reading, in the only operation whose
     // consequences are permanent. Reap must refuse instead.
-    let dir = std::env::temp_dir().join(format!(
+    let dir = TempDir::fresh(std::env::temp_dir().join(format!(
         "hv-board-not-a-repo-{}-{}",
         std::process::id(),
         N.fetch_add(1, Ordering::SeqCst)
-    ));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).expect("dir");
+    )));
     let out = Command::new(env!("CARGO_BIN_EXE_board"))
         .current_dir(&dir)
         .arg("reap")
@@ -300,5 +298,4 @@ fn reap_refuses_to_run_rather_than_reap_against_an_unreadable_board() {
         stderr.contains("refusing to reap"),
         "and say so in those terms: {stderr:?}"
     );
-    let _ = std::fs::remove_dir_all(&dir);
 }

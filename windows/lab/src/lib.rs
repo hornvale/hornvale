@@ -15,6 +15,8 @@ mod reticence;
 pub mod roster;
 pub mod runner;
 pub mod schema;
+#[cfg(test)]
+mod scratch;
 pub mod study;
 pub mod summary;
 pub mod synthetic;

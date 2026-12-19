@@ -1189,6 +1189,9 @@ mod tests {
             dir.file_name().expect("dir name").to_string_lossy()
         ));
         let _ = std::fs::remove_dir_all(&worktree_path);
+        // A sibling of the repo, not inside it, so the repo's guard does not
+        // cover it.
+        let _worktree = crate::git::test_support::TempDir::adopt(worktree_path.clone());
         repo.git(&[
             "worktree",
             "add",
