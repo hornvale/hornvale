@@ -401,6 +401,7 @@ pub fn render_authored_diff(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::scratch::Scratch;
     use crate::{MetricValue, PinSet, Seeds};
 
     /// A study over one metric of each `SummaryKind`, in registry order.
@@ -434,11 +435,9 @@ mod tests {
 
     /// Write a fixture directory: `schema.json` with `cols` (name, kind) and a
     /// `rows.csv` whose header is those names and whose body is `rows`.
-    fn write_fixture(tag: &str, cols: &[(&str, &str)], rows: &[&str]) -> std::path::PathBuf {
-        let dir =
-            std::env::temp_dir().join(format!("hornvale-authored-{}-{tag}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).expect("scratch fixture dir");
+    /// The directory is removed when the returned guard drops.
+    fn write_fixture(tag: &str, cols: &[(&str, &str)], rows: &[&str]) -> Scratch {
+        let dir = Scratch::fresh(&format!("hornvale-authored-{tag}"));
         let columns: Vec<serde_json::Value> = cols
             .iter()
             .map(|(n, k)| serde_json::json!({ "name": n, "kind": k }))

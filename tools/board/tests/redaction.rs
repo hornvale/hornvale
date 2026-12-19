@@ -23,18 +23,23 @@
 //! means "the render worked and suppressed these two" rather than the
 //! vacuous "the render produced nothing".
 
+mod common;
+
 use board::git::Repo;
 use board::live::LiveContext;
 use board::post::Post;
 use board::render::{RenderOptions, live_posts, render};
 use board::store::Board;
+use common::TempDir;
 use serde_json::json;
 
-fn temp_repo(tag: &str) -> (std::path::PathBuf, Repo) {
-    let dir = std::env::temp_dir().join(format!("hv-board-redact-{}-{}", std::process::id(), tag));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).expect("dir");
-    let repo = Repo::new(&dir);
+fn temp_repo(tag: &str) -> (TempDir, Repo) {
+    let dir = TempDir::fresh(std::env::temp_dir().join(format!(
+        "hv-board-redact-{}-{}",
+        std::process::id(),
+        tag
+    )));
+    let repo = Repo::new(dir.to_path_buf());
     repo.git(&["init", "--quiet", "--initial-branch=main"])
         .expect("init");
     repo.git(&["config", "user.email", "board@test"])

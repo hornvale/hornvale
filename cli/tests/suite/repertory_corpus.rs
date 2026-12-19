@@ -12,6 +12,7 @@
 //! because it would read as evidence." A scene's verdict here comes from
 //! running `hornvale possess` and reading the snapshot it writes.
 
+use crate::scratch::TempPath;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 
@@ -241,8 +242,7 @@ fn scratch_name(seed: u64) -> String {
 /// declaration in the corpus file. Measured cost is ~5.4 s per call against a
 /// warm binary.
 fn run_at(witness: &Witness, script: &[String]) -> Value {
-    let dir = std::env::temp_dir().join(scratch_name(witness.seed));
-    std::fs::create_dir_all(&dir).expect("scratch dir");
+    let dir = TempPath::dir(std::env::temp_dir().join(scratch_name(witness.seed)));
     let script_path = dir.join("script.txt");
     let snap_path = dir.join("snapshot.json");
     let mut body = script.join("\n");

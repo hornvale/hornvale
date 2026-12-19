@@ -62,11 +62,35 @@ pub fn handle_query(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::{Path, PathBuf};
+
+    /// A per-test directory, removed with its contents when the guard drops,
+    /// so a run leaves nothing behind in the temp dir. Bind it to a named
+    /// pattern (`dir`), never `_`.
+    struct Scratch(PathBuf);
+
+    impl std::ops::Deref for Scratch {
+        type Target = Path;
+        fn deref(&self) -> &Path {
+            &self.0
+        }
+    }
+
+    impl Drop for Scratch {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn scratch(name: &str) -> Scratch {
+        let dir = std::env::temp_dir().join(format!("{name}-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("tmp");
+        Scratch(dir)
+    }
 
     #[test]
     fn assert_then_query_round_trips_through_the_store_file() {
-        let dir = std::env::temp_dir().join(format!("digest-mcp-test-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).expect("tmp");
+        let dir = scratch("digest-mcp-test");
         let path = dir.join("facts.jsonl");
         let _ = std::fs::remove_file(&path);
 
@@ -87,8 +111,7 @@ mod tests {
 
     #[test]
     fn the_store_is_plain_text_editable_without_the_tool() {
-        let dir = std::env::temp_dir().join(format!("digest-mcp-test2-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).expect("tmp");
+        let dir = scratch("digest-mcp-test2");
         let path = dir.join("facts.jsonl");
         std::fs::write(
             &path,
@@ -102,9 +125,7 @@ mod tests {
 
     #[test]
     fn a_missing_store_file_is_a_legitimate_empty_ledger() {
-        let dir =
-            std::env::temp_dir().join(format!("digest-mcp-test-notfound-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).expect("tmp");
+        let dir = scratch("digest-mcp-test-notfound");
         let path = dir.join("facts.jsonl");
         let _ = std::fs::remove_file(&path);
 
@@ -114,11 +135,7 @@ mod tests {
 
     #[test]
     fn a_zero_subject_is_rejected_not_panicked() {
-        let dir = std::env::temp_dir().join(format!(
-            "digest-mcp-test-zero-subject-{}",
-            std::process::id()
-        ));
-        std::fs::create_dir_all(&dir).expect("tmp");
+        let dir = scratch("digest-mcp-test-zero-subject");
         let path = dir.join("facts.jsonl");
         let _ = std::fs::remove_file(&path);
 
@@ -139,9 +156,7 @@ mod tests {
     fn an_unreadable_store_is_never_truncated_by_a_failed_assert() {
         use std::os::unix::fs::PermissionsExt;
 
-        let dir =
-            std::env::temp_dir().join(format!("digest-mcp-test-unreadable-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).expect("tmp");
+        let dir = scratch("digest-mcp-test-unreadable");
         let path = dir.join("facts.jsonl");
         let original = "{\"subject\":1,\"predicate\":\"decision-status\",\"object\":{\"Text\":\"accepted\"},\
              \"place\":null,\"day\":null,\"provenance\":\"asserted\"}\n";

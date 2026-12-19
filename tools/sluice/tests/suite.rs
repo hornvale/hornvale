@@ -18,15 +18,56 @@ fn an_empty_kind_normalises_to_merge() {
 use sluice::store::Store;
 use std::path::PathBuf;
 
-fn scratch(name: &str) -> PathBuf {
+/// A per-test state directory, removed when the guard drops.
+///
+/// It used to be a bare `PathBuf` that nothing ever removed, so every run left
+/// its directories behind — 1,000 of them per run from the claim race alone,
+/// which is how lefford's `/tmp` reached ~318k `sluice-test-*` entries. Bind
+/// the guard to a NAMED pattern (`_scratch`, never `_`): `_` drops it, and
+/// with it the directory, on the spot.
+struct Scratch(PathBuf);
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+fn scratch(name: &str) -> Scratch {
     let d = std::env::temp_dir().join(format!("sluice-test-{}-{}", name, std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
-    d
+    Scratch(d)
+}
+
+/// A store rooted at a fresh scratch directory. Hold the guard for as long
+/// as the store is used.
+fn store(name: &str) -> (Scratch, Store) {
+    let d = scratch(name);
+    let s = Store::new(d.0.clone()).expect("store");
+    (d, s)
+}
+
+#[test]
+fn a_test_leaves_no_scratch_directory_behind() {
+    // The leak this guard exists for: a dropped guard must take its
+    // directory with it, contents and all.
+    let path = {
+        let (d, s) = store("cleanup");
+        s.write_rows(&[Row::parse("w\treq-a\tb\tsha\tqueued\tmerge\t")])
+            .expect("write");
+        assert!(s.queue_path().exists());
+        d.0.clone()
+    };
+    assert!(
+        !path.exists(),
+        "scratch directory survived its guard: {}",
+        path.display()
+    );
 }
 
 #[test]
 fn rows_survive_a_write_then_read() {
-    let s = Store::new(scratch("roundtrip")).expect("store");
+    let (_scratch, s) = store("roundtrip");
     let r = Row::parse("2026-09-05T00:00:00Z\treq-a-1\tb\tsha\tqueued\tmerge\t");
     s.write_rows(std::slice::from_ref(&r)).expect("write");
     assert_eq!(s.read_rows().expect("read"), vec![r]);
@@ -34,7 +75,7 @@ fn rows_survive_a_write_then_read() {
 
 #[test]
 fn a_missing_queue_file_reads_as_empty_not_an_error() {
-    let s = Store::new(scratch("missing")).expect("store");
+    let (_scratch, s) = store("missing");
     assert!(s.read_rows().expect("read").is_empty());
 }
 
@@ -70,7 +111,7 @@ fn a_note_loses_tabs_and_newlines_to_single_spaces() {
 
 #[test]
 fn set_state_changes_exactly_the_named_row() {
-    let s = Store::new(scratch("setstate")).expect("store");
+    let (_scratch, s) = store("setstate");
     s.write_rows(&[
         Row::parse("w\treq-a\tb1\tsha1\tqueued\tmerge\t"),
         Row::parse("w\treq-b\tb2\tsha2\tqueued\tmerge\t"),
@@ -85,7 +126,7 @@ fn set_state_changes_exactly_the_named_row() {
 
 #[test]
 fn an_unmatched_id_is_a_refusal_and_changes_nothing() {
-    let s = Store::new(scratch("nomatch")).expect("store");
+    let (_scratch, s) = store("nomatch");
     let before = vec![Row::parse("w\treq-a\tb\tsha\tqueued\tmerge\t")];
     s.write_rows(&before).unwrap();
     let e = set_state(&s, "req-typo", "held", None).expect_err("must refuse");
@@ -97,7 +138,7 @@ use sluice::verbs::{ClaimError, claim};
 
 #[test]
 fn claim_marks_the_row_running_in_the_same_call_that_selects_it() {
-    let s = Store::new(scratch("claim1")).expect("store");
+    let (_scratch, s) = store("claim1");
     s.write_rows(&[Row::parse("w\treq-a\tb\tsha1\tqueued\tmerge\t")])
         .unwrap();
     let got = claim(&s, None, Some("taken")).expect("ok").expect("a row");
@@ -107,7 +148,7 @@ fn claim_marks_the_row_running_in_the_same_call_that_selects_it() {
 
 #[test]
 fn claim_by_sha_on_a_held_row_refuses_and_changes_nothing() {
-    let s = Store::new(scratch("claim4")).expect("store");
+    let (_scratch, s) = store("claim4");
     let before = vec![Row::parse("w\treq-a\tb\tsha1\trunning\tmerge\t")];
     s.write_rows(&before).unwrap();
     let e = claim(&s, Some("sha1"), None).expect_err("must refuse");
@@ -117,7 +158,7 @@ fn claim_by_sha_on_a_held_row_refuses_and_changes_nothing() {
 
 #[test]
 fn claim_by_sha_for_an_absent_ref_is_a_different_answer() {
-    let s = Store::new(scratch("claim5")).expect("store");
+    let (_scratch, s) = store("claim5");
     s.write_rows(&[Row::parse("w\treq-a\tb\tsha1\tqueued\tmerge\t")])
         .unwrap();
     let e = claim(&s, Some("nope"), None).expect_err("must refuse");
@@ -151,7 +192,7 @@ fn racing_claimants_produce_exactly_one_winner_per_queued_row() {
     // are now essentially the suite's entire cost. That is a deliberate trade:
     // this is the property the queue exists for.
     for round in 0..1000 {
-        let s = Store::new(scratch(&format!("claimrace-{round}"))).expect("store");
+        let (_scratch, s) = store(&format!("claimrace-{round}"));
         s.write_rows(&[Row::parse("w\treq-a\tb\tsha1\tqueued\tmerge\t")])
             .unwrap();
         let winners = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
@@ -185,7 +226,7 @@ fn a_second_row_for_a_running_sha_is_not_claimable_by_sha() {
     // merge request — leaves two live rows naming one sha. With the first
     // running, claiming the second by sha would launch a concurrent chamber
     // run against a ref already being merged.
-    let s = Store::new(scratch("claim_dup_sha")).expect("store");
+    let (_scratch, s) = store("claim_dup_sha");
     let before = vec![
         Row::parse("w\treq-a\tcampaign/x\tsha1\trunning\tmerge\t"),
         Row::parse("w\treq-b\tcampaign/y\tsha1\tqueued\tmerge\t"),
@@ -202,7 +243,7 @@ fn the_dispatcher_skips_a_running_shas_twin_and_takes_the_next_real_row() {
     // work. It skips the twin and gets on with the next row. Without this the
     // guard above would convert a duplicate into a stalled queue, which is a
     // different failure rather than a fixed one.
-    let s = Store::new(scratch("claim_dup_skip")).expect("store");
+    let (_scratch, s) = store("claim_dup_skip");
     s.write_rows(&[
         Row::parse("w\treq-a\tcampaign/x\tsha1\trunning\tmerge\t"),
         Row::parse("w\treq-b\tcampaign/y\tsha1\tqueued\tmerge\t"),
@@ -224,7 +265,7 @@ fn a_queued_twin_is_claimable_once_its_sibling_is_no_longer_running() {
     // ANTI-VACUITY. A guard that refused a duplicated sha forever would pass
     // both tests above and permanently strand every resubmission. Once the
     // sibling reaches a terminal state the twin is ordinary queued work.
-    let s = Store::new(scratch("claim_dup_release")).expect("store");
+    let (_scratch, s) = store("claim_dup_release");
     s.write_rows(&[
         Row::parse("w\treq-a\tcampaign/x\tsha1\tlanded\tmerge\t"),
         Row::parse("w\treq-b\tcampaign/y\tsha1\tqueued\tmerge\t"),
